@@ -1,0 +1,109 @@
+// Progress lives in the browser (localStorage). No account, no server.
+import { useSyncExternalStore } from 'react'
+
+export interface Settings {
+  focus: boolean // one thing on screen, no story chatter
+  calm: boolean // no animations
+  bigText: boolean
+}
+
+export interface Progress {
+  handle: string
+  xp: number
+  done: Record<string, { at: string; hints: number }>
+  /** step the student reached per mission, so "continue" really continues */
+  step: Record<string, number>
+  streak: { day: string; count: number }
+  settings: Settings
+}
+
+const KEY = 'reverse-academy-v1'
+const fresh: Progress = {
+  handle: '',
+  xp: 0,
+  done: {},
+  step: {},
+  streak: { day: '', count: 0 },
+  settings: { focus: false, calm: false, bigText: false },
+}
+
+function load(): Progress {
+  try {
+    const raw = localStorage.getItem(KEY)
+    if (raw) {
+      const p = JSON.parse(raw)
+      return { ...fresh, ...p, settings: { ...fresh.settings, ...p.settings } }
+    }
+  } catch {
+    /* a broken save just starts fresh */
+  }
+  return fresh
+}
+
+let state = load()
+const subs = new Set<() => void>()
+
+function set(next: Progress) {
+  state = next
+  try {
+    localStorage.setItem(KEY, JSON.stringify(state))
+  } catch {
+    /* private mode: progress lasts until the tab closes */
+  }
+  subs.forEach((f) => f())
+}
+
+const today = () => new Date().toISOString().slice(0, 10)
+const yesterday = () => new Date(Date.now() - 864e5).toISOString().slice(0, 10)
+
+export const actions = {
+  setHandle(handle: string) {
+    set({ ...state, handle: handle.trim().slice(0, 16) })
+  },
+  setStep(mission: string, step: number) {
+    if (state.step[mission] === step) return
+    set({ ...state, step: { ...state.step, [mission]: step } })
+  },
+  complete(mission: string, xp: number, hints: number) {
+    if (state.done[mission]) return
+    const t = today()
+    const streak =
+      state.streak.day === t
+        ? state.streak
+        : { day: t, count: state.streak.day === yesterday() ? state.streak.count + 1 : 1 }
+    set({ ...state, xp: state.xp + xp, done: { ...state.done, [mission]: { at: t, hints } }, streak })
+  },
+  setting<K extends keyof Settings>(k: K, v: Settings[K]) {
+    set({ ...state, settings: { ...state.settings, [k]: v } })
+  },
+  reset() {
+    set({ ...fresh, settings: state.settings })
+  },
+}
+
+export function useProgress(): Progress {
+  return useSyncExternalStore(
+    (f) => {
+      subs.add(f)
+      return () => subs.delete(f)
+    },
+    () => state,
+  )
+}
+
+export const RANKS = [
+  { xp: 0, name: 'Lurker', blurb: 'You read the NFOs. Now you write one.' },
+  { xp: 150, name: 'Trial member', blurb: 'The crew is watching your first releases.' },
+  { xp: 500, name: 'Patcher', blurb: 'One byte in the right place.' },
+  { xp: 1000, name: 'Keygenner', blurb: 'You read the algorithm, you own it.' },
+  { xp: 2000, name: 'Unpacker', blurb: 'No shell keeps you out.' },
+  { xp: 3500, name: 'Devirtualizer', blurb: 'Their VM is just another program.' },
+  { xp: 5000, name: 'Elite', blurb: 'From zero to hero.' },
+]
+
+export function rankOf(xp: number) {
+  let i = 0
+  while (i + 1 < RANKS.length && xp >= RANKS[i + 1].xp) i++
+  const next = RANKS[i + 1]
+  return { ...RANKS[i], index: i, next, pct: next ? Math.round(((xp - RANKS[i].xp) / (next.xp - RANKS[i].xp)) * 100) : 100 }
+}
