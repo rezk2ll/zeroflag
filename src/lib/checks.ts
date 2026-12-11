@@ -580,3 +580,34 @@ export function nanoSerial(name: string): string {
   }
   return `${hx((h ^ 0x0ffb10c5) >>> 0).padStart(8, '0')}-${hx(~(rol(h, 13) + n) >>> 0).padStart(8, '0')}`
 }
+
+// ---- Ring 0 is watching (ringwatch.sys + ring64.exe) ----
+// The check lives in the driver; targets/solutions/test_ring64.py ran this model against the loaded driver.
+
+/** `debugged` gives the serial the driver wants while the process has a debugger on it */
+export function ringSerial(name: string, debugged = false): string {
+  const k = debugged ? 0xe3709fee : 0x30c0ffee
+  let h = 0x52494e47
+  let n = 0
+  for (const ch of name) {
+    h = Math.imul((h + (ch.charCodeAt(0) & 0xff)) >>> 0, 0x01000193) >>> 0
+    h = (h ^ (h >>> 15)) >>> 0
+    n++
+  }
+  const rol9 = ((h << 9) | (h >>> 23)) >>> 0
+  return `${hx((h ^ k) >>> 0).padStart(8, '0')}-${hx((rol9 + Math.imul(k, n)) >>> 0).padStart(8, '0')}`
+}
+
+/** ring64.exe with the verdict test at 14000122F taken out. Only the three patches run against the driver pass. */
+export function checkRingPatch(f: Uint8Array): string | null {
+  if (f.length < 0x1000 || f[0] !== 0x4d || f[1] !== 0x5a) return 'That is not a Windows program.'
+  if ([0x81, 0x7d, 0xf8, 0xde, 0xc0, 0x0d, 0x60].some((b, i) => f[0x628 + i] !== b))
+    return 'The compare at 140001228 is gone or changed. Leave `cmp dword [rbp-8], 600DC0DE` alone and work on the jump behind it. (Or this is not ring64.exe.)'
+  const a = f[0x62f]
+  const b = f[0x630]
+  if (a === 0x75 && b === 0x58) return 'Nothing changed: `75 58` is still at 14000122F, file offset 62F.'
+  if ((a === 0x90 && b === 0x90) || (a === 0x75 && b === 0x00) || (a === 0xeb && b === 0x00)) return null
+  if (a === 0x74) return 'That turns it around: now only a wrong serial registers. The jump must never be taken.'
+  if (a === 0xeb) return 'An unconditional jump to the “Wrong serial.” side. It has to fall through, not jump.'
+  return 'Not a patch we ran. Two bytes at file offset 62F: `90 90`, or keep the jump and give it distance 0.'
+}

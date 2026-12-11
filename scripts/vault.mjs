@@ -4,7 +4,7 @@ import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
 
 const dir = new URL('../public/bin/', import.meta.url)
 const files = readdirSync(dir)
-  .filter((f) => /\.(exe|dll)$/.test(f))
+  .filter((f) => /\.(exe|dll|sys)$/.test(f))
   .sort()
   .map((file) => {
     const data = readFileSync(new URL(file, dir))

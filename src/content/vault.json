@@ -140,6 +140,11 @@
     "sha256": "447be42938722abbb532673adc821725e5e6b88e59f68840345337790025013b"
   },
   {
+    "file": "peek64.exe",
+    "size": 76288,
+    "sha256": "63553bc06af7b56258ccd4093212e0730d3c9196a5638ba0cc4f9125b086cb56"
+  },
+  {
     "file": "phonebook64.exe",
     "size": 75776,
     "sha256": "2a192d8b919f85635dd206ec734a11fc1d6f7704e171dab3d45c189785fe9587"
@@ -193,6 +198,16 @@
     "file": "reverseme64.exe",
     "size": 74240,
     "sha256": "9cc07fc5c78f6f6bce4fd830ec71289df68e92f667dec190df83339f10ce067a"
+  },
+  {
+    "file": "ring64.exe",
+    "size": 74752,
+    "sha256": "b706e8523595db57a5addf9974854cb388d5a40a735f1df3ab3715eb55f12cab"
+  },
+  {
+    "file": "ringwatch.sys",
+    "size": 6552,
+    "sha256": "09bd412d7e5a01bf0a0f70382c18c92c9d6cda807d81aa86fc336193e0d6e77d"
   },
   {
     "file": "rsalic64.exe",

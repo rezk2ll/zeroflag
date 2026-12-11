@@ -14,6 +14,7 @@ import { buildvm } from './missions/buildvm'
 import { stealth } from './missions/stealth'
 import { ghost } from './missions/ghost'
 import { nanomites } from './missions/nanomites'
+import { ring0 } from './missions/ring0'
 import { guards } from './missions/guards'
 import type { Act, Mission } from './types'
 
@@ -116,7 +117,7 @@ export const ACTS: Act[] = [
       guards,
       anchor,
       triggers,
-      soon('m12', 'Ring 0 is watching', 'A kernel driver that guards the program. Reverse the driver and see what it can and can’t see.', ['driver reversing', 'anti-cheat concepts'], undefined, 120, 1300),
+      ring0,
     ],
   },
   {

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { ALL, PLAYABLE, findMission } from '@/content/curriculum'
 import { ANCHOR_SOURCES } from '@/content/missions/anchor'
 import { whitebox } from '@/content/missions/whitebox'
-import { anchorExport, antidebugSerial, ghostSerial, nanoSerial, checkNanoPatch, triggerDigest, offvmRun, offvmSerial, checkVmProgram, checkVmSealed, checkKeyfile, checkReversemePatch, keygenmeSerial, vaToOffset, checkGuardPatch, checkOpaquePatch, checkRsaPatch, guardSum, flatSerial, mbaSerial, rsaLicence, opaqueSerial, vmcrackSerial, vmlockSerial } from '@/lib/checks'
+import { anchorExport, antidebugSerial, ghostSerial, nanoSerial, checkNanoPatch, ringSerial, checkRingPatch, triggerDigest, offvmRun, offvmSerial, checkVmProgram, checkVmSealed, checkKeyfile, checkReversemePatch, keygenmeSerial, vaToOffset, checkGuardPatch, checkOpaquePatch, checkRsaPatch, guardSum, flatSerial, mbaSerial, rsaLicence, opaqueSerial, vmcrackSerial, vmlockSerial } from '@/lib/checks'
 import { OPAQUE_BRANCHES } from '@/content/missions/opaque'
 import { FLAT_BLOCKS } from '@/content/missions/flat'
 import { MBA_CALLS } from '@/content/missions/mba'
@@ -716,5 +716,74 @@ describe('Nanomites (nano64.exe)', () => {
     put(half, 0x14000103b, [0xcc, 0x90, 0x90, 0x90, 0x90, 0x90])
     expect(checkNanoPatch(half)).toMatch(/14000103B/)
     expect(checkNanoPatch(new Uint8Array(100))).toMatch(/not a Windows program/)
+  })
+})
+
+describe('Ring 0 is watching (ringwatch.sys, ring64.exe)', () => {
+  const sys = new Uint8Array(readFileSync('public/bin/ringwatch.sys'))
+  const exe = new Uint8Array(readFileSync('public/bin/ring64.exe'))
+  const u32 = (f: Uint8Array, o: number) => (f[o] | (f[o + 1] << 8) | (f[o + 2] << 16) | (f[o + 3] << 24)) >>> 0
+  const at = (va: number) => va - 0x180001000 + 0x400
+  const bytes = (va: number, n: number) => [...sys.slice(at(va), at(va) + n)].map((b) => b.toString(16).toUpperCase().padStart(2, '0')).join(' ')
+
+  it('serials match the loaded driver (test_ring64.py, run in the lab VM)', () => {
+    expect(ringSerial('kestrel')).toBe('DFFB0D6D-CD2C0760')
+    expect(ringSerial('kestrel', true)).toBe('0C4B6D6D-AFF96760')
+    expect(ringSerial('offby1')).toBe('5452D9EB-48D20A5D')
+    expect(ringSerial('mov_eax')).toBe('AE274602-24BAD8BF')
+    expect(ringSerial('nfo')).toBe('7A3FAE02-90E6D85F')
+    expect(ringSerial('patchwork', true)).toBe('1314578F-C886633E')
+    expect(ringSerial('KESTREL')).not.toBe(ringSerial('kestrel'))
+  })
+
+  it('the driver is the file the text describes', () => {
+    const pe = u32(sys, 0x3c)
+    expect(sys[pe + 24 + 68] | (sys[pe + 24 + 69] << 8)).toBe(1) // subsystem: native
+    expect(u32(sys, pe + 24 + 16)).toBe(0x1000) // entry point RVA
+    expect(u32(sys, pe + 24 + 112 + 4 * 8 + 4)).toBeGreaterThan(0) // it carries a signature
+    expect(bytes(0x180001074, 4)).toBe('48 89 46 70') // mov [rsi+70], rax
+    expect(bytes(0x180001086, 7)).toBe('48 89 86 E0 00 00 00') // mov [rsi+E0], rax
+    expect(bytes(0x180001094, 4)).toBe('48 89 46 68') // mov [rsi+68], rax
+    expect(bytes(0x180001196, 6)).toBe('81 F9 08 20 22 00') // cmp ecx, 222008
+    expect(bytes(0x1800011a2, 6)).toBe('81 F9 04 20 22 00')
+    expect(bytes(0x1800011aa, 6)).toBe('81 F9 00 20 22 00')
+    expect(bytes(0x180001209, 4)).toBe('41 83 FF 28') // input must be 28h bytes
+    expect(bytes(0x180001338, 6)).toBe('F7 C1 3A 08 00 00') // test ecx, 83A
+    expect(bytes(0x180001340, 6)).toBe('81 E1 C5 F7 FF FF')
+    expect(bytes(0x18000137d, 10)).toBe('B8 EE FF C0 30 B9 EE 9F 70 E3') // the two keys
+    expect(bytes(0x18000138a, 6)).toBe('41 B8 47 4E 49 52')
+    expect(bytes(0x1800013ab, 7)).toBe('41 69 C0 93 01 00 01')
+    expect(bytes(0x18000140a, 4)).toBe('41 C1 C0 09') // rol r8d, 9
+    expect(0x83a).toBe(2 | 8 | 0x10 | 0x20 | 0x800)
+    const wide = (t: string) => [...t].flatMap((c) => [c.charCodeAt(0), 0])
+    const has = (needle: number[]) => sys.some((_, i) => needle.every((b, j) => sys[i + j] === b))
+    expect(has(wide('\\Device\\BlinkShield'))).toBe(true)
+    expect(has(wide('\\DosDevices\\BlinkShield'))).toBe(true)
+  })
+
+  it('control codes decode as the text says', () => {
+    const ctl = (type: number, fn: number, method: number, access: number) => ((type << 16) | (access << 14) | (fn << 2) | method) >>> 0
+    expect(ctl(0x22, 0x800, 0, 0)).toBe(0x222000)
+    expect(ctl(0x22, 0x801, 0, 0)).toBe(0x222004)
+    expect(ctl(0x22, 0x802, 0, 0)).toBe(0x222008)
+    expect(ctl(0x22, 0x900, 0, 0)).toBe(0x222400)
+    expect((0xe0 - 0x70) / 8).toBe(14)
+    expect(0x70 + 3 * 8).toBe(0x88)
+  })
+
+  it('patch check: only the three patches run against the driver pass', () => {
+    expect([...exe.slice(0x628, 0x631)]).toEqual([0x81, 0x7d, 0xf8, 0xde, 0xc0, 0x0d, 0x60, 0x75, 0x58])
+    const p = (a: number, b: number) => { const g = exe.slice(); g[0x62f] = a; g[0x630] = b; return checkRingPatch(g) }
+    expect(checkRingPatch(exe)).toMatch(/Nothing changed/)
+    expect(p(0x90, 0x90)).toBeNull()
+    expect(p(0x75, 0x00)).toBeNull()
+    expect(p(0xeb, 0x00)).toBeNull()
+    expect(p(0x74, 0x58)).toMatch(/turns it around/)
+    expect(p(0xeb, 0x58)).toMatch(/fall through/)
+    expect(p(0x90, 0x58)).toMatch(/Not a patch we ran/)
+    const g = exe.slice(); g[0x62b] = 0xdf
+    expect(checkRingPatch(g)).toMatch(/compare/)
+    expect(checkRingPatch(new Uint8Array(readFileSync('public/bin/nano64.exe')))).not.toBeNull()
+    expect(checkRingPatch(new Uint8Array(10))).toMatch(/not a Windows program/)
   })
 })

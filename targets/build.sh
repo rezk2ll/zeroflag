@@ -32,6 +32,15 @@ zig cc -target x86_64-windows-gnu -O1 -s -o bin/antidebug64.exe src/antidebug64.
 python -I ghost_gen.py > /dev/null     # writes src/ghost64_data.h (API hashes, encrypted strings)
 zig cc -target x86_64-windows-gnu -O1 -s -nostdlib -fno-builtin -Wl,-e,start -o bin/ghost64.exe src/ghost64.c || exit 1   # no runtime, no imports
 zig cc -target x86_64-windows-gnu -O1 -s -o bin/nano64.exe src/nano64.c || exit 1
+# mission "Ring 0 is watching": a kernel driver (zig ships the DDK headers and ntoskrnl.def) and its two user programs.
+# -shared is needed: linked as a plain executable, Windows refuses to start the driver (error 487).
+ZW="$(cygpath -m "$(dirname "$(which zig)")")/lib/libc/include/any-windows-any"
+zig cc -target x86_64-windows-gnu -O1 -s -nostdlib -shared -isystem "$ZW" -isystem "$ZW/ddk" -Wl,--subsystem,native -Wl,-e,DriverEntry -o bin/ringwatch.sys src/ringwatch.c -lntoskrnl || exit 1
+rm -f bin/ringwatch.lib
+python -I drv_fix.py bin/ringwatch.sys      # checksum and header flags. Unsigned here: public/bin/ringwatch.sys is this file,
+                                            # test-signed in the lab VM with a throwaway certificate (Set-AuthenticodeSignature).
+zig cc -target x86_64-windows-gnu -O1 -s -o bin/ring64.exe src/ring64.c || exit 1
+zig cc -target x86_64-windows-gnu -O1 -s -o bin/peek64.exe src/peek64.c -lntdll || exit 1
 # lesson 38: a DLL of our own (no C runtime: its entry point is our code; fixed base 0x10000000)
 # and the program that imports from it
 zig cc -target x86_64-windows-gnu -O1 -s -shared -nostdlib -isystem "$ZIG/lib/libc/include/any-windows-any" -fno-builtin   -mno-stack-arg-probe -fno-stack-protector -e DllEntry -Wl,--image-base=0x10000000   -o bin/lena38.dll src/lena38dll.c src/lena38dll.def -luser32 -lkernel32 -lntdll || exit 1
