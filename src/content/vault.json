@@ -170,6 +170,11 @@
     "sha256": "9cc07fc5c78f6f6bce4fd830ec71289df68e92f667dec190df83339f10ce067a"
   },
   {
+    "file": "rsalic64.exe",
+    "size": 75776,
+    "sha256": "6a5a33793e17684900a6c2b587cca1068e511940645b259a4b58b1cb79cc0918"
+  },
+  {
     "file": "smc64.exe",
     "size": 75776,
     "sha256": "89a29ae98e58b63fe788d2314d29138485ff3afd148929125eaf372ca41fb58f"
