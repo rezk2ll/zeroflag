@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { ALL, PLAYABLE, findMission } from '@/content/curriculum'
-import { checkKeyfile, checkReversemePatch, keygenmeSerial, vaToOffset, checkOpaquePatch, checkRsaPatch, flatSerial, mbaSerial, rsaLicence, opaqueSerial, vmcrackSerial, vmlockSerial } from '@/lib/checks'
+import { checkKeyfile, checkReversemePatch, keygenmeSerial, vaToOffset, checkGuardPatch, checkOpaquePatch, checkRsaPatch, guardSum, flatSerial, mbaSerial, rsaLicence, opaqueSerial, vmcrackSerial, vmlockSerial } from '@/lib/checks'
 import { OPAQUE_BRANCHES } from '@/content/missions/opaque'
 import { FLAT_BLOCKS } from '@/content/missions/flat'
 import { MBA_CALLS } from '@/content/missions/mba'
@@ -428,5 +428,60 @@ describe('Why keygens died (rsalic64.exe)', () => {
     jumped[vaToOffset(jumped, 0x14000132f)] = 0x31
     expect(checkRsaPatch(jumped)).toMatch(/compare after memcmp/)
     expect(checkRsaPatch(new Uint8Array(readFileSync('public/bin/flat64.exe')))).toMatch(/not rsalic64/)
+  })
+})
+
+describe('Guards guarding guards (guard64.exe)', () => {
+  const f = new Uint8Array(readFileSync('public/bin/guard64.exe'))
+  const at = (va: number, n: number) => [...f.slice(vaToOffset(f, va), vaToOffset(f, va) + n)]
+  const crewN = BigInt('0x' + /N = int\(([^)]*?), 16\)/.exec(readFileSync('targets/solutions/rsalic64_crewkey.py', 'utf8'))![1].replace(/[^0-9A-F]/g, ''))
+  const crewBytes = Array.from({ length: 128 }, (_, i) => Number((crewN >> BigInt(8 * i)) & 0xffn))
+  const FNS = [0x140001000, 0x1400010e0, 0x1400011c0, 0x1400012a0]
+  const crack = (stubs: number[], swap = true) => {
+    const g = f.slice()
+    if (swap) g.set(crewBytes, vaToOffset(g, 0x14000f000))
+    for (const k of stubs) g.set([0x31, 0xc0, 0xc3], vaToOffset(g, FNS[k]))
+    return g
+  }
+  const dword = (g: Uint8Array, va: number) => new DataView(g.buffer).getUint32(vaToOffset(g, va), true)
+
+  it('has the table, the guards and the call sites where the mission says', () => {
+    expect(vaToOffset(f, 0x140015000)).toBe(0x12400)
+    expect(vaToOffset(f, 0x14000f000)).toBe(0xdc00)
+    expect(vaToOffset(f, 0x1400010e0)).toBe(0x4e0)
+    expect([0, 4, 8, 12, 16].map((o) => dword(f, 0x140015000 + o))).toEqual([0xf000, 0x80, 0xd09ad39a, 0x12a0, 0x768])
+    expect([24, 28, 36, 40].map((o) => dword(f, 0x140015000 + o))).toEqual([0x1000, 0x1c0, 0x11c0, 0xe0])
+    expect(at(0x14000190a, 5)).toEqual([0xe8, 0xf1, 0xf6, 0xff, 0xff]) // call 140001000
+    expect(at(0x14000190f, 6)).toEqual([0x31, 0x85, 0xa0, 0x00, 0x00, 0x00]) // xor [rbp+A0], eax
+    expect(at(0x140001029, 5)).toEqual([0xb9, 0x67, 0xe6, 0x09, 0x6a]) // mov ecx, 6A09E667
+    expect(at(0x140001043, 4)).toEqual([0x44, 0x0f, 0xb6, 0x08]) // movzx r9d, byte [rax]
+    expect(at(0x1400019e7, 1)).toEqual([0xe8]) // call memcmp
+    // the sealed numbers are what the guards compute over the shipped file
+    for (let g = 0; g < 4; g++) {
+      const start = vaToOffset(f, 0x140000000 + dword(f, 0x140015000 + 12 * g))
+      expect(guardSum(f.subarray(start, start + dword(f, 0x140015004 + 12 * g)), g)).toBe(dword(f, 0x140015008 + 12 * g))
+    }
+    expect(guardSum(new Uint8Array(crewBytes), 0)).toBe(0xca3907a7) // the number quoted for way two
+  })
+
+  it('judges cracks the way the real program does', () => {
+    // targets/solutions/test_guard64.py ran all sixteen stub subsets on the real exe: only all four pass
+    expect(checkGuardPatch(f)).toMatch(/still Blinksoft/)
+    expect(checkGuardPatch(crack([]))).toMatch(/guard at 140001000 still fires/)
+    expect(checkGuardPatch(crack([0]))).toMatch(/guard at 1400011C0 still fires/)
+    expect(checkGuardPatch(crack([0, 2]))).toMatch(/guard at 1400012A0 still fires/)
+    expect(checkGuardPatch(crack([0, 2, 3]))).toMatch(/guard at 1400010E0 still fires/)
+    for (let mask = 0; mask < 16; mask++) {
+      const stubs = [0, 1, 2, 3].filter((k) => mask & (1 << k))
+      expect(checkGuardPatch(crack(stubs)) === null, String(stubs)).toBe(mask === 15)
+    }
+    // way two: guards alive, row 1 of the table resealed
+    const resealed = crack([])
+    new DataView(resealed.buffer).setUint32(vaToOffset(resealed, 0x140015008), 0xca3907a7, true)
+    expect(checkGuardPatch(resealed)).toBeNull()
+    // a software breakpoint left in the file is a changed byte
+    const cc = crack([0, 1, 2, 3], false)
+    expect(checkGuardPatch(cc)).toMatch(/still Blinksoft/)
+    expect(checkGuardPatch(new Uint8Array(readFileSync('public/bin/rsalic64.exe')))).toMatch(/not guard64/)
   })
 })

@@ -248,3 +248,73 @@ export function checkRsaPatch(f: Uint8Array): string | null {
   if (eq(f, key, [0x5d, 0xe3, 0x0e, 0x0a, 0xca, 0xfc, 0x66, 0xb7])) return 'The key at 14000F0A0 is still Blinksoft’s. Did you upload the new file?'
   return 'The 128 bytes at 14000F0A0 are neither Blinksoft’s key nor the crew’s. Check that you wrote all 128 bytes of the crew N at file offset D8A0.'
 }
+
+const GUARD_PARAMS: [number, number, number][] = [
+  [0x6a09e667, 5, 0x9e37],
+  [0xbb67ae85, 7, 0x7f4a],
+  [0x3c6ef372, 3, 0x1b87],
+  [0xa54ff53a, 11, 0x85eb],
+]
+const GUARD_FNS = [0x140001000, 0x1400010e0, 0x1400011c0, 0x1400012a0]
+/** where each guard is called from */
+const GUARD_SITES = [0x14000190a, 0x140001a2d, 0x1400019a7, 0x1400019cf]
+const RETURNS_ZERO = [
+  [0x31, 0xc0, 0xc3],
+  [0x33, 0xc0, 0xc3],
+  [0x48, 0x31, 0xc0, 0xc3],
+  [0xb8, 0x00, 0x00, 0x00, 0x00, 0xc3],
+]
+const ZEROED_CALL = [
+  [0x31, 0xc0, 0x90, 0x90, 0x90],
+  [0x33, 0xc0, 0x90, 0x90, 0x90],
+  [0x90, 0x90, 0x90, 0x31, 0xc0],
+  [0x90, 0x90, 0x90, 0x33, 0xc0],
+  [0xb8, 0x00, 0x00, 0x00, 0x00],
+]
+
+/** the checksum a guard of guard64.exe computes over a region */
+export function guardSum(bytes: Uint8Array, guard: number): number {
+  const [seed, rot, add] = GUARD_PARAMS[guard]
+  let s = seed
+  for (const b of bytes) {
+    s = (((s << rot) | (s >>> (32 - rot))) ^ b) >>> 0
+    s = (s + add) >>> 0
+  }
+  return s
+}
+
+/**
+ * guard64.exe, mission "Guards guarding guards": the crew key must be in, and every guard result that reaches the
+ * check must be 0. Works out each guard from the file the way the guard does it at run time, so stubs, a fixed
+ * table and a mix of both all count. Returns null when right, or a message that helps.
+ */
+export function checkGuardPatch(f: Uint8Array): string | null {
+  const dv = new DataView(f.buffer, f.byteOffset, f.byteLength)
+  const table = vaToOffset(f, 0x140015000)
+  const key = vaToOffset(f, 0x14000f000)
+  if (table < 0 || key < 0 || !eq(f, vaToOffset(f, 0x1400019c4), [0x41, 0xb8, 0x01, 0x00, 0x01, 0x00]))
+    return 'This is not guard64.exe (or its licence check is damaged). Start again from a fresh copy from the Vault.'
+  let n = 0n
+  for (let i = 127; i >= 0; i--) n = (n << 8n) | BigInt(f[key + i])
+  if (n !== CREW_N) {
+    if (eq(f, key, [0x5d, 0xe3, 0x0e, 0x0a, 0xca, 0xfc, 0x66, 0xb7])) return 'The key at 14000F000 is still Blinksoft’s. Swap it first: the crack is the crew key, the guards are only in the way.'
+    return 'The 128 bytes at 14000F000 are not the crew key. Write the crew N there, lowest byte first.'
+  }
+  for (let g = 0; g < 4; g++) {
+    const site = vaToOffset(f, GUARD_SITES[g])
+    if (ZEROED_CALL.some((p) => eq(f, site, p))) continue // the call was replaced by "eax = 0"
+    if (f[site] !== 0xe8 || GUARD_SITES[g] + 5 + dv.getInt32(site + 1, true) !== GUARD_FNS[g])
+      return `I can’t follow your patch at ${hx(GUARD_SITES[g])}. Leave the call as it is and deal with the guard itself.`
+    const fn = vaToOffset(f, GUARD_FNS[g])
+    if (RETURNS_ZERO.some((p) => eq(f, fn, p))) continue // the guard was stubbed
+    const rva = dv.getUint32(table + 12 * g, true)
+    const len = dv.getUint32(table + 12 * g + 4, true)
+    const start = vaToOffset(f, 0x140000000 + rva)
+    if (start < 0 || start + len > f.length) return `Row ${g + 1} of the table at 140015000 points outside the file. The guard at ${hx(GUARD_FNS[g])} would crash.`
+    const got = guardSum(f.subarray(start, start + len), g)
+    const want = dv.getUint32(table + 12 * g + 8, true)
+    if (got !== want)
+      return `The guard at ${hx(GUARD_FNS[g])} still fires. It checksums ${len} bytes from ${hx(0x140000000 + rva)}, gets ${hx(got)} in your file and expects ${hx(want)}. Something in that region changed.`
+  }
+  return null
+}

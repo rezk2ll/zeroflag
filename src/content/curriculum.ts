@@ -7,6 +7,7 @@ import { mba } from './missions/mba'
 import { opaque } from './missions/opaque'
 import { flat } from './missions/flat'
 import { rsalic } from './missions/rsalic'
+import { guards } from './missions/guards'
 import type { Act, Mission } from './types'
 
 const soon = (id: string, title: string, brief: string, skills: string[], binary?: string, minutes = 25, xp = 250): Mission => ({
@@ -105,7 +106,7 @@ export const ACTS: Act[] = [
       soon('m06', 'Build a VM', 'Write a small virtual-machine protector yourself. You can’t break what you don’t understand.', ['code virtualisation'], undefined, 75, 800),
       ...modern,
       vmlock,
-      soon('m09', 'Guards guarding guards', 'Fifty checksums that verify each other. Patch one and the rest notice. Take the whole web down.', ['anti-tamper', 'integrity webs'], undefined, 90, 1000),
+      guards,
       soon('m10', 'Denuvo-style: bound to the machine', 'The crew’s own build of how Denuvo works: a hardware fingerprint, a signed licence token, and the check buried in a VM with guards on top. Make it run on a box it was never licensed for.', ['hardware binding', 'licence tokens', 'Denuvo internals'], undefined, 120, 1200),
       soon('m11', 'Triggers', 'The check that fires an hour into the program, in fifty places. Find them all before they fire.', ['delayed triggers', 'coverage'], undefined, 90, 1000),
       soon('m12', 'Ring 0 is watching', 'A kernel driver that guards the program. Reverse the driver and see what it can and can’t see.', ['driver reversing', 'anti-cheat concepts'], undefined, 120, 1300),
