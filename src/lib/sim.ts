@@ -271,3 +271,16 @@ export function patch(p: SimProgram, addr: number, bytes: number[], fill = true)
   for (let i = 0; i < end - addr; i++) if (start + i < out.length) out[start + i] = i < bytes.length ? bytes[i] : 0x90
   return { ...p, bytes: out }
 }
+
+/** Build a mission program from source lines: "instruction ; comment". Addresses in jumps are written out by hand. */
+export function asm(base: number, apis: SimProgram['apis'], src: string): SimProgram {
+  let p: SimProgram = { base, bytes: [], apis, comments: {} }
+  for (const raw of src.trim().split('\n')) {
+    const [code, comment] = raw.split(';').map((x) => x.trim())
+    const addr = base + p.bytes.length
+    const out = assemble(p, addr, code)
+    if (typeof out === 'string') throw new Error(`${hex(addr)} "${code}": ${out}`)
+    p = { ...p, bytes: [...p.bytes, ...out], comments: comment ? { ...p.comments, [addr]: comment } : p.comments }
+  }
+  return p
+}

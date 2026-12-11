@@ -30,6 +30,7 @@ export function Debugger({ program, canPatch, pseudo, onChange }: Props) {
   const [asmOpen, setAsmOpen] = useState(false)
   const [asmText, setAsmText] = useState('')
   const [asmErr, setAsmErr] = useState('')
+  const [fill, setFill] = useState(true)
   const box = useRef<HTMLDivElement>(null)
 
   const rows = useMemo(() => disassemble(prog), [prog])
@@ -76,6 +77,7 @@ export function Debugger({ program, canPatch, pseudo, onChange }: Props) {
     const d = decode(prog, sel)
     setAsmText(d.kind === 'bad' ? '' : d.text.replace(/h\b/g, ''))
     setAsmErr('')
+    setFill(true)
     setAsmOpen(true)
   }, [canPatch, prog, sel])
 
@@ -83,7 +85,7 @@ export function Debugger({ program, canPatch, pseudo, onChange }: Props) {
     const out = assemble(prog, sel, asmText)
     if (typeof out === 'string') return setAsmErr(out)
     if (sel - prog.base + out.length > prog.bytes.length) return setAsmErr("That doesn't fit before the end of the code.")
-    setProg(patch(prog, sel, out))
+    setProg(patch(prog, sel, out, fill))
     setAsmOpen(false)
   }
 
@@ -279,8 +281,8 @@ export function Debugger({ program, canPatch, pseudo, onChange }: Props) {
           <DialogHeader>
             <DialogTitle>Assemble at {h(sel, 8)}</DialogTitle>
             <DialogDescription>
-              Type the new instruction. If it is shorter than the old one, the rest is filled with NOPs. If it is longer, it eats the next
-              instruction.
+              Type the new instruction. If it is shorter than the old one, "Fill with NOPs" cleans up the bytes that are left over. If it is
+              longer, it eats into the next instruction.
             </DialogDescription>
           </DialogHeader>
           <Input
@@ -291,6 +293,10 @@ export function Debugger({ program, canPatch, pseudo, onChange }: Props) {
             className="font-mono"
             spellCheck={false}
           />
+          <label className="flex cursor-pointer items-center gap-2 text-sm">
+            <input type="checkbox" className="size-4 accent-[var(--primary)]" checked={fill} onChange={(e) => setFill(e.target.checked)} />
+            Fill with NOPs
+          </label>
           {asmErr && <p className="text-sm text-destructive">{asmErr}</p>}
           <DialogFooter>
             <Button variant="ghost" onClick={() => setAsmOpen(false)}>
