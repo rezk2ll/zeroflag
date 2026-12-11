@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { ALL, PLAYABLE, findMission } from '@/content/curriculum'
 import { ANCHOR_SOURCES } from '@/content/missions/anchor'
 import { whitebox } from '@/content/missions/whitebox'
-import { anchorExport, antidebugSerial, ghostSerial, triggerDigest, offvmRun, offvmSerial, checkVmProgram, checkVmSealed, checkKeyfile, checkReversemePatch, keygenmeSerial, vaToOffset, checkGuardPatch, checkOpaquePatch, checkRsaPatch, guardSum, flatSerial, mbaSerial, rsaLicence, opaqueSerial, vmcrackSerial, vmlockSerial } from '@/lib/checks'
+import { anchorExport, antidebugSerial, ghostSerial, nanoSerial, checkNanoPatch, triggerDigest, offvmRun, offvmSerial, checkVmProgram, checkVmSealed, checkKeyfile, checkReversemePatch, keygenmeSerial, vaToOffset, checkGuardPatch, checkOpaquePatch, checkRsaPatch, guardSum, flatSerial, mbaSerial, rsaLicence, opaqueSerial, vmcrackSerial, vmlockSerial } from '@/lib/checks'
 import { OPAQUE_BRANCHES } from '@/content/missions/opaque'
 import { FLAT_BLOCKS } from '@/content/missions/flat'
 import { MBA_CALLS } from '@/content/missions/mba'
@@ -666,5 +666,55 @@ describe('No imports, no strings (ghost64.exe)', () => {
     expect(hex(0x1400011d0, 7)).toBe('41 81 f6 ed c5 10 6b')
     expect(hex(0x140001216, 3)).toBe('39 4d 14')
     expect(hex(0x14000122a, 4)).toBe('44 39 75 18')
+  })
+})
+
+describe('Nanomites (nano64.exe)', () => {
+  const f = new Uint8Array(readFileSync('public/bin/nano64.exe'))
+  const put = (g: Uint8Array, va: number, bytes: number[]) => g.set(bytes, va - 0x140001000 + 0x400)
+  const jcc = (va: number, cc: number, target: number) => {
+    const d = target - (va + 6)
+    return [0x0f, 0x80 | cc, d & 0xff, (d >> 8) & 0xff, (d >> 16) & 0xff, (d >> 24) & 0xff]
+  }
+  const SITES: [number, number, number][] = [
+    [0x14000100e, 4, 0x140001059], [0x140001016, 2, 0x140001026], [0x14000101e, 7, 0x140001026], [0x14000103b, 5, 0x14000104a],
+    [0x14000105d, 0xc, 0x14000108d], [0x14000106d, 5, 0x14000108d], [0x140001081, 5, 0x14000108d],
+  ]
+  const fixed = () => {
+    const g = f.slice()
+    for (const [va, cc, target] of SITES) put(g, va, jcc(va, cc, target))
+    return g
+  }
+
+  it('serials match the real program (test_nano64.py)', () => {
+    expect(nanoSerial('kestrel')).toBe('726CE78A-01161046')
+    expect(nanoSerial('KESTREL')).toBe('726CE78A-01161046')
+    expect(nanoSerial('offby1')).toBe('17E5247A-39681CF6')
+    expect(nanoSerial('mov_eax')).toBe('0CCB2C5B-F86C3F92')
+    expect(nanoSerial('nfo')).toBe('33BDC0F2-25F91874')
+  })
+
+  it('the served file has ten holes and a sealed table', () => {
+    for (const [va] of SITES) expect([...f.subarray(va - 0x140001000 + 0x400, va - 0x140001000 + 0x406)]).toEqual([0xcc, 0x90, 0x90, 0x90, 0x90, 0x90])
+    expect([...f.subarray(0xd800, 0xd80c)]).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 10, 0, 0, 0])
+    expect([...f.subarray(0xd800 + 0x170, 0xd800 + 0x178)]).toEqual([0x00, 0xf0, 0x00, 0x40, 0x01, 0, 0, 0])
+  })
+
+  it('the upload checker', () => {
+    expect(checkNanoPatch(f)).toMatch(/still a breakpoint at 14000100E/)
+    expect(checkNanoPatch(fixed())).toBeNull()
+    const short = fixed()
+    put(short, 0x140001016, [0x72, 0x0e, 0x90, 0x90, 0x90, 0x90]) // jb short, same target
+    expect(checkNanoPatch(short)).toBeNull()
+    const cond = fixed()
+    put(cond, 0x14000105d, jcc(0x14000105d, 0xe, 0x14000108d))
+    expect(checkNanoPatch(cond)).toMatch(/14000105D has the wrong condition/)
+    const dist = fixed()
+    put(dist, 0x140001081, jcc(0x140001081 - 6, 5, 0x14000108d))
+    expect(checkNanoPatch(dist)).toMatch(/140001081 has the right condition but lands at 140001093/)
+    const half = fixed()
+    put(half, 0x14000103b, [0xcc, 0x90, 0x90, 0x90, 0x90, 0x90])
+    expect(checkNanoPatch(half)).toMatch(/14000103B/)
+    expect(checkNanoPatch(new Uint8Array(100))).toMatch(/not a Windows program/)
   })
 })

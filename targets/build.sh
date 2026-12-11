@@ -31,6 +31,7 @@ zig cc -target x86_64-windows-gnu -O1 -s -o bin/vmhost64.exe src/vmhost64.c || e
 zig cc -target x86_64-windows-gnu -O1 -s -o bin/antidebug64.exe src/antidebug64.c -lntdll || exit 1   # mission "Debugger detected": a console program
 python -I ghost_gen.py > /dev/null     # writes src/ghost64_data.h (API hashes, encrypted strings)
 zig cc -target x86_64-windows-gnu -O1 -s -nostdlib -fno-builtin -Wl,-e,start -o bin/ghost64.exe src/ghost64.c || exit 1   # no runtime, no imports
+zig cc -target x86_64-windows-gnu -O1 -s -o bin/nano64.exe src/nano64.c || exit 1
 # lesson 38: a DLL of our own (no C runtime: its entry point is our code; fixed base 0x10000000)
 # and the program that imports from it
 zig cc -target x86_64-windows-gnu -O1 -s -shared -nostdlib -isystem "$ZIG/lib/libc/include/any-windows-any" -fno-builtin   -mno-stack-arg-probe -fno-stack-protector -e DllEntry -Wl,--image-base=0x10000000   -o bin/lena38.dll src/lena38dll.c src/lena38dll.def -luser32 -lkernel32 -lntdll || exit 1
@@ -89,6 +90,7 @@ python -I lena_compact.py bin/reg64.dll                       # ...and our "PECo
 python -I hm_seal.py bin/hideme64.exe                         # lesson 40: .text writable, checksum balanced
 python -I seal_guard64.py bin/guard64.exe   # after noaslr: fills the guard table (mission "Guards guarding guards")
 python -I seal_anchor64.py bin/anchor64.exe # same for the mission "Denuvo-style: bound to the machine"
+python -I seal_nano64.py bin/nano64.exe     # encrypts the nanomite table (mission "Nanomites")
 python -I crc_seal.py bin/spyguard64.exe   # last: any later change to the file breaks its seal (lesson 33)
 ls -l bin
 # .NET practice programs (lessons 09-10), built with the C# compiler that ships with Windows

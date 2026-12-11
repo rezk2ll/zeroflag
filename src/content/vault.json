@@ -120,6 +120,11 @@
     "sha256": "8b11d6d2cb0f39264f59bd60c97ae553c216e8c76f1cbf82322c998f89e3488f"
   },
   {
+    "file": "nano64.exe",
+    "size": 75776,
+    "sha256": "56a767f385ac9b6f4dd23f9a314c8605647a203ba6146e2686836f3d05ff1f73"
+  },
+  {
     "file": "newscaster64.exe",
     "size": 80896,
     "sha256": "2c45e534da854e28be5fd661b5a0664f34c8a6a14844a67409a46661a63d9e33"

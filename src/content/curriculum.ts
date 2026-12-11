@@ -13,6 +13,7 @@ import { triggers } from './missions/triggers'
 import { buildvm } from './missions/buildvm'
 import { stealth } from './missions/stealth'
 import { ghost } from './missions/ghost'
+import { nanomites } from './missions/nanomites'
 import { guards } from './missions/guards'
 import type { Act, Mission } from './types'
 
@@ -74,7 +75,7 @@ export const ACTS: Act[] = [
       soon('s11', 'Before main', 'Code that runs before the entry point: TLS callbacks and DLL tricks.', ['TLS callbacks', 'DLLs'], 'starfield64.exe', 35, 400),
       soon('s12', 'Layers', 'A protector inside a packer, with junk code between you and the OEP. Script your way through.', ['multi-layer unpacking', 'x64dbg scripts'], 'worldclock64.exe', 50, 550),
       soon('s13', 'Hide and seek', 'Junk bytes, exception handlers as jumps, and a keyfile that contains code.', ['obfuscation', 'exception handlers'], 'hideme64.exe', 45, 500),
-      soon('s14', 'Nanomites', 'The jumps are gone. A parent process debugs its own child and decides every branch.', ['nanomites', 'self-debugging'], undefined, 60, 650),
+      nanomites,
       ghost,
     ],
   },

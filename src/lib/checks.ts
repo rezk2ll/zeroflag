@@ -529,3 +529,54 @@ export function ghostSerial(name: string): string {
   const b = (Math.imul(((crc << 11) | (crc >>> 21)) >>> 0, 0x01000193) + name.length + k) >>> 0
   return `${hx(a).padStart(8, '0')}-${hx(b).padStart(8, '0')}`
 }
+
+// ---- nano64.exe, mission "Nanomites" (targets/solutions/nano64_fix.py and nano64_keygen.py) ----
+/** address of the hole, condition code, jump target */
+const NANO_SITES: [number, number, number][] = [
+  [0x100e, 0x4, 0x1059],
+  [0x1016, 0x2, 0x1026],
+  [0x101e, 0x7, 0x1026],
+  [0x103b, 0x5, 0x104a],
+  [0x105d, 0xc, 0x108d],
+  [0x106d, 0x5, 0x108d],
+  [0x1081, 0x5, 0x108d],
+]
+
+/** the uploaded nano64.exe must have its seven conditional jumps back */
+export function checkNanoPatch(f: Uint8Array): string | null {
+  const at = (rva: number) => rva - 0x1000 + 0x400
+  const va = (rva: number) => hx(0x140000000 + rva)
+  if (f.length < 0x2000 || f[0] !== 0x4d || f[1] !== 0x5a) return 'That is not a Windows program.'
+  if ([0x41, 0xb9, 0x30, 0x4e, 0x41, 0x4e].some((b, i) => f[at(0x1000) + i] !== b)) return 'This is not nano64.exe: the check does not start at 140001000.'
+  for (const [site, cc, target] of NANO_SITES) {
+    const o = at(site)
+    let gotCc: number
+    let gotTarget: number
+    if (f[o] === 0xcc) return `There is still a breakpoint at ${va(site)}. The child would stop there with nobody to catch it.`
+    if (f[o] === 0x0f && (f[o + 1] & 0xf0) === 0x80) {
+      gotCc = f[o + 1] & 0xf
+      gotTarget = site + 6 + (f[o + 2] | (f[o + 3] << 8) | (f[o + 4] << 16) | (f[o + 5] << 24))
+    } else if ((f[o] & 0xf0) === 0x70) {
+      gotCc = f[o] & 0xf
+      gotTarget = site + 2 + ((f[o + 1] << 24) >> 24)
+      if ([2, 3, 4, 5].some((i) => f[o + i] !== 0x90)) return `At ${va(site)} there is a short jump, but the four bytes behind it are no longer NOPs.`
+    } else return `At ${va(site)} I do not see a conditional jump. It starts with 0F 8x (or 7x for the short form).`
+    if (gotCc !== cc) return `The jump at ${va(site)} has the wrong condition. Check the second dword of its table entry: the opcode is 80 plus that code.`
+    if (gotTarget !== target) return `The jump at ${va(site)} has the right condition but lands at ${va(gotTarget)}. The distance counts from the end of the jump.`
+  }
+  return null
+}
+
+export function nanoSerial(name: string): string {
+  const rol = (v: number, n: number) => ((v << n) | (v >>> (32 - n))) >>> 0
+  let h = 0x4e414e30
+  let n = 0
+  for (const ch of name) {
+    let c = ch.charCodeAt(0) & 0xff
+    if (c >= 0x61 && c <= 0x7a) c -= 0x20
+    h = rol(Math.imul((h ^ c) >>> 0, 0x01000193) >>> 0, 7)
+    h = n & 1 ? (h ^ 0xdeadc0de) >>> 0 : (h + 0x5f3759df) >>> 0
+    n++
+  }
+  return `${hx((h ^ 0x0ffb10c5) >>> 0).padStart(8, '0')}-${hx(~(rol(h, 13) + n) >>> 0).padStart(8, '0')}`
+}
