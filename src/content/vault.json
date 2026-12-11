@@ -40,6 +40,11 @@
     "sha256": "5ecf5dbe0354f76679d11276aaf98300db60764d74ca695110f5f70441868673"
   },
   {
+    "file": "guard64.exe",
+    "size": 76800,
+    "sha256": "a6081126604678b0d9def278c86ab308d80f6ab0372b517f4a6ae430929ec969"
+  },
+  {
     "file": "guardian64.exe",
     "size": 81408,
     "sha256": "a04291726cd2821409593e247a30f5d3b66ab8edefb0bc5a13957e571ca71c3d"

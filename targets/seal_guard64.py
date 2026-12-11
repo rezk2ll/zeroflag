@@ -1,0 +1,67 @@
+# Fills in the guard table of guard64.exe after linking.
+#   python seal_guard64.py bin/guard64.exe
+# Function bounds come from the exception table (.pdata); each guard is found by its seed constant.
+# Regions:  guard1 -> the modulus          guard2 -> guard4, mulmod, modexp, check
+#           guard3 -> guard1 and guard2    guard4 -> guard3
+import os, struct, sys
+import pefile
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import rsa_keys
+
+GUARDS = [(0x6A09E667, 5, 0x9E37), (0xBB67AE85, 7, 0x7F4A), (0x3C6EF372, 3, 0x1B87), (0xA54FF53A, 11, 0x85EB)]
+
+
+def checksum(data, seed, rot, add):
+    s = seed
+    for b in data:
+        s = (((s << rot) | (s >> (32 - rot))) & 0xFFFFFFFF) ^ b
+        s = (s + add) & 0xFFFFFFFF
+    return s
+
+
+def layout(path):
+    data = bytearray(open(path, 'rb').read())
+    pe = pefile.PE(data=bytes(data))                 # from memory, so the file stays writable
+    fns = sorted((e.struct.BeginAddress, e.struct.EndAddress) for e in pe.DIRECTORY_ENTRY_EXCEPTION)
+
+    def fn_with(const):
+        raw = struct.pack('<I', const)
+        hits = [pe.get_rva_from_offset(i) for i in range(len(data)) if data[i:i + 4] == raw]
+        found = {(a, b) for h in hits for a, b in fns if a <= h < b}
+        assert len(found) == 1, hex(const)
+        return found.pop()
+
+    g = [fn_with(c[0]) for c in GUARDS]
+    check = fn_with(0x10001)                         # the exponent is loaded in check and passed to modexp
+    i = fns.index(check)
+    mulmod, modexp = fns[i - 2], fns[i - 1]
+    order = [g[0], g[1], g[2], g[3], mulmod, modexp, check]
+    assert order == sorted(order) and fns.index(g[0]) + 6 == fns.index(check), 'functions are not in source order'
+    n_off = data.find(rsa_keys.VENDOR[0].to_bytes(128, 'little'))
+    regions = [(pe.get_rva_from_offset(n_off), 128), (g[3][0], check[1] - g[3][0]), (g[0][0], g[2][0] - g[0][0]), (g[2][0], g[3][0] - g[2][0])]
+    table = data.find(struct.pack('<I', 0x5EA10001))
+    if table < 0:                                    # already sealed: the table is where the first region is written
+        table = data.find(struct.pack('<II', *regions[0]))
+    assert table > 0
+    return pe, data, regions, table, {'guards': g, 'mulmod': mulmod, 'modexp': modexp, 'check': check}
+
+
+def seal(path):
+    pe, data, regions, table, names = layout(path)
+    out = []
+    for k, (rva, length) in enumerate(regions):
+        off = pe.get_offset_from_rva(rva)
+        expect = checksum(data[off:off + length], *GUARDS[k])
+        data[table + 12 * k:table + 12 * k + 12] = struct.pack('<III', rva, length, expect)
+        out.append((rva, length, expect))
+    open(path, 'wb').write(data)
+    return out, table, names, pe
+
+
+if __name__ == '__main__':
+    out, table, names, pe = seal(sys.argv[1])
+    print('table at file offset %X, va %X' % (table, 0x140000000 + pe.get_rva_from_offset(table)))
+    for k, (rva, length, expect) in enumerate(out):
+        print('guard%d  fn %X  region %X len %X  expect %08X' % (k + 1, 0x140000000 + names['guards'][k][0], 0x140000000 + rva, length, expect))
+    for n in ('mulmod', 'modexp', 'check'):
+        print('%s %X..%X' % (n, 0x140000000 + names[n][0], 0x140000000 + names[n][1]))
