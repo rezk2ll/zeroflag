@@ -94,11 +94,11 @@ export function useProgress(): Progress {
 export const RANKS = [
   { xp: 0, name: 'Lurker', blurb: 'You read the NFOs. Now you write one.' },
   { xp: 150, name: 'Trial member', blurb: 'The crew is watching your first releases.' },
-  { xp: 500, name: 'Patcher', blurb: 'One byte in the right place.' },
-  { xp: 1000, name: 'Keygenner', blurb: 'You read the algorithm, you own it.' },
-  { xp: 2000, name: 'Unpacker', blurb: 'No shell keeps you out.' },
-  { xp: 3500, name: 'Devirtualizer', blurb: 'Their VM is just another program.' },
-  { xp: 5000, name: 'Elite', blurb: 'From zero to hero.' },
+  { xp: 800, name: 'Patcher', blurb: 'One byte in the right place.' },
+  { xp: 2500, name: 'Keygenner', blurb: 'You read the algorithm, you own it.' },
+  { xp: 6000, name: 'Unpacker', blurb: 'No shell keeps you out.' },
+  { xp: 12000, name: 'Devirtualizer', blurb: 'Their VM is just another program.' },
+  { xp: 22000, name: 'Elite', blurb: 'From zero to hero.' },
 ]
 
 export function rankOf(xp: number) {
