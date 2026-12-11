@@ -1,8 +1,9 @@
 // Every playable mission must be solvable the way its text says, and the checks must agree with the real targets.
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { ALL, PLAYABLE } from '@/content/curriculum'
-import { checkKeyfile, checkReversemePatch, keygenmeSerial, vaToOffset } from '@/lib/checks'
+import { ALL, PLAYABLE, findMission } from '@/content/curriculum'
+import { checkKeyfile, checkReversemePatch, keygenmeSerial, vaToOffset, vmcrackSerial } from '@/lib/checks'
+import { VM_HANDLERS } from '@/content/missions/modern'
 import { assemble, disassemble, patch, reset, run, step, type SimProgram } from '@/lib/sim'
 import type { Step } from '@/content/types'
 
@@ -108,5 +109,43 @@ describe('checks on the real targets', () => {
     expect(keygenmeSerial('Lena')).toBe('151013-190')
     expect(keygenmeSerial('lena151 fan')).toBe('927798-44C')
     expect(keygenmeSerial('AB')).toBe('17117-C8')
+  })
+})
+
+describe('Break a VM (vmcrack64.exe)', () => {
+  const f = new Uint8Array(readFileSync('public/bin/vmcrack64.exe'))
+  const dv = new DataView(f.buffer)
+
+  it('makes the serials the real program accepts', () => {
+    // each of these was typed into vmcrack64.exe by targets/solutions/test_vmcrack64.py
+    expect(vmcrackSerial('kestrel')).toBe('6F8CF7ED-F837772E')
+    expect(vmcrackSerial('mov_eax')).toBe('9E40CC43-277B16A3')
+    expect(vmcrackSerial('patchwork')).toBe('3069341B-60748132')
+    expect(vmcrackSerial('abc')).toBe('08AEEA2F-21766B7E')
+    expect(vmcrackSerial('a'.repeat(32))).toBe('BA01BEF4-2D239BA3')
+  })
+
+  it('has the handler table the mission lists, at 14000F110', () => {
+    const t = vaToOffset(f, 0x14000f110)
+    VM_HANDLERS.forEach(([op, addr], i) => {
+      expect(op).toBe(i)
+      expect(dv.getBigUint64(t + 8 * i, true).toString(16).toUpperCase()).toBe(addr)
+    })
+  })
+
+  it('has the bytecode and the dispatcher where the mission says', () => {
+    const b = vaToOffset(f, 0x14000f0a0)
+    expect([...f.slice(b, b + 9)]).toEqual([0x0a, 0x01, 0x00, 0x03, 0x02, 0x34, 0x12, 0xed, 0x5e])
+    expect(f[b + 109]).toBe(0x04) // the second HALT is the last of the 110 bytes
+    expect([...f.slice(b + 0x27, b + 0x2a)]).toEqual([0x08, 0xeb, 0xff]) // JMP 0015
+    expect([...f.slice(b + 0x55, b + 0x5b)]).toEqual([0x03, 0x06, 0x0d, 0xf0, 0x69, 0x7a])
+    const d = vaToOffset(f, 0x140001281)
+    expect([...f.slice(d, d + 9)]).toEqual([0x83, 0xe0, 0x0f, 0x48, 0x89, 0xf1, 0xff, 0x14, 0xc7]) // and eax,0F / mov rcx,rsi / call [rdi+rax*8]
+    expect([...f.slice(vaToOffset(f, 0x14000111e), vaToOffset(f, 0x14000111e) + 5)]).toEqual([0xe8, 0x5d, 0x00, 0x00, 0x00])
+  })
+
+  it('every mission table row has an option', () => {
+    const m = findMission('m07')!
+    for (const s of m.steps!) if (s.kind === 'table') for (const r of s.rows) expect(s.options).toContain(r.answer)
   })
 })

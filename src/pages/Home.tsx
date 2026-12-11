@@ -81,7 +81,7 @@ function Row({ m, open, done }: { m: Mission; open: boolean; done: boolean }) {
 export default function Home() {
   const p = useProgress()
   const rank = rankOf(p.xp)
-  const isOpen = (m: Mission) => m.status === 'playable' && (unlocked(m.id, p.done) || ACTS.some((a) => a.missions[0].id === m.id))
+  const isOpen = (m: Mission) => m.status === 'playable' && (unlocked(m.id, p.done) || ACTS.some((a) => a.missions.find((x) => x.status === 'playable')?.id === m.id))
   const next = PLAYABLE.find((m) => !p.done[m.id] && isOpen(m))
   const doneCount = PLAYABLE.filter((m) => p.done[m.id]).length
 

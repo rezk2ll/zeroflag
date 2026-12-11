@@ -82,3 +82,22 @@ export function keygenmeSerial(name: string): string {
   v = (Math.imul(v, name.length) ^ 0x151) >>> 0
   return `${v}-${(name.length * 100).toString(16).toUpperCase()}`
 }
+
+/**
+ * vmcrack64.exe, mission "Break a VM": the serial its virtual CPU accepts for a name (3 to 32 characters).
+ * The same steps as targets/solutions/vmcrack64_keygen.py, in 32-bit arithmetic.
+ */
+export function vmcrackSerial(name: string): string {
+  const rol = (v: number, n: number) => ((v << n) | (v >>> (32 - n))) >>> 0
+  let h = 0x5eed1234
+  for (let i = 0; i < name.length; i++) {
+    h = (h ^ (name.charCodeAt(i) & 0xff)) >>> 0
+    h = rol(h, 5)
+    h = Math.imul(h, 0x01000193) >>> 0
+    h = (h + i) >>> 0
+  }
+  const s0 = (rol((Math.imul(h, 0x9e3779b1) - 0x1337c0de) >>> 0, 25) ^ h) >>> 0
+  const s1 = (((0x7a69f00d ^ rol(h, 11)) >>> 0) + s0) >>> 0
+  const h8 = (v: number) => v.toString(16).toUpperCase().padStart(8, '0')
+  return `${h8(s0)}-${h8(s1)}`
+}
