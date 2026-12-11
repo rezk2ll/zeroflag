@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { ALL, PLAYABLE, findMission } from '@/content/curriculum'
 import { ANCHOR_SOURCES } from '@/content/missions/anchor'
 import { whitebox } from '@/content/missions/whitebox'
-import { anchorExport, antidebugSerial, triggerDigest, offvmRun, offvmSerial, checkVmProgram, checkVmSealed, checkKeyfile, checkReversemePatch, keygenmeSerial, vaToOffset, checkGuardPatch, checkOpaquePatch, checkRsaPatch, guardSum, flatSerial, mbaSerial, rsaLicence, opaqueSerial, vmcrackSerial, vmlockSerial } from '@/lib/checks'
+import { anchorExport, antidebugSerial, ghostSerial, triggerDigest, offvmRun, offvmSerial, checkVmProgram, checkVmSealed, checkKeyfile, checkReversemePatch, keygenmeSerial, vaToOffset, checkGuardPatch, checkOpaquePatch, checkRsaPatch, guardSum, flatSerial, mbaSerial, rsaLicence, opaqueSerial, vmcrackSerial, vmlockSerial } from '@/lib/checks'
 import { OPAQUE_BRANCHES } from '@/content/missions/opaque'
 import { FLAT_BLOCKS } from '@/content/missions/flat'
 import { MBA_CALLS } from '@/content/missions/mba'
@@ -637,5 +637,34 @@ describe('Debugger detected (antidebug64.exe)', () => {
     expect(hex(0x140001395, 7)).toBe('c7 45 d0 10 00 10 00')
     for (const va of [0x140001187, 0x14000118d, 0x1400011f1, 0x140001224, 0x140001258, 0x140001357, 0x1400013cf]) expect(hex(va, 2)).toMatch(/^(31|01) (0d|05)$/)
     expect([...f.subarray(0x11e00, 0x11e04)]).toEqual([0xf7, 0x50, 0x1c, 0xb1])
+  })
+})
+
+describe('No imports, no strings (ghost64.exe)', () => {
+  const f = new Uint8Array(readFileSync('public/bin/ghost64.exe'))
+  const hex = (va: number, n: number) => [...f.subarray(va - 0x140001000 + 0x400, va - 0x140001000 + 0x400 + n)].map((b) => b.toString(16).padStart(2, '0')).join(' ')
+
+  it('serials match the real program (test_ghost64.py)', () => {
+    expect(ghostSerial('kestrel')).toBe('4965C104-33E8CEDD')
+    expect(ghostSerial('KESTREL')).toBe('4965C104-33E8CEDD')
+    expect(ghostSerial('offby1')).toBe('04A9C976-5ED64BBA')
+    expect(ghostSerial('mov_eax')).toBe('F3107BA5-87730034')
+    expect(ghostSerial('nfo')).toBe('AE1508B7-A53FE6E8')
+  })
+
+  it('the code the lesson quotes is in the served file', () => {
+    expect(f.length).toBe(5632)
+    expect(hex(0x140001058, 2)).toBe('0f 05')
+    expect(hex(0x1400010a2, 5)).toBe('ba 9f cb f5 73')
+    expect(hex(0x1400010b2, 5)).toBe('ba 37 80 6e 53')
+    expect(hex(0x1400010c2, 5)).toBe('ba 1f 39 e8 37')
+    expect(hex(0x1400010d5, 5)).toBe('ba 6d b9 6d 74')
+    expect(hex(0x1400010f3, 5)).toBe('ba 79 87 8f 19')
+    expect(hex(0x140001319, 7)).toBe('41 81 f8 a2 50 36 7e')
+    expect(hex(0x14000142a, 6)).toBe('41 bf ed e7 f5 0f')
+    expect(hex(0x140001486, 6)).toBe('81 38 4c 8b d1 b8')
+    expect(hex(0x1400011d0, 7)).toBe('41 81 f6 ed c5 10 6b')
+    expect(hex(0x140001216, 3)).toBe('39 4d 14')
+    expect(hex(0x14000122a, 4)).toBe('44 39 75 18')
   })
 })

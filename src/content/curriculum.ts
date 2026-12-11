@@ -12,6 +12,7 @@ import { whitebox } from './missions/whitebox'
 import { triggers } from './missions/triggers'
 import { buildvm } from './missions/buildvm'
 import { stealth } from './missions/stealth'
+import { ghost } from './missions/ghost'
 import { guards } from './missions/guards'
 import type { Act, Mission } from './types'
 
@@ -74,7 +75,7 @@ export const ACTS: Act[] = [
       soon('s12', 'Layers', 'A protector inside a packer, with junk code between you and the OEP. Script your way through.', ['multi-layer unpacking', 'x64dbg scripts'], 'worldclock64.exe', 50, 550),
       soon('s13', 'Hide and seek', 'Junk bytes, exception handlers as jumps, and a keyfile that contains code.', ['obfuscation', 'exception handlers'], 'hideme64.exe', 45, 500),
       soon('s14', 'Nanomites', 'The jumps are gone. A parent process debugs its own child and decides every branch.', ['nanomites', 'self-debugging'], undefined, 60, 650),
-      soon('s15', 'No imports, no strings', 'APIs found by hash at run time, Windows called by raw syscall number. Nothing for your breakpoints to hold on to.', ['API hashing', 'direct syscalls'], undefined, 60, 650),
+      ghost,
     ],
   },
   {

@@ -515,3 +515,17 @@ export function antidebugSerial(name: string): string {
   const b = (Math.imul(a, 0x9e3779b1) ^ ((k + 0x7f4a7c15) >>> 0)) >>> 0
   return `${hx(a).padStart(8, '0')}-${hx(b).padStart(8, '0')}`
 }
+
+/** ghost64.exe, mission "No imports, no strings": CRC-32 of the upper-cased name, two formulas (targets/ghost_gen.py) */
+export function ghostSerial(name: string): string {
+  let crc = 0xffffffff
+  for (const ch of name.toUpperCase()) {
+    crc ^= ch.charCodeAt(0) & 0xff
+    for (let i = 0; i < 8; i++) crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0)
+  }
+  crc = (crc ^ 0xffffffff) >>> 0
+  const k = 0x6b10c5ed
+  const a = (crc ^ k) >>> 0
+  const b = (Math.imul(((crc << 11) | (crc >>> 21)) >>> 0, 0x01000193) + name.length + k) >>> 0
+  return `${hx(a).padStart(8, '0')}-${hx(b).padStart(8, '0')}`
+}
