@@ -72,7 +72,7 @@ What did not change: the context is still one block of memory, the handlers are 
       kind: 'checklist',
       title: 'Set up',
       intro: `
-Same routine as last time, on your own machine. The command line must be set at the very first stop after loading, and again after every restart.
+Same routine as last time, on your own box. Set the command line at the very first stop after loading, and again after every restart.
 `,
       items: [
         'I downloaded **vmlock64.exe** (link at the top of this page) into my work folder',
@@ -143,7 +143,7 @@ Step into the call at \`14000139D\`. You land in a handler. Scroll to its end. T
 14000142E  jmp   [rcx+rax*8]           ; straight into the next handler
 `) +
         `
-That last line is the whole trick. A handler does not return to a loop. It **jumps** into the next handler, which jumps into the next, until one of them, the one that ends the program, finally does a \`ret\`. That \`ret\` goes all the way back to \`1400013A0\`.
+The last line is what kills your old breakpoint. A handler does not return to a loop. It **jumps** into the next handler, which jumps into the next, until one of them, the one that ends the program, finally does a \`ret\`. That \`ret\` goes all the way back to \`1400013A0\`.
 
 Everything you need about the encryption is in this block too:
 
@@ -262,7 +262,7 @@ The instruction set, in our names:
       question: 'The handler for opcode D computes `(x ^ y) + 2 * (x & y)`. What is that?',
       options: ['`x - y`', '`x | y`', '`x + y`', '`x * y`'],
       answer: 2,
-      explain: 'It is addition, written out the way a circuit does it. `x ^ y` adds every bit position without carrying. `x & y` marks the positions where a carry appears, and a carry counts double, one position higher. Rewriting arithmetic with bit operations like this is called **mixed boolean-arithmetic**, MBA for short. Protectors use far longer versions of it, and it gets a mission of its own.',
+      explain: 'It is addition, written out the way a circuit does it. `x ^ y` adds every bit position without carrying. `x & y` marks the positions where a carry appears, and a carry counts double, one position higher. That is the MBA identity from **Arithmetic that lies**, used here to make two handlers for one job look different.',
     },
     {
       kind: 'read',
@@ -357,7 +357,7 @@ Look at a piece of your listing:
 0027  STORE  0
 `) +
         `
-Ten instructions, and you have to play the stack in your head to see what they compute. On 49 instructions that is tiresome. On the thousands a commercial VM produces, nobody does it.
+Ten instructions, and you have to play the stack in your head to see what they compute. On 49 instructions that is a chore. On the thousands a commercial VM spits out, nobody does it.
 
 So let a program play the stack. The trick is to push **text** where the VM pushes numbers. \`LOAD 0\` pushes the text \`r0\`. \`XOR\` pops two texts, say \`r0\` and \`name[r1]\`, and pushes \`(r0 ^ name[r1])\`. When a \`STORE\` or a jump takes a value off the stack, that value is a complete formula. This is called **lifting**: turning low-level steps back into expressions. It is a small form of symbolic execution, and the big deobfuscation tools are built around the same idea.
 
@@ -371,7 +371,7 @@ Run it: it prints three lines. Then add the other instructions and feed it your 
 0027  r0 = ((rol((r0 ^ name[r1]), 9) + r1) * 0x45D9F3B)
 `) +
         `
-One thing makes this simple lifter correct for this program, and you should know it: at every jump the stack is empty, and no register is stored while an old copy of it still waits on the stack. A general lifter has to handle both.
+One thing keeps this simple lifter correct for this program: at every jump the stack is empty, and no register is stored while an old copy of it still waits on the stack. A general lifter has to handle both.
 `,
     },
     {
@@ -448,7 +448,7 @@ To test your hash: stop at \`1400013A0\` and read r0 at \`[rsi+C0]\`. For \`kest
         'The hash, per character with index i: `h = ((rol(h ^ c, 9) + i) * 0x45D9F3B) & 0xFFFFFFFF`, starting from `0xC0FFEE11`.',
         'Second half: `s1 = ror((s0 + h * 3) & 0xFFFFFFFF, 5) ^ s0`. Rotate right by 5 is rotate left by 27.',
       ],
-      win: 'Accepted, all three. Threaded dispatch, a rolling key and doubled handlers cost Blinksoft a licence fee and cost you an afternoon.',
+      win: 'All three accepted. Threaded dispatch, a rolling key and doubled handlers cost Blinksoft a licence fee. They cost you an afternoon.',
     },
     {
       kind: 'read',
@@ -461,7 +461,7 @@ Look at what you did not need. You never patched the program. You never understo
 - **It has to decrypt its bytecode to run it.** So the decryption routine was in front of you, complete, at the end of every handler.
 - **It has to compute the real result.** So however the instructions are numbered, doubled or disguised, lifting brings back the formulas.
 
-Each of those three has a harder form, and they are where this act goes next: arithmetic disguised so heavily that you need a solver to simplify it, control flow cut into pieces and hung on one switch, and code that checks whether you put breakpoints into it.
+The commercial ones stack everything from this act on top: handlers whose arithmetic is MBA, handler code that is flattened and full of opaque predicates, bytecode that differs in every build. You have a tool for each layer now. What is left is the thing none of them covered: code that checks whether you put breakpoints into it. That is where the act goes next.
 `,
     },
   ],

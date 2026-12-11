@@ -76,7 +76,7 @@ export const ACTS: Act[] = [
     no: 3,
     title: 'The decompiler changes everything',
     era: '2019 → today · Ghidra, scripting, automation',
-    blurb: 'For decades you read assembly line by line, or you paid for IDA. Then Ghidra dropped, free. Work the way people work now: read C, script the tools, and let solvers and emulators eat what used to take days.',
+    blurb: 'Assembly line by line, or a leaked IDA. Then Ghidra dropped, free. Read C, script the tools, let solvers and emulators do the grind.',
     missions: [
       soon('d01', 'Ghidra, first contact', 'Load KeygenMe again and get its algorithm as C in five minutes.', ['Ghidra', 'decompiler'], 'keygenme64.exe', 20, 250),
       soon('d02', 'Name things', 'Rename, retype, add structs: turn decompiler noise into readable code.', ['types', 'structs', 'x64 calling convention'], 'weekplanner64.exe'),

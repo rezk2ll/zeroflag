@@ -65,7 +65,13 @@ That is why well-made software stopped being keygennable. The check is public an
       kind: 'checklist',
       title: 'Set up',
       intro: `
-On your own machine. A wrong licence for this one is 256 hex digits, so make it easy: 256 times the digit 1.
+From this act on, the targets are console programs. They take name and key on the command line, or ask for them if you give none. In x64dbg you set the command line in the **command bar**, the input line at the bottom of the window.
+
+Timing matters. Set it at the **first stop after loading** (the Log tab says \`System breakpoint reached!\`). One stop later, at the entry point, the program has already taken its copy of the command line. After every restart (\`Ctrl+F2\`) set it again.
+
+Two more things you will use in every mission from here: the **Log tab** (\`Alt+L\`), and the command \`log "{x:rax}"\`, which prints a value there. \`{x:…}\` prints hex, \`{p:…}\` prints a full pointer, \`dword:[addr]\` and \`qword:[addr]\` read memory.
+
+A wrong licence for this one is 256 hex digits, so make it easy: 256 times the digit 1.
 `,
       items: [
         'I downloaded **rsalic64.exe** (link at the top of this page) into my work folder',

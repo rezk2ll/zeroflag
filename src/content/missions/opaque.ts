@@ -61,16 +61,16 @@ The condition is built from the program's own values, so you cannot spot it by a
 
 The open-source Obfuscator-LLVM builds its fake branches on the first of these facts.
 
-The damage is not only wasted time. The dead side contains code that **would change the result if it ran**. Read the function top to bottom, copy every line into a keygen, and the keygen is wrong. Decompilers suffer too: they show every fake block as real code.
+It costs you more than time. The dead side holds code that **would change the result if it ran**. Read the function top to bottom, copy every line into a keygen, and the keygen is wrong. Decompilers suffer too: they show every fake block as real code.
 
-So the job is to decide, for each branch: can it go both ways, or only one? For a person that is a puzzle each time. For an **SMT solver** it is a question it answers in a second.
+So for each branch you have to decide: can it go both ways, or only one? By hand that is a new puzzle every time. An **SMT solver** answers it in a second.
 `,
     },
     {
       kind: 'checklist',
       title: 'Set up',
       intro: `
-On your own machine. This mission needs Python with the Z3 solver from Microsoft Research. It is one package.
+On your own box. You need Python with Z3, the solver from Microsoft Research. One package.
 `,
       items: [
         'I downloaded **opaque64.exe** (link at the top of this page) into my work folder',
@@ -210,7 +210,7 @@ You translate each condition the same way: follow the compared register backward
 
 **Decision (3)**, at \`140001248\`. EAX starts as \`b*b\` and is copied to ECX. Then \`not eax\` and \`lea eax, [rax+rcx*8]\`: that is \`~(b*b) + 8*(b*b)\`. It is compared with \`a*a\`, and \`jne\` jumps when they differ.
 
-A note for the curious: \`~x\` is \`-x - 1\`, so \`~x + 8x\` is \`7x - 1\`. The condition is \`7*b*b - 1 != a*a\`. You do not have to see that. Type what the instructions do and the solver does the rest.
+Side note: \`~x\` is \`-x - 1\`, so \`~x + 8x\` is \`7x - 1\`. The condition is \`7*b*b - 1 != a*a\`. You do not have to see that. Type what the instructions do and the solver does the rest.
 
 **Decision (6)**, at \`140001296\`. EAX = \`b * a\`, EBX = \`a + b\`, then EBX = \`(a + b) * (b * a)\`. \`test bl, 1\` / \`je\` jumps when the lowest bit is 0.
 
@@ -253,7 +253,7 @@ x = BitVec('x', 32)
 print(can(ULT(x * 0xB6DB6DB7 + 0xDB6DB6DB, 0x24924925) != (URem(x, 7) == 3)))     # None: they never differ
 `)}
 
-Now the trap. Squares of whole numbers, modulo 7, are 0, 1, 4, 2, 2, 4, 1. There is no 3. Anybody who knows a little number theory looks at \`x*x % 7 == 3\`, says "never", and deletes the line.
+Now the trap. Squares of whole numbers, modulo 7, are 0, 1, 4, 2, 2, 4, 1. There is no 3. Anybody with a bit of number theory looks at \`x*x % 7 == 3\`, says "never", and deletes the line. That is who the trap is for.
 
 But the register does not hold \`h * h\`. It holds the **low 32 bits** of it. Take h = \`10005\`:
 
@@ -264,7 +264,7 @@ the register keeps  000A 0019      ; and 000A0019 modulo 7 is 3
 
 Cutting off the top bit changed the remainder, because 2^32 is not a multiple of 7. The tricks in (1), (3) and (6) survive the wrap, because they only look at the lowest bits, and wrapping never changes those. A rule about modulo 7 does not survive it.
 
-So decision (2) is real. For about one name in seven, k is \`7A69C0DE\`. A keygen without that line works for most names, passes your tests, and fails for the customer whose name lands on the other side.
+So decision (2) is real. For about one name in seven, k is \`7A69C0DE\`. A keygen without that line works for most names, passes your tests, ships, and gets nuked a week later when somebody's name lands on the other side.
 
 That is why you asked the solver with 32-bit values, and why you ask at all.
 `,
@@ -370,21 +370,21 @@ Your test values: the hash of \`kestrel\` is \`237E629B\` and the hash of \`patc
         'If only patchwork is refused, your keygen is missing decision (2). In Python: `if ((h * h) & 0xFFFFFFFF) % 7 == 3: k = 0x7A69C0DE`. The `& 0xFFFFFFFF` must come before the `% 7`.',
         '`a = rol(h, 9) ^ k` and `b = (a * 0x2545F491 + rol(h, 25)) & 0xFFFFFFFF`, with `rol = lambda v, n: ((v << n) | (v >> (32 - n))) & 0xFFFFFFFF`.',
       ],
-      win: 'Accepted, all three, patchwork included. A keygen that trusted the maths would have shipped broken.',
+      win: 'All three accepted, patchwork included. A keygen that trusted the maths would have gone out broken.',
     },
     {
       kind: 'read',
       title: 'What you can do now',
       tldr: 'Turn a branch into a formula, let a solver prove which way it goes, and patch out what is dead.',
       body: `
-The method is the same on any program:
+Same method on any target:
 
 - **Find the decisions**: conditional jumps, and conditional moves and sets, which decide without jumping.
 - **Translate each condition** to a formula over the inputs, with the register width the code uses.
 - **Ask both ways.** One \`unsat\` means the decision is fixed. Two \`sat\` mean it is real, whatever it looks like.
 - **Patch the fixed ones** and test that the program still behaves the same.
 
-Know the limits too.
+And where it ends:
 
 **Width and signedness are yours to get right.** The solver proves what you typed. A formula over whole numbers, or a signed compare where the code has an unsigned one, gives you a confident wrong answer.
 

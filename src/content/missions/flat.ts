@@ -68,7 +68,7 @@ before:                     after:
 
 Every block now does its work, writes the number of the next block into the state variable, and jumps back to the dispatcher. A block that ended in a conditional jump now chooses between two numbers. In the graph view of a disassembler, every block has the same parent and the same child. That flat picture gives the technique its name.
 
-The open-source Obfuscator-LLVM has a pass that does this, and commercial protectors do it too.
+The open-source Obfuscator-LLVM has a pass that does this (\`-fla\`), and commercial protectors do it too.
 
 What is **not** changed matters more: the code inside the blocks. The arithmetic, the compares and the constants are all there, as plain x64. If you can put the arrows back, you can read the function again.
 `,
@@ -77,7 +77,7 @@ What is **not** changed matters more: the code inside the blocks. The arithmetic
       kind: 'checklist',
       title: 'Set up',
       intro: `
-On your own machine. The command line must be set at the very first stop after loading, and again after every restart.
+On your own box. Set the command line at the very first stop after loading, and again after every restart.
 `,
       items: [
         'I downloaded **flat64.exe** (link at the top of this page) into my work folder',
@@ -121,7 +121,7 @@ ${code(`
 
 This is a \`switch\` over eleven scattered numbers. The compiler turned it into a search tree: first "is the state above or below this value?", then, in the right group, a few tests for "equal". The first compares use \`jle\` and \`jg\`, which are signed, so a state like \`C3A05F17\` counts as a negative number.
 
-You could decode the whole tree by hand. You do not need to. Two facts are enough:
+You could decode the whole tree by hand. Don't. Two facts are enough:
 
 - **the state is in R15D when a block starts**, because the last thing the dispatcher did was compare R15D with that block's number
 - **every block ends with a jump back to \`140001230\`**, so the blocks are easy to find: a new one starts after each of those jumps
@@ -149,7 +149,7 @@ ${code(`
 140001394  jmp  140001230
 `)}
 
-Note the \`cmovb r15d, edi\`. One of the two state numbers is not in the block at all. It sits in a register since the start of the function. A script that only searches each block for \`mov r15d, constant\` would miss it. This is the reason we do not rebuild this function by pattern matching.
+Look at the \`cmovb r15d, edi\`. One of the two state numbers is not in the block at all. It sits in a register since the start of the function. A script that only searches each block for \`mov r15d, constant\` would miss it. This is the reason we do not rebuild this function by pattern matching.
 
 The eleven block starts:
 
@@ -204,7 +204,7 @@ state=9F3D45B block=0000000140001378
 …
 `)}
 
-Look at the rhythm. After the first line, four blocks repeat: \`…387\`, \`…343\`, then \`…2FA\` or \`…3B6\` in turn, then \`…378\`. That is a loop with an if inside it, and the if alternates. You can see the shape of the function again, and you have not read a single block yet.
+Look at the rhythm. After the first line, four blocks repeat: \`…387\`, \`…343\`, then \`…2FA\` or \`…3B6\` in turn, then \`…378\`. That is a loop with an if inside it, and the if alternates. The shape of the function is back, and you have not read a single block yet.
 
 Copy the lines into a text file, for example \`trace_bad.txt\`. You need them in a minute.
 `,
@@ -261,7 +261,7 @@ Read it like a flowchart. \`1D94E7B2\` has two ways out, and one of them leads, 
         'x64dbg lost two breakpoints',
       ],
       answer: 2,
-      explain: 'This is the weak side of every dynamic method: you see what ran, not what can run. The run had a wrong serial, so it left early. The missing blocks are where a right serial goes. To see them, either read the code for the missing arrow, or bring an input that takes it.',
+      explain: 'Every dynamic method has this hole: you see what ran. What can run stays dark. The run had a wrong serial, so it left early. The missing blocks are where a right serial goes. To see them, either read the code for the missing arrow, or bring an input that takes it.',
     },
     {
       kind: 'read',
@@ -319,7 +319,7 @@ The block at \`140001399\` is the one you have just reached. The last unseen blo
         '`14000132F` loads `2F6B8A91` into R10D and clears R14D. `140001387` compares R14D with EDX. `140001343` reads a byte of the name with `movzx r15d, byte [rcx+r15]`, xors it into R10D and multiplies.',
         '`1400012FA` has the `shr r15d, 0D`. `1400013B6` has the `rol r10d, 5`. The two compares: `14000130F` uses R8D (a), `140001399` uses R9D (b).',
       ],
-      win: 'Eleven blocks with names, and fourteen arrows between them. That is a normal function again.',
+      win: 'Eleven named blocks, fourteen arrows. A normal function again.',
     },
     {
       kind: 'read',
@@ -369,14 +369,14 @@ Everything is modulo 2^32. Your test value: the hash of \`kestrel\` is \`049F5EA
         'The loop in Python: `h = ((h ^ c) * 0x1000193) & 0xFFFFFFFF`, then for odd i `h = (rol(h, 5) + i) & 0xFFFFFFFF`, for even i `h ^= h >> 13`. The first character has i = 0, which is even.',
         '`a = rol(h, 7) ^ 0x0FF5E7ED` and `b = ((a + h) * 0x9E3779B1) & 0xFFFFFFFF`.',
       ],
-      win: 'Accepted, all three. The dispatcher has fourteen compares in it, and you decoded none of them.',
+      win: 'All three accepted. The dispatcher has fourteen compares in it and you decoded none of them.',
     },
     {
       kind: 'read',
       title: 'What you can do now',
       tldr: 'Recognise flattening, trace the blocks, rebuild the graph, and know what a trace cannot show.',
       body: `
-The recipe works on any flattened function:
+The recipe, for any flattened function:
 
 - **Find the state variable and the dispatcher.** One place that every block jumps back to, and a number that is compared again and again.
 - **Find the blocks.** They start where the dispatcher sends you and end at the jump back.
@@ -384,11 +384,11 @@ The recipe works on any flattened function:
 - **Turn neighbours into arrows.** Several runs with different inputs fill in the graph.
 - **Read the blocks in graph order.** They were never obfuscated.
 
-Be honest about the limit, because you met it today. **A trace shows only what ran.** Two of eleven blocks were missing after the first run, and they were the two that mattered. Here you found the way in by reading one block. On a big function with hundreds of blocks you cannot be sure you have seen every arrow, and the unseen ones are where a protection hides its checks.
+Know the limit. You hit it today. **A trace shows only what ran.** Two of eleven blocks were missing after the first run, and they were the two that mattered. Here you found the way in by reading one block. On a big function with hundreds of blocks you cannot be sure you have seen every arrow, and the unseen ones are where a protection hides its checks.
 
 The other way is static: read each block's exits out of the code, without running anything. It finds every arrow. It also has to cope with what you saw at \`140001390\`: next states that come from registers set far away, from arithmetic on the old state, or from a table. Real tools for this run each block **symbolically**, with the state as an unknown, and ask a solver which states can come out. That is the solver from the mission **Opaque**, pointed at a dispatcher.
 
-Protectors combine these. A flattened function whose blocks are guarded by opaque predicates, with arithmetic written as MBA, is normal. You now have one tool for each layer.
+Protectors stack these. A flattened function whose blocks sit behind opaque predicates, with the arithmetic written as MBA, is normal. You have a tool for the first two layers. MBA is the next mission.
 `,
     },
   ],

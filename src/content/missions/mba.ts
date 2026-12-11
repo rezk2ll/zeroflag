@@ -43,7 +43,7 @@ export const mba: Mission = {
       title: 'What MBA is',
       tldr: 'A sum of bitwise terms with number factors. It computes something simple and looks like nothing.',
       body: `
-Two families of operations live in a CPU. **Arithmetic**: add, subtract, multiply. **Bitwise** (also called boolean): and, or, xor, not. Each family has its own rules for simplifying, and the rules of one do not work on the other. A formula that mixes them is hard to simplify, for people and for tools. That is the whole idea of **mixed boolean-arithmetic**.
+Two families of operations live in a CPU. **Arithmetic**: add, subtract, multiply. **Bitwise** (also called boolean): and, or, xor, not. Each family has its own rules for simplifying, and the rules of one do not work on the other. Mix them and nothing simplifies any more, for people or for tools. That mix is **mixed boolean-arithmetic**.
 
 The best-known identity:
 
@@ -72,7 +72,7 @@ This kind, a **sum of bitwise terms, each with a constant factor**, is called a 
       kind: 'checklist',
       title: 'Set up',
       intro: `
-On your own machine. The command line must be set at the very first stop after loading, and again after every restart.
+On your own box. Set the command line at the very first stop after loading, and again after every restart.
 `,
       items: [
         'I downloaded **mbacheck64.exe** (link at the top of this page) into my work folder',
@@ -114,7 +114,7 @@ ${code(`
 140001219  sete sil                ; right if equal
 `)}
 
-So the structure is clear. Two unknown functions are applied to a and h, and the result must be \`0DEFACED\`. Two more are applied to b, a and h, and the result must be \`5EC0DE42\`. Each function takes two 32-bit values, in ECX and EDX, and returns one in EAX.
+The structure is clear. Two unknown functions are applied to a and h, and the result must be \`0DEFACED\`. Two more are applied to b, a and h, and the result must be \`5EC0DE42\`. Each function takes two 32-bit values, in ECX and EDX, and returns one in EAX.
 
 The hash at \`140001230\` is an ordinary loop. You will read it later. The problem is the four functions.
 `,
@@ -152,7 +152,7 @@ ${code(`
 
 Written as one line: \`6*(x & y) - x - 8*y - 3*(x ^ y) + 5*(x | y) + 7*(~x & y)\`.
 
-Learn the look of it, because it is how you recognise MBA in any program:
+Learn the look. This is how you spot MBA in any target:
 
 - the function only uses its inputs: no memory, no calls, no loop
 - bitwise instructions (\`and\`, \`or\`, \`xor\`, \`not\`) are mixed with \`lea\`, \`add\`, \`sub\`, \`shl\`
@@ -210,7 +210,7 @@ f(0, 1) = K + cy
 f(1, 1) = K + cx + cy + cxy
 `)}
 
-That is the method. You do not read the function. You call it four times.
+That is the method. Don't read the function. Call it four times.
 
 The observation about truth tables was published by Zhou, Main, Gu and Johnson in 2007, the people who introduced MBA obfuscation. That 0 and 1 are enough on full-size numbers was proven in 2022 by Reichenwallner and Meerwald-Stadler, in the paper for their tool **SiMBA**. The paper lists their employer as Denuvo.
 `,
@@ -238,7 +238,7 @@ By hand, stopped at \`1400011E7\`, that is: type \`rcx = 1\`, \`rdx = 0\`, press
 
 ${code(probeScript)}
 
-Two things in it are worth knowing for your own scripts:
+Two things to steal for your own scripts:
 
 - \`call probe\` and \`ret\` work in x64dbg scripts like in assembly: a label you can jump into and come back from.
 - The \`bc\` at the top deletes all breakpoints. It is there for a reason. If a breakpoint sits on the \`call\` and you move \`cip\` onto it, the next step over does not run the call: the debugger reports the breakpoint first and stops. The script would then log an old EAX, and every second answer would be wrong.
@@ -388,14 +388,14 @@ Per character: \`h = rol(h ^ c, 11) * 1000193h + 9E37h\`. You have a test value:
         'The hash in Python, per byte c of the name: `h = (rol(h ^ c, 11) * 0x1000193 + 0x9E37) & 0xFFFFFFFF`, starting from `0x811C9DC5`, with `rol = lambda v, n: ((v << n) | (v >> (32 - n))) & 0xFFFFFFFF`.',
         'First half: `a = ((0x0DEFACED ^ rol(h, 7)) - h) & 0xFFFFFFFF`. Second half: `b = (0x5EC0DE42 - 0x1337 - 2*h + a) & 0xFFFFFFFF`.',
       ],
-      win: 'Accepted, all three. You never simplified a single term by hand.',
+      win: 'All three accepted. You never simplified a single term by hand.',
     },
     {
       kind: 'read',
       title: 'Where this stops working',
       tldr: 'Four probes solve linear MBA of two inputs. The fifth probe tells you when you are outside that.',
       body: `
-Be exact about what you can do now, because the method fails silently if you use it on the wrong thing.
+Know where this ends. Used on the wrong thing, the method fails and does not tell you.
 
 **It works** when the function is a sum of bitwise terms of its inputs, each with a constant factor. For three inputs the shape has eight unknowns (1, x, y, z, x&y, x&z, y&z, x&y&z) and you need eight probes. For n inputs it is 2^n.
 
@@ -410,9 +410,9 @@ For the cases beyond this mission there are tools, and now you know what they do
 
 - **SiMBA** simplifies linear MBA with any number of variables, by the truth-table idea you just used. It is a Python program, public on GitHub.
 - **GAMBA**, by the same authors, extends it to nonlinear MBA.
-- A **solver** can prove that two formulas are equal for every input, where you only tested a few. The mission **Opaque** in this act is about solvers.
+- A **solver** can prove that two formulas are equal for every input, where you only tested a few. You used one in **Opaque**. Same call, other question.
 
-And remember what made this possible at all. The function was pure, and you could call it as often as you liked. An obfuscator can hide what code does. It cannot stop the code from answering.
+What made this possible: the function was pure, and you could call it as often as you liked. An obfuscator can hide what code does. It cannot stop the code from answering.
 `,
     },
   ],
