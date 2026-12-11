@@ -183,7 +183,7 @@ export function HexStep({ step, onDone, onHint, done }: { step: StepOf<'hex'> } 
           <Hints key={round} hints={[r.hint]} onHint={onHint} />
         </div>
       ) : (
-        <Win text="All of them right. You read hex now." />
+        <Win text={step.win ?? 'All of them right. You read hex now.'} />
       )}
     </div>
   )
@@ -415,6 +415,56 @@ export function SerialStep({ step, onDone, onHint, done }: { step: StepOf<'seria
         )}
       </div>
       {checked && !done && !ok.every(Boolean) && <Miss text="patchwork tried them in the real program: at least one is refused." />}
+      {done ? <Win text={step.win} /> : <Hints hints={step.hints} onHint={onHint} />}
+    </div>
+  )
+}
+
+export function TableStep({ step, onDone, onHint, done }: { step: StepOf<'table'> } & Common) {
+  const [vals, setVals] = useState<string[]>(() => step.rows.map((r) => (done ? r.answer : '')))
+  const [checked, setChecked] = useState(done)
+  const ok = step.rows.map((r, i) => vals[i] === r.answer)
+  const right = ok.filter(Boolean).length
+  const submit = () => {
+    setChecked(true)
+    if (ok.every(Boolean)) onDone()
+  }
+  return (
+    <div className="space-y-4">
+      <Rich text={step.intro} className="text-[15px]" />
+      <div className="rounded-xl border bg-card p-4">
+        <div className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
+          {step.rows.map((r, i) => (
+            <label key={r.label} className="flex items-center gap-2">
+              <span className="w-36 shrink-0 font-mono text-sm">{r.label}</span>
+              <select
+                value={vals[i]}
+                disabled={done}
+                aria-label={`${step.label} ${r.label}`}
+                onChange={(e) => {
+                  setVals(vals.map((v, j) => (j === i ? e.target.value : v)))
+                  setChecked(false)
+                }}
+                className="h-9 min-w-0 flex-1 rounded-md border bg-background px-2 font-mono text-sm"
+              >
+                <option value="">?</option>
+                {step.options.map((o) => (
+                  <option key={o} value={o}>
+                    {o}
+                  </option>
+                ))}
+              </select>
+              <span className="w-4">{checked && (ok[i] ? <Check className="size-4 text-emerald-500" /> : <X className="size-4 text-destructive" />)}</span>
+            </label>
+          ))}
+        </div>
+        {!done && (
+          <Button onClick={submit} className="mt-4">
+            Check the table
+          </Button>
+        )}
+      </div>
+      {checked && !done && !ok.every(Boolean) && <Miss text={`${right} of ${step.rows.length} are right. Look again at the ones marked with a cross.`} />}
       {done ? <Win text={step.win} /> : <Hints hints={step.hints} onHint={onHint} />}
     </div>
   )

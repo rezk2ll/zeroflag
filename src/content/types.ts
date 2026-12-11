@@ -21,7 +21,7 @@ export type Step =
   | { kind: 'chat'; title: string; lines: ChatLine[] }
   | { kind: 'read'; title: string; body: string; tldr?: string }
   | { kind: 'quiz'; title: string; question: string; options: string[]; answer: number; explain: string }
-  | { kind: 'hex'; title: string; intro: string; rounds: { ask: string; answer: string; hint: string }[] }
+  | { kind: 'hex'; title: string; intro: string; rounds: { ask: string; answer: string; hint: string }[]; win?: string }
   | {
       kind: 'debug'
       title: string
@@ -51,6 +51,18 @@ export type Step =
       canPatch?: boolean
       canFiles?: boolean
       goal: (r: Run64) => boolean
+      hints: string[]
+      win: string
+    }
+  | {
+      /** pick the right option for every row; used to fill in what you found on your own machine */
+      kind: 'table'
+      title: string
+      intro: string
+      /** heading of the left column */
+      label: string
+      rows: { label: string; answer: string }[]
+      options: string[]
       hints: string[]
       win: string
     }

@@ -14,28 +14,42 @@ export function inline(text: string): ReactNode[] {
   })
 }
 
+function paragraphs(text: string, key: number): ReactNode[] {
+  return text
+    .trim()
+    .split(/\n\s*\n/)
+    .filter((para) => para.trim())
+    .map((para, i) =>
+      para.trim().startsWith('- ') ? (
+        <ul key={`${key}-${i}`} className="my-3 list-disc space-y-1.5 pl-6">
+          {para
+            .trim()
+            .split(/\n/)
+            .map((li, j) => (
+              <li key={j}>{inline(li.replace(/^\s*- /, ''))}</li>
+            ))}
+        </ul>
+      ) : (
+        <p key={`${key}-${i}`} className="my-3 leading-relaxed first:mt-0 last:mb-0">
+          {inline(para.replace(/\n/g, ' '))}
+        </p>
+      ),
+    )
+}
+
+/** Lesson text: paragraphs, "- " lists, and code blocks between lines of three backticks. */
 export function Rich({ text, className }: { text: string; className?: string }) {
   return (
     <div className={className}>
-      {text
-        .trim()
-        .split(/\n\s*\n/)
-        .map((para, i) =>
-          para.trim().startsWith('- ') ? (
-            <ul key={i} className="my-3 list-disc space-y-1.5 pl-6">
-              {para
-                .trim()
-                .split(/\n/)
-                .map((li, j) => (
-                  <li key={j}>{inline(li.replace(/^\s*- /, ''))}</li>
-                ))}
-            </ul>
-          ) : (
-            <p key={i} className="my-3 leading-relaxed first:mt-0 last:mb-0">
-              {inline(para.replace(/\n/g, ' '))}
-            </p>
-          ),
-        )}
+      {text.split(/^```[^\n]*\n([\s\S]*?)^```[ \t]*$/m).map((part, i) =>
+        i % 2 ? (
+          <pre key={i} className="my-3 overflow-x-auto rounded-lg border bg-muted/50 p-3 font-mono text-[13px] leading-relaxed">
+            {part.replace(/\n$/, '')}
+          </pre>
+        ) : (
+          paragraphs(part, i)
+        ),
+      )}
     </div>
   )
 }
