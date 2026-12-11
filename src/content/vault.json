@@ -250,6 +250,11 @@
     "sha256": "c3e9345567dd4633b5b0f00cc7a21dc26ae2da1274278ab597a52d7bedd39b83"
   },
   {
+    "file": "wbaes64.exe",
+    "size": 291328,
+    "sha256": "eedb105978143c67ccb350fcf5d4a28f61cd709ab97eb9f5e108ffc8a829638a"
+  },
+  {
     "file": "weekplanner64.exe",
     "size": 77824,
     "sha256": "95ea7bbfceb68623fbb42434750481ec083c4282c559c6de741e335007b7079d"

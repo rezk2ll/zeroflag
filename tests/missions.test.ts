@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { ALL, PLAYABLE, findMission } from '@/content/curriculum'
 import { ANCHOR_SOURCES } from '@/content/missions/anchor'
+import { whitebox } from '@/content/missions/whitebox'
 import { anchorExport, checkKeyfile, checkReversemePatch, keygenmeSerial, vaToOffset, checkGuardPatch, checkOpaquePatch, checkRsaPatch, guardSum, flatSerial, mbaSerial, rsaLicence, opaqueSerial, vmcrackSerial, vmlockSerial } from '@/lib/checks'
 import { OPAQUE_BRANCHES } from '@/content/missions/opaque'
 import { FLAT_BLOCKS } from '@/content/missions/flat'
@@ -525,5 +526,35 @@ describe('Denuvo-style: bound to the machine (anchor64.exe)', () => {
 
   it('the source table matches the collectors', () => {
     expect(ANCHOR_SOURCES.map((r) => r[0])).toEqual(['140001820', '140001920', '1400019A0', '140001A80', '140001B50'])
+  })
+})
+
+describe('The key is in the tables (wbaes64.exe)', () => {
+  const f = new Uint8Array(readFileSync('public/bin/wbaes64.exe'))
+  const hex = (off: number, n: number) => [...f.subarray(off, off + n)].map((b) => b.toString(16).padStart(2, '0')).join(' ')
+
+  it('the cipher loads the tables from the addresses the lesson gives', () => {
+    expect(hex(0x415, 7)).toBe('4c 8d 1d e4 cf 00 00') // lea r11, [14000E000]
+    expect(hex(0x41e, 7)).toBe('4c 8d 05 db 0f 03 00') // lea r8, [140032000]
+    expect(hex(0x433, 4)).toBe('49 c1 e2 0e') // shl r10, 0E
+    expect(f.length).toBe(291328)
+  })
+
+  it('no S-box and no key in the file', () => {
+    const find = (needle: number[]) => {
+      outer: for (let i = 0; i + needle.length <= f.length; i++) {
+        for (let j = 0; j < needle.length; j++) if (f[i + j] !== needle[j]) continue outer
+        return i
+      }
+      return -1
+    }
+    expect(find([0x63, 0x7c, 0x77, 0x7b, 0xf2, 0x6b, 0x6f, 0xc5])).toBe(-1)
+    expect(find([0x0f, 0x5f, 0xcb, 0x1e, 0xed, 0xaf, 0xa6, 0x82])).toBe(-1)
+    expect(find([0x25, 0x17, 0xe7, 0xb4, 0x36, 0x66, 0x77, 0x3b])).toBe(-1)
+  })
+
+  it('the answers the lesson checks are the ones targets/solutions/test_wbaes64.py proved', () => {
+    const answers = whitebox.steps.flatMap((s) => (s.kind === 'hex' ? s.rounds.map((r) => r.answer) : []))
+    expect(answers).toEqual(['1', '4', '10', '63', '2', '80', '2517E7B43666773BF75DAE032A8437C8', '0F5FCB1EEDAFA68252C07A4B88D3A31C', 'OFFBY1 owns you!'])
   })
 })

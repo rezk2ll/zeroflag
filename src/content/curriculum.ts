@@ -8,6 +8,7 @@ import { opaque } from './missions/opaque'
 import { flat } from './missions/flat'
 import { rsalic } from './missions/rsalic'
 import { anchor } from './missions/anchor'
+import { whitebox } from './missions/whitebox'
 import { guards } from './missions/guards'
 import type { Act, Mission } from './types'
 
@@ -100,7 +101,7 @@ export const ACTS: Act[] = [
     blurb: 'What ships today and how it falls: public-key licences, white-box crypto, obfuscating compilers, code virtualisation, anti-tamper. On protectors the crew wrote, built on the same ideas as the commercial ones.',
     missions: [
       rsalic,
-      soon('m02', 'The key is in the tables', 'White-box AES: the key is dissolved into lookup tables. Get it back with fault injection.', ['white-box crypto', 'DFA'], undefined, 90, 900),
+      whitebox,
       opaque,
       flat,
       mba,
