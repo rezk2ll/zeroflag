@@ -205,6 +205,11 @@
     "sha256": "ce9829c70dc16a75d77324d90b25d56dd53d00a7e10e8d4676acf755923d07a2"
   },
   {
+    "file": "vmlock64.exe",
+    "size": 77824,
+    "sha256": "e41d5ca8ff09fa293e2dbc6a29cc56660f9851ff5ce70b9729c78ba334f5b2dc"
+  },
+  {
     "file": "voicemail64.exe",
     "size": 5120,
     "sha256": "c3e9345567dd4633b5b0f00cc7a21dc26ae2da1274278ab597a52d7bedd39b83"

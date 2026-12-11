@@ -1,0 +1,10 @@
+// vmlock64: log every virtual instruction.
+// Run while stopped at 14000139D, where RSI points to the VM context and its 16 handler pointers.
+$i = 0
+again:
+bp [rsi+$i*8]
+SetBreakpointCondition [rsi+$i*8], 0
+SetBreakpointLog [rsi+$i*8], "pc={x:dword:[rcx+D4]-1} handler={p:cip} depth={d:dword:[rcx+D0]}"
+inc $i
+cmp $i, 10
+jb again
