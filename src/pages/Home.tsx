@@ -18,10 +18,11 @@ function Welcome() {
   return (
     <Card className="border-primary/40">
       <CardHeader>
-        <CardTitle className="text-xl">Learn to take software apart.</CardTitle>
+        <CardTitle className="text-xl">OFFBY1 is recruiting.</CardTitle>
         <CardDescription className="text-[15px] leading-relaxed">
-          You join a (made-up) cracking crew as a recruit. Every mission is a small job: patch a check, fish a serial, write a keygen, unpack a
-          protector. You start in a debugger that runs right here in the page. Every target was written for this academy, so it is all legal.
+          The crew needs one more person who can open a program and make it say yes. You come in as a lurker with a debugger and one small job: a
+          check to patch. After that come serials, keygens, packers, and the protections that ship today. Nobody here started out knowing any
+          of it. You learn it on the job.
         </CardDescription>
       </CardHeader>
       <CardContent>
