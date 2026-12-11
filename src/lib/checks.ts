@@ -651,3 +651,44 @@ export function checkSelfmodUnsealed(f: Uint8Array): string | null {
   if (nops(0x4c) !== nops(0x6c)) return 'One call to 1400170C0 is gone, the other is still there. It runs once before the check and once after: both, or neither.'
   return 'The check is decrypted, but I do not recognise how you switched the decryption off. We ran two ways: five `90` over each call (file offsets 11E4C and 11E6C), or `C3` as first byte of the routine (11EC0).'
 }
+
+// ---- Act 1, second half: the windowed targets. Each check accepts exactly the patches its proof script ran
+// (targets/solutions/test_<target>.py, on a hidden desktop) plus the same thing written with other bytes.
+
+const i32 = (f: Uint8Array, o: number) => f[o] | (f[o + 1] << 8) | (f[o + 2] << 16) | (f[o + 3] << 24)
+/** does the code at `va` reach `target` through nothing but nops and plain jumps? */
+function lands(f: Uint8Array, va: number, target: number): boolean {
+  for (let n = 0; n < 12; n++) {
+    if (va === target) return true
+    const o = vaToOffset(f, va)
+    if (o < 0) return false
+    if (f[o] === 0x90) va += 1
+    else if (f[o] === 0xeb) va += 2 + ((f[o + 1] << 24) >> 24)
+    else if (f[o] === 0xe9) va += 5 + i32(f, o + 1)
+    else return false
+  }
+  return va === target
+}
+const nopped = (f: Uint8Array, va: number, n: number) => {
+  const o = vaToOffset(f, va)
+  return o >= 0 && Array.from({ length: n }, (_, i) => f[o + i]).every((b) => b === 0x90)
+}
+const isPe = (f: Uint8Array) => f.length > 0x400 && f[0] === 0x4d && f[1] === 0x5a
+/** registerme64.exe with both nags dead */
+export function checkRegistermePatch(f: Uint8Array): string | null {
+  if (!isPe(f)) return 'That is not a Windows program.'
+  if (f.length !== 74240 || !eq(f, 0x5a8, [0x31, 0xc9, 0xff, 0x15])) return 'This is not registerme64.exe. Take a fresh copy from the Vault and patch that.'
+  const flag = f[0x11a28] !== 0 || f[0x11a29] !== 0 || f[0x11a2a] !== 0 || f[0x11a2b] !== 0
+  const start =
+    flag || lands(f, 0x140001023, 0x140001041) || lands(f, 0x14000101c, 0x140001041) || lands(f, 0x140001025, 0x140001041) || nopped(f, 0x14000103b, 6)
+  const close = [0x14000118c, 0x140001193, 0x14000119a, 0x14000119c].some((a) => lands(f, a, 0x1400011a8)) || nopped(f, 0x1400011a2, 6)
+  if (start && close) return null
+  if (!start && !close) {
+    if (eq(f, 0x423, [0x75, 0x1c]) && eq(f, 0x5a2, [0xff, 0x15])) return 'Nothing changed: both nags are still in there. Did you save with Ctrl+P → Patch File, and pick the new file?'
+    return 'Something changed, but both nags still show. Starting nag: the `jne` at 140001023. Closing nag: the block from 14000118C to the call at 1400011A2.'
+  }
+  if (!start) return 'The closing nag is dead. The starting nag still shows: look at the `jne` at 140001023, or at the variable it tests.'
+  return flag
+    ? 'The variable says “registered” now, so the starting nag is gone. The closing nag never asks the variable: it always shows. Jump over it or nop its call.'
+    : 'The starting nag is dead. The closing nag still shows: nothing guards it, so jump over it (14000118C) or nop the call (1400011A2).'
+}

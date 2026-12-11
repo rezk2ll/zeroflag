@@ -17,6 +17,7 @@ import { nanomites } from './missions/nanomites'
 import { ring0 } from './missions/ring0'
 import { selfmod } from './missions/selfmod'
 import { guards } from './missions/guards'
+import { nag } from './missions/classic2'
 import type { Act, Mission } from './types'
 
 const soon = (id: string, title: string, brief: string, skills: string[], binary?: string, minutes = 25, xp = 250): Mission => ({
@@ -47,7 +48,7 @@ export const ACTS: Act[] = [
     blurb: 'Real exes, real debugger. Patches, nags, trials, keyfiles, serials and keygens: the craft Lena151 taught, on 64-bit targets.',
     missions: [
       ...classic,
-      soon('c05', 'Kill the nag', 'A nag screen at start and at exit, and a PE header that fights back.', ['nag removal', 'PE header'], 'registerme64.exe'),
+      nag,
       soon('c06', 'Make it look right', 'Crack it, then fix the title bar and the About box so nobody can tell.', ['aesthetic patching'], 'phonebook64.exe'),
       soon('c07', 'Thirty days', 'A trial that counts down. Compare a good run with a bad one and find where they split.', ['trials', 'run comparison'], 'trial64.exe'),
       soon('c08', 'Follow the API', 'When the strings are gone, break on the Windows functions the check must call.', ['API breakpoints', 'double checks'], 'cleaner64.exe'),

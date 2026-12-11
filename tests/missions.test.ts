@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { ALL, PLAYABLE, findMission } from '@/content/curriculum'
 import { ANCHOR_SOURCES } from '@/content/missions/anchor'
 import { whitebox } from '@/content/missions/whitebox'
-import { anchorExport, antidebugSerial, ghostSerial, nanoSerial, checkNanoPatch, ringSerial, checkRingPatch, selfmodSerial, checkSelfmodUnsealed, triggerDigest, offvmRun, offvmSerial, checkVmProgram, checkVmSealed, checkKeyfile, checkReversemePatch, keygenmeSerial, vaToOffset, checkGuardPatch, checkOpaquePatch, checkRsaPatch, guardSum, flatSerial, mbaSerial, rsaLicence, opaqueSerial, vmcrackSerial, vmlockSerial } from '@/lib/checks'
+import { checkRegistermePatch, anchorExport, antidebugSerial, ghostSerial, nanoSerial, checkNanoPatch, ringSerial, checkRingPatch, selfmodSerial, checkSelfmodUnsealed, triggerDigest, offvmRun, offvmSerial, checkVmProgram, checkVmSealed, checkKeyfile, checkReversemePatch, keygenmeSerial, vaToOffset, checkGuardPatch, checkOpaquePatch, checkRsaPatch, guardSum, flatSerial, mbaSerial, rsaLicence, opaqueSerial, vmcrackSerial, vmlockSerial } from '@/lib/checks'
 import { OPAQUE_BRANCHES } from '@/content/missions/opaque'
 import { FLAT_BLOCKS } from '@/content/missions/flat'
 import { MBA_CALLS } from '@/content/missions/mba'
@@ -844,3 +844,31 @@ describe('Code that changes itself (selfmod64.exe)', () => {
     expect(checkSelfmodUnsealed(new Uint8Array(readFileSync('public/bin/nano64.exe')))).toMatch(/not selfmod64/)
   })
 })
+
+describe('c05 Kill the nag (registerme64.exe)', () => {
+  const exe = new Uint8Array(readFileSync('public/bin/registerme64.exe'))
+  const put = (g: Uint8Array, va: number, hex: string) => { const o = vaToOffset(g, va); hex.match(/../g)!.forEach((h, i) => (g[o + i] = parseInt(h, 16))); return g }
+  const with_ = (...ps: [number, string][]) => ps.reduce((g, [va, hex]) => put(g, va, hex), exe.slice())
+  it('has the bytes the mission quotes', () => {
+    expect([...exe.slice(0x423, 0x425)]).toEqual([0x75, 0x1c])
+    expect(vaToOffset(exe, 0x140014028)).toBe(0x11a28)
+    expect([...exe.slice(0x5a2, 0x5a4)]).toEqual([0xff, 0x15])
+    const dv = new DataView(exe.buffer)
+    expect(dv.getUint32(0x3c, true)).toBe(0x78)
+    expect(dv.getUint16(0x7c, true)).toBe(0x8664)
+    expect(dv.getUint16(0x90, true)).toBe(0x20b)
+    expect(dv.getUint32(0xa0, true)).toBe(0x11f0)
+    expect(dv.getUint16(0xd6, true)).toBe(0x8100)
+  })
+  it('accepts every pair of patches the proof ran, and tells the half ones apart', () => {
+    for (const s of [[0x140001023, 'eb'], [0x140014028, '01']] as [number, string][])
+      for (const c of [[0x14000118c, 'eb1a'], [0x1400011a2, '909090909090']] as [number, string][]) expect(checkRegistermePatch(with_(s, c))).toBeNull()
+    expect(checkRegistermePatch(exe)).toMatch(/Nothing changed/)
+    expect(checkRegistermePatch(with_([0x140001023, 'eb']))).toMatch(/closing nag still shows/)
+    expect(checkRegistermePatch(with_([0x140014028, '01']))).toMatch(/never asks the variable/)
+    expect(checkRegistermePatch(with_([0x14000118c, 'eb1a']))).toMatch(/starting nag still shows/)
+    expect(checkRegistermePatch(with_([0x140001023, '74']))).toMatch(/both nags still show/)
+    expect(checkRegistermePatch(new Uint8Array(readFileSync('public/bin/trial64.exe')))).toMatch(/not registerme64/)
+  })
+})
+
