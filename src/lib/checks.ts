@@ -498,3 +498,20 @@ function checkVm(f: Uint8Array, sealed: boolean): string | null {
 export const checkVmProgram = (f: Uint8Array) => checkVm(f, false)
 /** mission "Build a VM": the same program in a sealed container */
 export const checkVmSealed = (f: Uint8Array) => checkVm(f, true)
+
+/** antidebug64.exe, mission "Debugger detected": the serial a clean run accepts (targets/solutions/antidebug64_keygen.py) */
+export function antidebugSerial(name: string): string {
+  const rol = (v: number, n: number) => ((v << n) | (v >>> (32 - n))) >>> 0
+  const k = 0xb11c50f7
+  let h = 0x811c9dc5
+  for (const ch of name) {
+    const c = ch.charCodeAt(0) & 0xff
+    for (let r = 0; r < 64; r++) {
+      h = Math.imul((h ^ c) >>> 0, 0x01000193) >>> 0
+      h = (rol(h, 13) + r) >>> 0
+    }
+  }
+  const a = (h ^ rol(k, 9)) >>> 0
+  const b = (Math.imul(a, 0x9e3779b1) ^ ((k + 0x7f4a7c15) >>> 0)) >>> 0
+  return `${hx(a).padStart(8, '0')}-${hx(b).padStart(8, '0')}`
+}

@@ -1,0 +1,41 @@
+// antidebug64.exe, mission "Debugger detected": the whole stealth routine as one x64dbg script.
+// Load the program with init, run to the entry point (1400017E0), then run this from the Script tab.
+// It stops at the compare with the right serial in RDX and RCX (the low 8 digits of each).
+hide                                // PEB: BeingDebugged, NtGlobalFlag, the two heap flag fields
+bp NtQueryInformationProcess
+bp NtSetInformationThread
+bp 14000113E                        // the compare. Software breakpoint: a hardware one would be seen
+var buf
+var cls
+next:
+run
+cmp cip, 14000113E
+je done
+cmp cip, NtSetInformationThread
+je dark
+mov cls, rdx                        // which question
+mov buf, r8                         // where the answer goes
+rtr                                 // let the kernel answer
+cmp cls, 7                          // ProcessDebugPort: say 0
+jne not7
+memset buf, 0, 8
+not7:
+cmp cls, 1E                         // ProcessDebugObjectHandle: no handle, STATUS_PORT_NOT_SET
+jne not1e
+memset buf, 0, 8
+mov rax, C0000353
+not1e:
+cmp cls, 1F                         // ProcessDebugFlags: say 1
+jne next
+memset buf, 0, 4
+memset buf, 1, 1
+jmp next
+dark:
+cmp rdx, 11                         // ThreadHideFromDebugger: return 0 without doing it
+jne next
+mov rax, 0
+mov cip, [csp]
+mov csp, csp+8
+jmp next
+done:
+log "serial: {p:rdx} {p:rcx}"

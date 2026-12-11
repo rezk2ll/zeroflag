@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { ALL, PLAYABLE, findMission } from '@/content/curriculum'
 import { ANCHOR_SOURCES } from '@/content/missions/anchor'
 import { whitebox } from '@/content/missions/whitebox'
-import { anchorExport, triggerDigest, offvmRun, offvmSerial, checkVmProgram, checkVmSealed, checkKeyfile, checkReversemePatch, keygenmeSerial, vaToOffset, checkGuardPatch, checkOpaquePatch, checkRsaPatch, guardSum, flatSerial, mbaSerial, rsaLicence, opaqueSerial, vmcrackSerial, vmlockSerial } from '@/lib/checks'
+import { anchorExport, antidebugSerial, triggerDigest, offvmRun, offvmSerial, checkVmProgram, checkVmSealed, checkKeyfile, checkReversemePatch, keygenmeSerial, vaToOffset, checkGuardPatch, checkOpaquePatch, checkRsaPatch, guardSum, flatSerial, mbaSerial, rsaLicence, opaqueSerial, vmcrackSerial, vmlockSerial } from '@/lib/checks'
 import { OPAQUE_BRANCHES } from '@/content/missions/opaque'
 import { FLAT_BLOCKS } from '@/content/missions/flat'
 import { MBA_CALLS } from '@/content/missions/mba'
@@ -613,5 +613,29 @@ describe('Build a VM (vmhost64.exe)', () => {
     expect(checkVmProgram(bytes('010100000000'))).toMatch(/accepts a wrong first half/) // always says yes
     expect(checkVmProgram(bytes('010000000000'))).toMatch(/must halt with 1/) // always says no
     expect(checkVmProgram(bytes('04'))).toMatch(/stack underflow/)
+  })
+})
+
+describe('Debugger detected (antidebug64.exe)', () => {
+  const f = new Uint8Array(readFileSync('public/bin/antidebug64.exe'))
+  const hex = (va: number, n: number) => [...f.subarray(va - 0x140001000 + 0x400, va - 0x140001000 + 0x400 + n)].map((b) => b.toString(16).padStart(2, '0')).join(' ')
+
+  it('serials match the real program (test_antidebug64.py and the x64dbg sessions)', () => {
+    expect(antidebugSerial('kestrel')).toBe('6103C230-02D73E3C')
+    expect(antidebugSerial('offby1')).toBe('01A30AD5-CBFAE749')
+    expect(antidebugSerial('mov_eax')).toBe('CC8F1471-01BB462D')
+    expect(antidebugSerial('nfo')).toBe('798ECFFE-CFF81192')
+    expect(antidebugSerial('patchwork')).toBe('C0DC91B8-478E7534')
+  })
+
+  it('the code the lesson quotes is in the served file', () => {
+    expect(hex(0x14000102a, 2)).toBe('74 16')
+    expect(hex(0x140001164, 9)).toBe('65 48 8b 04 25 60 00 00 00')
+    expect(hex(0x14000113e, 2)).toBe('31 fa')
+    expect(hex(0x14000111e, 5)).toBe('e8 bd 02 00 00')
+    expect(hex(0x1400013f3, 5)).toBe('ba 11 00 00 00')
+    expect(hex(0x140001395, 7)).toBe('c7 45 d0 10 00 10 00')
+    for (const va of [0x140001187, 0x14000118d, 0x1400011f1, 0x140001224, 0x140001258, 0x140001357, 0x1400013cf]) expect(hex(va, 2)).toMatch(/^(31|01) (0d|05)$/)
+    expect([...f.subarray(0x11e00, 0x11e04)]).toEqual([0xf7, 0x50, 0x1c, 0xb1])
   })
 })

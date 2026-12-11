@@ -4,7 +4,7 @@ cd "$(dirname "$0")"
 # zig 0.17 is the compiler: set ZIG to its folder, or have zig on PATH
 ZIG="${ZIG:-$(dirname "$(command -v zig)")}"
 export PATH="$ZIG:$PATH"
-for p in linkguard64 reverseme64 registerme64 phonebook64 trial64 diskdoctor64 billkeeper64 typewriter64 puzzle64 planner64 cleaner64 menustudio64 nags64 keygenme64 smc64 antidebug64 unpackme64 regclean64 guardian64 loader64 mailbackup64 notekeeper64 rankspy64 newscaster64 photocopy64 imagesqueeze64 gameboost64 spyguard64 remind64 buttonsmith64 weekplanner64 timeclock64 worldclock64; do
+for p in linkguard64 reverseme64 registerme64 phonebook64 trial64 diskdoctor64 billkeeper64 typewriter64 puzzle64 planner64 cleaner64 menustudio64 nags64 keygenme64 smc64 unpackme64 regclean64 guardian64 loader64 mailbackup64 notekeeper64 rankspy64 newscaster64 photocopy64 imagesqueeze64 gameboost64 spyguard64 remind64 buttonsmith64 weekplanner64 timeclock64 worldclock64; do
   zig cc -target x86_64-windows-gnu -O1 -s -Wl,--subsystem,windows \
     -o "bin/$p.exe" "src/$p.c" $(test -f "src/$p.rc" && echo "src/$p.rc") -luser32 -lkernel32 -lgdi32 -lws2_32 -lcomdlg32 || exit 1
 done
@@ -28,6 +28,7 @@ zig cc -target x86_64-windows-gnu -O1 -s -o bin/wbaes64.exe src/wbaes64.c || exi
 python -I trig_gen.py > /dev/null     # writes src/trigger64_trigs.h, bin/workload.txt, bin/short.txt
 zig cc -target x86_64-windows-gnu -O1 -s -o bin/trigger64.exe src/trigger64.c || exit 1
 zig cc -target x86_64-windows-gnu -O1 -s -o bin/vmhost64.exe src/vmhost64.c || exit 1
+zig cc -target x86_64-windows-gnu -O1 -s -o bin/antidebug64.exe src/antidebug64.c -lntdll || exit 1   # mission "Debugger detected": a console program
 # lesson 38: a DLL of our own (no C runtime: its entry point is our code; fixed base 0x10000000)
 # and the program that imports from it
 zig cc -target x86_64-windows-gnu -O1 -s -shared -nostdlib -isystem "$ZIG/lib/libc/include/any-windows-any" -fno-builtin   -mno-stack-arg-probe -fno-stack-protector -e DllEntry -Wl,--image-base=0x10000000   -o bin/lena38.dll src/lena38dll.c src/lena38dll.def -luser32 -lkernel32 -lntdll || exit 1

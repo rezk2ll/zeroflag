@@ -24,3 +24,4 @@ dist-ssr
 *.sw?
 targets/bin/
 src/vendor/iced_x86.js
+__pycache__/

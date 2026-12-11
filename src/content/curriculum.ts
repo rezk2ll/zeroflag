@@ -11,6 +11,7 @@ import { anchor } from './missions/anchor'
 import { whitebox } from './missions/whitebox'
 import { triggers } from './missions/triggers'
 import { buildvm } from './missions/buildvm'
+import { stealth } from './missions/stealth'
 import { guards } from './missions/guards'
 import type { Act, Mission } from './types'
 
@@ -60,7 +61,7 @@ export const ACTS: Act[] = [
     blurb: 'The program is wrapped, encrypted, and looks for your debugger. Unpack it, rebuild it, and switch the tricks off one by one.',
     missions: [
       soon('s01', 'Code that changes itself', 'The check is encrypted until the moment it runs.', ['self-modifying code', 'memory breakpoints'], 'smc64.exe'),
-      soon('s02', 'Debugger detected', 'PEB flags, NtQueryInformationProcess, timing, hidden threads: how a program notices you, and how to stay invisible.', ['anti-debug', 'ScyllaHide', 'PEB'], 'antidebug64.exe'),
+      stealth,
       soon('s03', 'Find the OEP', 'A packed program: let it unpack itself, stop at the original entry point, dump it.', ['unpacking', 'OEP', 'dumping'], 'unpackme64.exe', 30, 350),
       soon('s04', 'Rebuild the imports', 'The dump doesn’t run. Find the import table and repair it.', ['IAT', 'Scylla'], 'importme64.exe', 30, 350),
       soon('s05', 'Redirected', 'The protector answers API calls itself. Send them back where they belong.', ['API redirection'], 'redirectme64.exe', 35, 400),
