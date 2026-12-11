@@ -18,6 +18,9 @@ import { ring0 } from './missions/ring0'
 import { selfmod } from './missions/selfmod'
 import { guards } from './missions/guards'
 import { nag } from './missions/classic2'
+import { c06 } from './missions/c06'
+import { c07 } from './missions/c07'
+import { c08 } from './missions/c08'
 import type { Act, Mission } from './types'
 
 const soon = (id: string, title: string, brief: string, skills: string[], binary?: string, minutes = 25, xp = 250): Mission => ({
@@ -49,9 +52,9 @@ export const ACTS: Act[] = [
     missions: [
       ...classic,
       nag,
-      soon('c06', 'Make it look right', 'Crack it, then fix the title bar and the About box so nobody can tell.', ['aesthetic patching'], 'phonebook64.exe'),
-      soon('c07', 'Thirty days', 'A trial that counts down. Compare a good run with a bad one and find where they split.', ['trials', 'run comparison'], 'trial64.exe'),
-      soon('c08', 'Follow the API', 'When the strings are gone, break on the Windows functions the check must call.', ['API breakpoints', 'double checks'], 'cleaner64.exe'),
+      c06,
+      c07,
+      c08,
       soon('c09', 'Address arithmetic', 'VA, RVA and file offset: patch a program with nothing but a hex editor.', ['PE format', 'hex editing'], 'typewriter64.exe'),
       soon('c10', 'Not native', 'A .NET program doesn’t hide much. Decompile it back to source with dnSpy.', ['.NET', 'dnSpy'], 'crackme64net.exe'),
       soon('c11', 'One patch is not enough', 'A program that checks in five places. Guide it with several patches.', ['multi-patching'], 'planner64.exe'),

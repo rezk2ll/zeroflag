@@ -30,7 +30,7 @@ export const nag: Mission = {
       body: `
 Download \`registerme64.exe\` and run it:
 
-- a box: **“Remove the nag screens to make this program registered...”**, title *RegisterMe 64 - starting nag*
+- a box: **“Remove the nag screens to make this program registered...”**, title “RegisterMe 64 - starting nag”
 - the main window
 - close it, and a second box: **“Again a nag :) Remove me too!”**
 

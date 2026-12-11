@@ -692,3 +692,68 @@ export function checkRegistermePatch(f: Uint8Array): string | null {
     ? 'The variable says “registered” now, so the starting nag is gone. The closing nag never asks the variable: it always shows. Jump over it or nop its call.'
     : 'The starting nag is dead. The closing nag still shows: nothing guards it, so jump over it (14000118C) or nop the call (1400011A2).'
 }
+
+/** phonebook64.exe: both limits lifted, no red text, and a title bar that does not say UNREGISTERED */
+export function checkPhonebookPatch(f: Uint8Array): string | null {
+  if (!isPe(f)) return 'That is not a Windows program.'
+  if (f.length !== 75776 || !eq(f, vaToOffset(f, 0x1400013ee), [0xff, 0x15]))
+    return 'This is not phonebook64.exe. Take a fresh copy from the Vault and patch that.'
+  const flag = [0, 1, 2, 3].some((i) => f[0x12040 + i] !== 0)
+  const entries = flag || lands(f, 0x1400013c3, 0x1400014db) || lands(f, 0x1400013cb, 0x1400014db)
+  const groups = flag || lands(f, 0x140001480, 0x1400014a2) || lands(f, 0x140001484, 0x1400014a2)
+  const red = flag || lands(f, 0x1400013fb, 0x14000143f)
+  const T = 0xd60c
+  const title = Array.from(f.slice(T, T + 36))
+  const end = title.indexOf(0)
+  const text = String.fromCharCode(...title.slice(0, end < 0 ? 36 : end))
+  if (!entries && !groups && !red && text === 'PhoneBook 64 - UNREGISTERED VERSION') return 'Nothing changed. Did you save with Ctrl+P → Patch File, and pick the new file?'
+  if (!entries) return 'The fifth entry is still refused. Look at the two jumps above the “limited to 4 entries” message: 1400013C3 and 1400013CB.'
+  if (!groups) return 'Entries are free now. The fourth group is still refused: same pattern, at 140001480 and 140001484.'
+  if (!red) return 'Both limits are gone, and the red “Please register!” line is still drawn. The jump at 1400013FB decides that.'
+  if (end < 0) return 'The title has no zero byte at its end any more: you wrote past the 35 characters it has. The program now reads on into the next string. Shorter text, and zeros behind it.'
+  if (/unregistered/i.test(text)) return `Everything works, and the title bar still says “${text}”. That text is at 14000F00C in the dump: overwrite it, and fill what is left with zero bytes.`
+  if (!text.trim()) return 'An empty title bar looks broken. Give it a name.'
+  if (/[^\x20-\x7e]/.test(text)) return 'There are bytes in the title that are not printable text. Fill the rest of the old string with `00`, not with anything else.'
+  return null
+}
+
+/** trial64.exe patched at the cause: the counter that was read from trial.dat is thrown away */
+export function checkTrialPatch(f: Uint8Array): string | null {
+  if (!isPe(f)) return 'That is not a Windows program.'
+  if (f.length !== 75264 || !eq(f, vaToOffset(f, 0x1400010db), [0x41, 0x8d, 0x7f, 0x01])) return 'This is not trial64.exe (or the line at 1400010DB is damaged). Take a fresh copy from the Vault.'
+  const o = vaToOffset(f, 0x1400010d7)
+  const b = [f[o], f[o + 1], f[o + 2], f[o + 3]]
+  const is = (...x: number[]) => x.every((v, i) => b[i] === v)
+  const zero3 = (i: number) => b[i] === 0x45 && [0x31, 0x33, 0x29, 0x2b].includes(b[i + 1]) && b[i + 2] === 0xff
+  const clean = (zero3(0) && b[3] === 0x90) || (b[0] === 0x90 && zero3(1)) || is(0x41, 0x83, 0xe7, 0x00)
+  if (clean) return null
+  const j1 = lands(f, 0x14000114c, 0x14000117a)
+  const j2 = lands(f, 0x140001330, 0x14000134e)
+  if (j1 && j2) return 'That works, and it gives you away: on run 6 it says “This is run 6 of your 5 trial runs.” kestrel will not ship that. Patch the cause: the line at 1400010D7 that loads the counter.'
+  if (j1 || j2) return 'One of the two jumps is patched. The other one still changes direction when the trial is over. And the clean fix is neither of them: 1400010D7.'
+  if (is(0x44, 0x8b, 0x7d, 0xe0)) return 'Nothing changed at 1400010D7: it still loads the counter from the file. Did you save with Ctrl+P → Patch File?'
+  return 'The four bytes at 1400010D7 are changed, but not into something we ran. `xor r15d, r15d` is three bytes (`45 31 FF`), plus one `90`.'
+}
+
+// ---- Follow the API (cleaner64.exe)
+export function cleanerSerial(name: string): string {
+  let h = 0x5c64
+  for (const ch of name) h = (Math.imul(h, 33) + ((ch.charCodeAt(0) & 0xff) | 0x20)) >>> 0
+  return 'SC-' + String(h % 1000000).padStart(6, '0')
+}
+
+/** cleaner64.exe with the routine that really decides (140001690) made to answer yes */
+export function checkCleanerPatch(f: Uint8Array): string | null {
+  if (!isPe(f)) return 'That is not a Windows program.'
+  if (f.length < 0x2000 || !eq(f, vaToOffset(f, 0x140001517), [0xe8])) return 'This is not cleaner64.exe. Take a fresh copy from the Vault and patch that.'
+  const o = vaToOffset(f, 0x140001690)
+  const real = (f[o] === 0xb0 && f[o + 1] !== 0 && f[o + 2] === 0xc3) || (f[o] === 0xb8 && f[o + 1] !== 0 && f[o + 5] === 0xc3)
+  if (real) return null
+  const front = nopped(f, 0x1400014b7, 6) || lands(f, 0x1400014b7, 0x1400014bd)
+  if (front)
+    return 'You opened the front door: it will say “Registration successful”, and one box later “could not be verified”. The routine at 140001690 still says no, and the start-up and the About box ask only that one.'
+  if (f[o] === 0xb0 && f[o + 1] === 0) return '`mov al, 0` is the answer “not registered”. It wants anything but zero.'
+  if (f[o] === 0xc3) return 'A bare `ret` returns whatever happens to be in al. Set al first: `mov al, 1`, then `ret`.'
+  if (f[o] === 0x55) return 'The routine at 140001690 is untouched. Did you save with Ctrl+P → Patch File, and pick the new file?'
+  return 'The start of 140001690 is changed, but not into something we ran. Three bytes do it: `B0 01 C3`.'
+}

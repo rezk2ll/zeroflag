@@ -2,7 +2,7 @@
 from hidden import *
 T = target('registerme64.exe')
 def run(tag, data):
-    p, _ = launch(data); s = wait_boxes(p, 2.5); m = main_of(p, 'RegisterMe64'); time.sleep(0.5)
+    p, _ = launch(data); s = wait_boxes(p, 10, 'RegisterMe64'); m = main_of(p, 'RegisterMe64'); time.sleep(0.5)
     close_main(wins(p.pid), 'RegisterMe64'); c = wait_boxes(p); time.sleep(0.8)
     gone = p.poll() is not None; p.kill(); print(tag, '| start:', s, '| close:', c, '| exited' if gone else '| still running'); return s, c, gone
 s, c, g = run('original', T); assert 'starting nag' in s[0] and 'closing nag' in c[0] and g

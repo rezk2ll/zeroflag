@@ -81,7 +81,7 @@ def take_boxes(p, wait_s=1.0):
 def press(p, h, cid, wait_s=1.0):
     u.PostMessageW(h, 0x111, cid, 0); return take_boxes(p, wait_s)
 def main_of(p, cls_):
-    for _ in range(12):
+    for _ in range(40):
         m = [w for w in wins(p.pid) if w[0] == cls_]
         if m: return m[0]
         time.sleep(0.5)
@@ -90,12 +90,22 @@ def settext(h, s): u.SendMessageW(h, 0x000C, 0, ctypes.cast(ctypes.c_wchar_p(s),
 def gettext(h):
     b = ctypes.create_unicode_buffer(512); u.SendMessageW(h, 0x000D, 512, ctypes.cast(b, ctypes.c_void_p)); return b.value
 def cleanup(): shutil.rmtree(WORK, ignore_errors=True)
-def wait_boxes(p, secs=4.0):
-    """wait for a message box (or the end of the program), return the box texts and close them"""
+def wait_boxes(p, secs=10.0, or_cls=None):
+    """wait for a message box; give up early when the program ends or shows a window of class or_cls. Returns the box texts, closes them."""
     t = time.time()
     while time.time() - t < secs:
-        b = boxes(p)
-        if b: time.sleep(0.2); r = show(b); close_box(b); time.sleep(0.5); return r
-        if p.poll() is not None: return []
+        ws = wins(p.pid); b = [w for w in ws if w[0] == '#32770']
+        if b: time.sleep(0.3); b = boxes(p); r = show(b); close_box(b); time.sleep(0.6); return r
+        if p.poll() is not None or (or_cls and any(w[0] == or_cls for w in ws)): return []
         time.sleep(0.15)
     return []
+# ---- pixels: what a window draws, without it ever being on screen.
+# Windows only lets a process on the same desktop copy a window, so a second Python is started on the hidden desktop.
+import sys, json
+def red_pixels(h):
+    """how many clearly red pixels the window paints (PrintWindow, counted by hidden_px.py on the hidden desktop)"""
+    out = os.path.join(WORK, 'px.json')
+    if os.path.exists(out): os.remove(out)
+    q = start(sys.executable, WORK, '"%s" %d "%s"' % (os.path.join(os.path.dirname(os.path.abspath(__file__)), 'hidden_px.py'), h, out))
+    k.WaitForSingleObject(q.hp, 15000)
+    return json.load(open(out))['red']

@@ -11,7 +11,7 @@ const btn = (t) => [...document.querySelectorAll('button')].find((b) => b.textCo
 const body = () => document.querySelector('main')?.innerText || document.body.innerText
 const raw = () => {
   const t = body()
-  const m = t.match(/\*\*|`|\\`|\$\{/)
+  const m = t.match(/\*\S|`|\\`|\$\{/)
   return m ? t.slice(Math.max(0, m.index - 40), m.index + 40) : null
 }
 async function give(input, bytes, name) {
@@ -36,7 +36,11 @@ export async function play(id, uploads = []) {
     if (h !== s.title) return out.concat(`step ${i + 1}: page shows "${h}", expected "${s.title}"`)
     const r = raw()
     if (r) out.push(`step ${i + 1} raw markup: ${r}`)
-    if (s.kind === 'quiz') {
+    const already = !['chat', 'read'].includes(s.kind) && (btn('Continue') || btn('Release it')) && !(btn('Continue') || btn('Release it')).disabled
+    if (already) {
+      if (s.kind === 'upload') up++
+      out.push(`step ${i + 1}: already done, skipped`)
+    } else if (s.kind === 'quiz') {
       const opts = [...document.querySelectorAll('button')].filter((b) => b.className.includes('text-left'))
       if (opts.length !== s.options.length) return out.concat(`step ${i + 1}: ${opts.length} options on the page`)
       opts[(s.answer + 1) % opts.length].click()
