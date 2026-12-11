@@ -220,6 +220,11 @@
     "sha256": "1b7aec0739c288f64ebe82a666f068313a748852c7370bbf9bd44b7660fed6e3"
   },
   {
+    "file": "trigger64.exe",
+    "size": 83456,
+    "sha256": "c62ff503087c25f19130c00fe80c9091a6d1b547589c2abaf4efd6ec999a88cb"
+  },
+  {
     "file": "typewriter64.exe",
     "size": 74752,
     "sha256": "9c083d82e46a79a08db0e8905123910b4df895c349897e28638f662d4ff5f1cd"

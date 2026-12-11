@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { ALL, PLAYABLE, findMission } from '@/content/curriculum'
 import { ANCHOR_SOURCES } from '@/content/missions/anchor'
 import { whitebox } from '@/content/missions/whitebox'
-import { anchorExport, checkKeyfile, checkReversemePatch, keygenmeSerial, vaToOffset, checkGuardPatch, checkOpaquePatch, checkRsaPatch, guardSum, flatSerial, mbaSerial, rsaLicence, opaqueSerial, vmcrackSerial, vmlockSerial } from '@/lib/checks'
+import { anchorExport, triggerDigest, checkKeyfile, checkReversemePatch, keygenmeSerial, vaToOffset, checkGuardPatch, checkOpaquePatch, checkRsaPatch, guardSum, flatSerial, mbaSerial, rsaLicence, opaqueSerial, vmcrackSerial, vmlockSerial } from '@/lib/checks'
 import { OPAQUE_BRANCHES } from '@/content/missions/opaque'
 import { FLAT_BLOCKS } from '@/content/missions/flat'
 import { MBA_CALLS } from '@/content/missions/mba'
@@ -556,5 +556,32 @@ describe('The key is in the tables (wbaes64.exe)', () => {
   it('the answers the lesson checks are the ones targets/solutions/test_wbaes64.py proved', () => {
     const answers = whitebox.steps.flatMap((s) => (s.kind === 'hex' ? s.rounds.map((r) => r.answer) : []))
     expect(answers).toEqual(['1', '4', '10', '63', '2', '80', '2517E7B43666773BF75DAE032A8437C8', '0F5FCB1EEDAFA68252C07A4B88D3A31C', 'OFFBY1 owns you!'])
+  })
+})
+
+describe('Triggers (trigger64.exe)', () => {
+  const f = new Uint8Array(readFileSync('public/bin/trigger64.exe'))
+  const hex = (va: number, n: number) => [...f.subarray(va - 0x140001000 + 0x400, va - 0x140001000 + 0x400 + n)].map((b) => b.toString(16).padStart(2, '0')).join(' ')
+
+  it('digests match the real program (targets/solutions/test_trigger64.py)', () => {
+    expect(triggerDigest('kestrel')).toBe('C9F53678')
+    expect(triggerDigest('offby1')).toBe('4A28834D')
+    expect(triggerDigest('patchwork')).toBe('ACAE1B79')
+    expect(triggerDigest('nuked')).toBe('057AAB95')
+  })
+
+  it('the code the lesson quotes is in the file', () => {
+    expect(hex(0x140002fb3, 6)).toBe('0f 84 95 00 00 00')
+    expect(hex(0x140002fe0, 2)).toBe('75 6c')
+    expect(hex(0x140002fac, 5)).toBe('e8 8f fe ff ff') // call decode
+    expect(hex(0x140002f9c, 5)).toBe('e8 2f fe ff ff') // call name_hash
+    expect(hex(0x140001052, 4)).toBe('41 83 f8 16')
+    expect(hex(0x140001081, 8)).toBe('44 0f b6 0d e8 4f 01 00') // movzx r9d, byte ptr [140016071]
+    expect(hex(0x140001089, 7)).toBe('44 32 0d e7 4f 01 00') // xor r9b, byte ptr [140016077]
+  })
+
+  it('the session files are served', () => {
+    expect(readFileSync('public/bin/workload.txt', 'utf8').split(/\s+/).filter(Boolean).length).toBe(900)
+    expect(readFileSync('public/bin/short.txt', 'utf8').split(/\s+/).filter(Boolean).length).toBe(12)
   })
 })

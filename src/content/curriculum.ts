@@ -9,6 +9,7 @@ import { flat } from './missions/flat'
 import { rsalic } from './missions/rsalic'
 import { anchor } from './missions/anchor'
 import { whitebox } from './missions/whitebox'
+import { triggers } from './missions/triggers'
 import { guards } from './missions/guards'
 import type { Act, Mission } from './types'
 
@@ -110,7 +111,7 @@ export const ACTS: Act[] = [
       vmlock,
       guards,
       anchor,
-      soon('m11', 'Triggers', 'The check that fires an hour into the program, in fifty places. Find them all before they fire.', ['delayed triggers', 'coverage'], undefined, 90, 1000),
+      triggers,
       soon('m12', 'Ring 0 is watching', 'A kernel driver that guards the program. Reverse the driver and see what it can and can’t see.', ['driver reversing', 'anti-cheat concepts'], undefined, 120, 1300),
     ],
   },

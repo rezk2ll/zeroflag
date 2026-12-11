@@ -1,0 +1,1 @@
+12 30 + 7 * dup 5 - swap max 100 min

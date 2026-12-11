@@ -337,3 +337,13 @@ export function anchorExport(word: string): string {
   b = (b ^ (b >>> 13)) >>> 0
   return hx(a).padStart(8, '0') + '-' + hx(b).padStart(8, '0')
 }
+
+/**
+ * trigger64.exe, mission "Triggers": the session digest for workload.txt when no trigger fires.
+ * 2FD09796 is the digest of the 900 results (run() in targets/trig_gen.py); the name is mixed in last.
+ */
+export function triggerDigest(name: string): string {
+  let d = 0x2fd09796
+  for (const ch of name) d = Math.imul((d ^ (ch.charCodeAt(0) & 0xff)) >>> 0, 0x01000193) >>> 0
+  return hx(d).padStart(8, '0')
+}
