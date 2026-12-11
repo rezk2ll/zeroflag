@@ -2,7 +2,8 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { ALL, PLAYABLE, findMission } from '@/content/curriculum'
-import { checkKeyfile, checkReversemePatch, keygenmeSerial, vaToOffset, vmcrackSerial, vmlockSerial } from '@/lib/checks'
+import { checkKeyfile, checkReversemePatch, keygenmeSerial, vaToOffset, mbaSerial, vmcrackSerial, vmlockSerial } from '@/lib/checks'
+import { MBA_CALLS } from '@/content/missions/mba'
 import { VM2_HANDLERS } from '@/content/missions/vmlock'
 import { VM_HANDLERS } from '@/content/missions/modern'
 import { assemble, disassemble, patch, reset, run, step, type SimProgram } from '@/lib/sim'
@@ -209,5 +210,45 @@ describe('Break a better VM (vmlock64.exe)', () => {
 
   it('every table row has an option', () => {
     for (const s of findMission('m08')!.steps!) if (s.kind === 'table') for (const r of s.rows) expect(s.options).toContain(r.answer)
+  })
+})
+
+describe('Arithmetic that lies (mbacheck64.exe)', () => {
+  const f = new Uint8Array(readFileSync('public/bin/mbacheck64.exe'))
+  const at = (va: number, n: number) => [...f.slice(vaToOffset(f, va), vaToOffset(f, va) + n)]
+
+  it('makes the serials the real program accepts', () => {
+    // each of these was typed into mbacheck64.exe by targets/solutions/test_mbacheck64.py
+    expect(mbaSerial('kestrel')).toBe('0F6817B8-8E5E56FF')
+    expect(mbaSerial('mov_eax')).toBe('68C89DC9-BBFBE508')
+    expect(mbaSerial('patchwork')).toBe('612C8C7C-13041D73')
+    expect(mbaSerial('abc')).toBe('FD73593E-0B9373D3')
+  })
+
+  it('calls the four functions where the mission says', () => {
+    const dv = new DataView(f.buffer)
+    for (const [site, fn] of MBA_CALLS) {
+      const va = parseInt(site, 16)
+      const o = vaToOffset(f, va)
+      expect(f[o]).toBe(0xe8)
+      expect((va + 5 + dv.getInt32(o + 1, true)).toString(16).toUpperCase()).toBe(fn)
+    }
+    expect(at(0x1400011f8, 5)).toEqual([0x3d, 0xed, 0xac, 0xef, 0x0d]) // cmp eax, 0DEFACED
+    expect(at(0x140001214, 5)).toEqual([0x3d, 0x42, 0xde, 0xc0, 0x5e]) // cmp eax, 5EC0DE42
+    expect(at(0x1400011ee, 3)).toEqual([0xc1, 0xc2, 0x07]) // rol edx, 7
+    expect(at(0x14000111e, 5)).toEqual([0xe8, 0x5d, 0x00, 0x00, 0x00]) // call 140001180
+  })
+
+  it('has the function and the hash the mission lists', () => {
+    expect(at(0x1400012d4, 9)).toEqual([0x89, 0xd0, 0x21, 0xc8, 0x01, 0xc0, 0x8d, 0x04, 0x40])
+    expect(at(0x140001304, 7)).toEqual([0x8d, 0x04, 0xc8, 0x29, 0xc8, 0x5d, 0xc3])
+    expect(at(0x14000123f, 5)).toEqual([0xb8, 0xc5, 0x9d, 0x1c, 0x81]) // mov eax, 811C9DC5
+    expect(at(0x140001255, 3)).toEqual([0xc1, 0xc2, 0x0b]) // rol edx, 0B
+    expect(at(0x140001258, 6)).toEqual([0x69, 0xc2, 0x93, 0x01, 0x00, 0x01]) // imul eax, edx, 1000193
+    expect(at(0x14000125e, 5)).toEqual([0x05, 0x37, 0x9e, 0x00, 0x00]) // add eax, 9E37
+  })
+
+  it('every table row has an option', () => {
+    for (const s of findMission('m05')!.steps!) if (s.kind === 'table') for (const r of s.rows) expect(s.options).toContain(r.answer)
   })
 })

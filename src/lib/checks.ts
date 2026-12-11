@@ -115,3 +115,17 @@ export function vmlockSerial(name: string): string {
   const h8 = (v: number) => v.toString(16).toUpperCase().padStart(8, '0')
   return `${h8(s0)}-${h8(s1)}`
 }
+
+/**
+ * mbacheck64.exe, mission "Arithmetic that lies": the serial for a name (3 to 32 characters).
+ * The same steps as targets/solutions/mbacheck64_keygen.py.
+ */
+export function mbaSerial(name: string): string {
+  const rol = (v: number, n: number) => ((v << n) | (v >>> (32 - n))) >>> 0
+  let h = 0x811c9dc5
+  for (let i = 0; i < name.length; i++) h = (Math.imul(rol((h ^ (name.charCodeAt(i) & 0xff)) >>> 0, 11), 0x01000193) + 0x9e37) >>> 0
+  const a = (((0x0defaced ^ rol(h, 7)) >>> 0) - h) >>> 0
+  const b = (0x5ec0de42 - 0x1337 - 2 * h + a) >>> 0
+  const h8 = (v: number) => v.toString(16).toUpperCase().padStart(8, '0')
+  return `${h8(a)}-${h8(b)}`
+}

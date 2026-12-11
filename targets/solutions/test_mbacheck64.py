@@ -59,6 +59,23 @@ for table in itertools.product((0, 1), repeat=4):          # all 16 truth tables
 g = lambda x, y: ((x & y) * (x | y)) & M
 coef = s.solve(g(0, 0), g(0, 1), g(1, 0), g(1, 1))
 assert s.evaluate(coef, s.CHECK_X, s.CHECK_Y) != g(s.CHECK_X, s.CHECK_Y)
+g = lambda x, y: ((x ^ 0x55) + y) & M                    # a constant inside a bitwise term: also outside the method
+coef = s.solve(g(0, 0), g(0, 1), g(1, 0), g(1, 1))
+assert s.evaluate(coef, s.CHECK_X, s.CHECK_Y) != g(s.CHECK_X, s.CHECK_Y)
+# three variables: eight unknowns over (1, x, y, z, x&y, x&z, y&z, x&y&z), eight probes with 0 and 1
+g3 = lambda x, y, z: (3 * (x | z) - 2 * (~y & z) + 5 * (x ^ y ^ z) - (x & ~z) + 7) & M
+c = {}
+for bits in itertools.product((0, 1), repeat=3):          # Moebius transform over the subsets
+    c[bits] = (g3(*bits) - sum(v for k2, v in c.items() if k2 != bits and all(a <= b for a, b in zip(k2, bits)))) & M
+for _ in range(5000):
+    v = [rnd.getrandbits(32) for _ in range(3)]
+    tot = 0
+    for bits, co in c.items():
+        term = M
+        for bit, val in zip(bits, v):
+            if bit: term &= val
+        tot += co * (term if any(bits) else 1)
+    assert tot & M == g3(*v)
 # numbers the lesson uses in its worked examples
 assert (5 ^ 3) + 2 * (5 & 3) == 8 and (5 | 3) + (5 & 3) == 8
 assert s.text(s.solve(0, 1, 1, 1)) == 'x | y'
