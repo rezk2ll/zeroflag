@@ -1,0 +1,756 @@
+// Runs a function of a real 64-bit Windows program in the page: a PE loader, an x64 interpreter for the
+// instructions our targets use, and stand-ins for the Windows functions they call.
+// It is a rehearsal room, not a replacement for a debugger: the real work is done in x64dbg on the student's PC.
+import { ConditionCode, Decoder, DecoderOptions, FlowControl, Formatter, FormatterSyntax, Instruction, MemorySizeExt, Mnemonic, OpKind, Register, initIced } from '@/vendor/iced_x86'
+
+export { initIced }
+
+export type Op =
+  | { k: 'r'; i: number; size: number; high: boolean }
+  | { k: 'm'; base: number; index: number; scale: number; disp: bigint; size: number }
+  | { k: 'i'; v: bigint }
+  | { k: '?' }
+
+export interface Ins {
+  addr: number
+  len: number
+  bytes: number[]
+  text: string
+  mn: string
+  cc: string
+  ops: Op[]
+  target: number | null
+  flow: 'next' | 'jmp' | 'jcc' | 'call' | 'ret' | 'other'
+  bad: boolean
+  comment: string
+}
+
+export interface Box {
+  title: string
+  text: string
+}
+
+export interface EmuConfig {
+  /** where to start: the function the mission is about */
+  start: number
+  /** files that exist "next to the program" */
+  files?: Record<string, Uint8Array>
+}
+
+export const R64 = ['rax', 'rcx', 'rdx', 'rbx', 'rsp', 'rbp', 'rsi', 'rdi', 'r8', 'r9', 'r10', 'r11', 'r12', 'r13', 'r14', 'r15']
+const LEGACY = ['ax', 'cx', 'dx', 'bx', 'sp', 'bp', 'si', 'di']
+const M64 = 0xffffffffffffffffn
+const API_BASE = 0x7ffb00000000
+const RET_MAGIC = 0x7ffe00001000
+const STACK_BASE = 0x100000
+const STACK_SIZE = 0x50000
+
+export function parseReg(name: string): { i: number; size: number; high: boolean } | null {
+  const n = name.toLowerCase()
+  let i = R64.indexOf(n)
+  if (i >= 0) return { i, size: 8, high: false }
+  let m
+  if (n[0] === 'e' && (i = LEGACY.indexOf(n.slice(1))) >= 0) return { i, size: 4, high: false }
+  if ((i = LEGACY.indexOf(n)) >= 0) return { i, size: 2, high: false }
+  if ((m = /^r(\d+)([dwlb])$/.exec(n)) && +m[1] >= 8 && +m[1] <= 15) return { i: +m[1], size: m[2] === 'd' ? 4 : m[2] === 'w' ? 2 : 1, high: false }
+  if ((i = ['al', 'cl', 'dl', 'bl', 'spl', 'bpl', 'sil', 'dil'].indexOf(n)) >= 0) return { i, size: 1, high: false }
+  if ((i = ['ah', 'ch', 'dh', 'bh'].indexOf(n)) >= 0) return { i, size: 1, high: true }
+  return null
+}
+
+const mask = (size: number) => (1n << BigInt(size * 8)) - 1n
+const signBit = (v: bigint, size: number) => ((v >> BigInt(size * 8 - 1)) & 1n) === 1n
+const signed = (v: bigint, size: number) => (signBit(v, size) ? v - (1n << BigInt(size * 8)) : v)
+export const hex = (v: bigint | number, w = 0) => v.toString(16).toUpperCase().padStart(w, '0')
+
+class Fault extends Error {}
+
+interface Region {
+  base: number
+  data: Uint8Array
+}
+
+export class Emu {
+  regs = new BigUint64Array(16)
+  rip = 0
+  zf = false
+  cf = false
+  sf = false
+  of = false
+  pf = false
+  status: 'paused' | 'exited' | 'crashed' = 'paused'
+  exitCode = 0
+  boxes: Box[] = []
+  calls: string[] = []
+  note = ''
+  steps = 0
+  /** registers changed by the last step */
+  changed = new Set<number>()
+  imageBase = 0
+  image: Uint8Array
+  private original: Uint8Array
+  private file: Uint8Array
+  private regions: Region[] = []
+  private imports = new Map<number, string>() // fake address -> name
+  private iat = new Map<number, string>() // IAT slot -> name
+  private cache = new Map<number, Ins>()
+  private handles = new Map<number, { data: Uint8Array; pos: number }>()
+  private lastError = 0
+  private fmt: Formatter
+  private textFrom = 0
+  private textTo = 0
+  readonly files: Record<string, Uint8Array>
+  readonly start: number
+
+  constructor(file: Uint8Array, cfg: EmuConfig, patches?: Map<number, number>) {
+    this.file = file
+    this.start = cfg.start
+    this.files = cfg.files ?? {}
+    const dv = new DataView(file.buffer, file.byteOffset, file.byteLength)
+    const pe = dv.getUint32(0x3c, true)
+    if (dv.getUint16(0, true) !== 0x5a4d || dv.getUint32(pe, true) !== 0x4550 || dv.getUint16(pe + 24, true) !== 0x20b) throw new Error('Not a 64-bit Windows program')
+    const opt = pe + 24
+    this.imageBase = Number(dv.getBigUint64(opt + 24, true))
+    this.image = new Uint8Array(dv.getUint32(opt + 56, true))
+    this.image.set(file.subarray(0, dv.getUint32(opt + 60, true)))
+    const nsec = dv.getUint16(pe + 6, true)
+    let s = opt + dv.getUint16(pe + 20, true)
+    for (let i = 0; i < nsec; i++, s += 40) {
+      const vaddr = dv.getUint32(s + 12, true)
+      const rsize = dv.getUint32(s + 16, true)
+      const raw = dv.getUint32(s + 20, true)
+      this.image.set(file.subarray(raw, raw + rsize), vaddr)
+      if (dv.getUint32(s + 36, true) & 0x20000000 && !this.textTo) {
+        this.textFrom = this.imageBase + vaddr
+        this.textTo = this.textFrom + Math.max(dv.getUint32(s + 8, true), rsize)
+      }
+    }
+    this.regions = [
+      { base: this.imageBase, data: this.image },
+      { base: STACK_BASE, data: new Uint8Array(STACK_SIZE) },
+    ]
+    const idv = new DataView(this.image.buffer)
+    // imports: every IAT slot gets a made-up address that we recognise when the program calls it
+    const impRva = dv.getUint32(opt + 112 + 8, true)
+    let n = 0
+    for (let d = impRva; impRva && idv.getUint32(d + 12, true); d += 20) {
+      const names = idv.getUint32(d, true) || idv.getUint32(d + 16, true)
+      const slots = idv.getUint32(d + 16, true)
+      for (let k = 0; ; k++) {
+        const v = idv.getBigUint64(names + k * 8, true)
+        if (!v) break
+        const name = v >> 63n ? `#${v & 0xffffn}` : this.cstr(this.imageBase + Number(v) + 2, 80)
+        const fake = API_BASE + n++ * 0x10
+        idv.setBigUint64(slots + k * 8, BigInt(fake), true)
+        this.imports.set(fake, name)
+        this.iat.set(this.imageBase + slots + k * 8, name)
+      }
+    }
+    this.original = this.image.slice()
+    patches?.forEach((b, va) => (this.image[va - this.imageBase] = b))
+    this.fmt = new Formatter(FormatterSyntax.Intel)
+    this.fmt.hexPrefix = '0x'
+    this.fmt.hexSuffix = ''
+    this.fmt.spaceAfterOperandSeparator = true
+    this.fmt.showBranchSize = false
+    this.fmt.branchLeadingZeros = false
+    this.fmt.ripRelativeAddresses = false
+    // as if Windows had just called the function: a return address on the stack, WinMain's four arguments in place
+    this.regs[4] = BigInt(STACK_BASE + STACK_SIZE - 0x1000)
+    this.push(BigInt(RET_MAGIC))
+    this.regs[1] = BigInt(this.imageBase)
+    this.regs[9] = 10n
+    this.rip = cfg.start
+    this.note = 'Paused at the start of the function. Press F8 to run one instruction.'
+  }
+
+  free() {
+    this.fmt.free()
+  }
+
+  // ---------- memory ----------
+  private region(addr: number, size: number): Region {
+    for (const r of this.regions) if (addr >= r.base && addr + size <= r.base + r.data.length) return r
+    throw new Fault(`Access violation: the program touched memory at ${hex(addr)}, and there is nothing there.`)
+  }
+  read(addr: number, size: number): bigint {
+    const r = this.region(addr, size)
+    let v = 0n
+    for (let i = size - 1; i >= 0; i--) v = (v << 8n) | BigInt(r.data[addr - r.base + i])
+    return v
+  }
+  write(addr: number, size: number, v: bigint) {
+    const r = this.region(addr, size)
+    for (let i = 0; i < size; i++) r.data[addr - r.base + i] = Number((v >> BigInt(i * 8)) & 0xffn)
+    if (r.data === this.image && addr < this.textTo && addr + size > this.textFrom) this.cache.clear()
+  }
+  bytes(addr: number, n: number): Uint8Array {
+    const r = this.region(addr, n)
+    return r.data.subarray(addr - r.base, addr - r.base + n)
+  }
+  /** zero-terminated text at addr, or '' if that is not readable text */
+  cstr(addr: number, max = 260): string {
+    let s = ''
+    try {
+      for (let i = 0; i < max; i++) {
+        const c = Number(this.read(addr + i, 1))
+        if (!c) return s
+        s += String.fromCharCode(c)
+      }
+    } catch {
+      return ''
+    }
+    return s
+  }
+  /** a short printable text at addr (3 characters or more), for hints next to registers and code */
+  textAt(addr: number): string {
+    if (addr < 0x10000) return ''
+    const s = this.cstr(addr, 64)
+    return s.length >= 3 && /^[\x20-\x7e]+$/.test(s) ? s : ''
+  }
+  private push(v: bigint) {
+    this.regs[4] -= 8n
+    this.write(Number(this.regs[4]), 8, v)
+  }
+  private pop(): bigint {
+    const v = this.read(Number(this.regs[4]), 8)
+    this.regs[4] += 8n
+    return v
+  }
+
+  // ---------- patches ----------
+  isPatched(va: number) {
+    return this.image[va - this.imageBase] !== this.original[va - this.imageBase]
+  }
+  patches(): Map<number, number> {
+    const m = new Map<number, number>()
+    for (let va = this.textFrom; va < this.textTo; va++) if (this.isPatched(va)) m.set(va, this.image[va - this.imageBase])
+    return m
+  }
+  /** write bytes into the code; with fill, the rest of the last instruction hit becomes NOPs (like x64dbg) */
+  patch(va: number, bytes: number[], fill = true) {
+    let end = va + bytes.length
+    if (fill) for (end = va; end < va + bytes.length; ) end += this.decode(end).len
+    for (let a = va; a < end; a++) this.image[a - this.imageBase] = a - va < bytes.length ? bytes[a - va] : 0x90
+    this.cache.clear()
+  }
+  /** the program file with the current patches applied */
+  patchedFile(): Uint8Array {
+    const out = this.file.slice()
+    const dv = new DataView(out.buffer)
+    const pe = dv.getUint32(0x3c, true)
+    const opt = pe + 24
+    this.patches().forEach((b, va) => {
+      const rva = va - this.imageBase
+      let s = opt + dv.getUint16(pe + 20, true)
+      for (let i = 0; i < dv.getUint16(pe + 6, true); i++, s += 40) {
+        const vaddr = dv.getUint32(s + 12, true)
+        if (rva >= vaddr && rva < vaddr + dv.getUint32(s + 16, true)) out[dv.getUint32(s + 20, true) + rva - vaddr] = b
+      }
+    })
+    return out
+  }
+
+  // ---------- decoding ----------
+  decode(addr: number): Ins {
+    const hit = this.cache.get(addr)
+    if (hit) return hit
+    let raw: Uint8Array
+    try {
+      raw = this.bytes(addr, Math.min(15, this.imageBase + this.image.length - addr))
+    } catch {
+      return { addr, len: 1, bytes: [], text: '???', mn: '', cc: '', ops: [], target: null, flow: 'other', bad: true, comment: '' }
+    }
+    const d = new Decoder(64, raw.slice(), DecoderOptions.None)
+    d.ip = BigInt(addr)
+    const ins = new Instruction()
+    d.decodeOut(ins)
+    const ops: Op[] = []
+    for (let i = 0; i < ins.opCount; i++) {
+      const kind = ins.opKind(i)
+      if (kind === OpKind.Register) {
+        const r = parseReg(Register[ins.opRegister(i)] ?? '')
+        ops.push(r ? { k: 'r', ...r } : { k: '?' })
+      } else if (kind === OpKind.Memory) {
+        const base = ins.memoryBase
+        const rip = base === Register.RIP
+        const b = rip || base === Register.None ? null : parseReg(Register[base])
+        const x = ins.memoryIndex === Register.None ? null : parseReg(Register[ins.memoryIndex])
+        if ((b && b.size !== 8) || (x && x.size !== 8)) ops.push({ k: '?' })
+        else ops.push({ k: 'm', base: b ? b.i : -1, index: x ? x.i : -1, scale: ins.memoryIndexScale, disp: ins.memoryDisplacement & M64, size: MemorySizeExt.size(ins.memorySize) })
+      } else if (kind >= OpKind.Immediate8 && kind <= OpKind.Immediate32to64) ops.push({ k: 'i', v: ins.immediate(i) & M64 })
+      else if (kind === OpKind.NearBranch64) ops.push({ k: 'i', v: ins.nearBranchTarget })
+      else ops.push({ k: '?' })
+    }
+    const fc = ins.flowControl
+    const flow: Ins['flow'] =
+      fc === FlowControl.Next ? 'next' : fc === FlowControl.UnconditionalBranch || fc === FlowControl.IndirectBranch ? 'jmp' : fc === FlowControl.ConditionalBranch ? 'jcc' : fc === FlowControl.Call || fc === FlowControl.IndirectCall ? 'call' : fc === FlowControl.Return ? 'ret' : 'other'
+    const bad = ins.isInvalid
+    let text = bad ? `db ${hex(raw[0], 2)}  ; ???` : this.fmt.format(ins)
+    let comment = ''
+    const target = fc === FlowControl.UnconditionalBranch || fc === FlowControl.ConditionalBranch || fc === FlowControl.Call ? Number(ins.nearBranchTarget) : null
+    for (const o of ops)
+      if (o.k === 'm' && o.base < 0 && o.index < 0) {
+        const a = Number(o.disp)
+        const api = this.iat.get(a)
+        if (api) text = text.replace(/\[0x[0-9A-F]+\]/, `[<${api}>]`)
+        else if (ins.mnemonic === Mnemonic.Lea && this.textAt(a)) comment = `"${this.textAt(a)}"`
+      }
+    const out: Ins = {
+      addr,
+      len: bad ? 1 : ins.length,
+      bytes: Array.from(raw.subarray(0, bad ? 1 : ins.length)),
+      text,
+      mn: bad ? '' : Mnemonic[ins.mnemonic].toLowerCase(),
+      cc: ins.conditionCode === ConditionCode.None ? '' : ConditionCode[ins.conditionCode],
+      ops,
+      target,
+      flow,
+      bad,
+      comment,
+    }
+    ins.free()
+    d.free()
+    this.cache.set(addr, out)
+    return out
+  }
+  /** the instructions from one address up to another, read one after the other */
+  listing(from: number, to: number): Ins[] {
+    const out: Ins[] = []
+    for (let a = from; a < to; ) {
+      const i = this.decode(a)
+      out.push(i)
+      a += i.len
+    }
+    return out
+  }
+
+  // ---------- operands ----------
+  private ea(o: Op & { k: 'm' }): number {
+    let a = o.disp
+    if (o.base >= 0) a += this.regs[o.base]
+    if (o.index >= 0) a += this.regs[o.index] * BigInt(o.scale)
+    return Number(a & M64)
+  }
+  private get(o: Op, size: number): bigint {
+    if (o.k === 'r') return o.high ? (this.regs[o.i] >> 8n) & 0xffn : this.regs[o.i] & mask(o.size)
+    if (o.k === 'm') return this.read(this.ea(o), o.size || size)
+    if (o.k === 'i') return o.v & mask(size)
+    throw new Fault('operand')
+  }
+  private set(o: Op, v: bigint) {
+    if (o.k === 'r') {
+      const old = this.regs[o.i]
+      if (o.high) this.regs[o.i] = (old & ~0xff00n) | ((v & 0xffn) << 8n)
+      else if (o.size === 8) this.regs[o.i] = v & M64
+      else if (o.size === 4) this.regs[o.i] = v & 0xffffffffn // writing a 32-bit register clears the upper half
+      else this.regs[o.i] = (old & ~mask(o.size)) | (v & mask(o.size))
+      this.changed.add(o.i)
+    } else if (o.k === 'm') this.write(this.ea(o), o.size, v)
+    else throw new Fault('operand')
+  }
+  private size(ops: Op[]): number {
+    for (const o of ops) if ((o.k === 'r' || o.k === 'm') && o.size) return o.size
+    return 8
+  }
+  private szp(r: bigint, size: number) {
+    this.zf = r === 0n
+    this.sf = signBit(r, size)
+    let b = Number(r & 0xffn)
+    b ^= b >> 4
+    b ^= b >> 2
+    b ^= b >> 1
+    this.pf = (b & 1) === 0
+  }
+  cond(cc: string): boolean {
+    switch (cc) {
+      case 'o': return this.of
+      case 'no': return !this.of
+      case 'b': return this.cf
+      case 'ae': return !this.cf
+      case 'e': return this.zf
+      case 'ne': return !this.zf
+      case 'be': return this.cf || this.zf
+      case 'a': return !this.cf && !this.zf
+      case 's': return this.sf
+      case 'ns': return !this.sf
+      case 'p': return this.pf
+      case 'np': return !this.pf
+      case 'l': return this.sf !== this.of
+      case 'ge': return this.sf === this.of
+      case 'le': return this.zf || this.sf !== this.of
+      case 'g': return !this.zf && this.sf === this.of
+    }
+    throw new Fault(`condition ${cc}`)
+  }
+  private name(o: Op): string {
+    return o.k === 'r' ? (o.size === 8 ? R64[o.i] : 'the register') : o.k === 'm' ? 'the value in memory' : 'the number'
+  }
+
+  // ---------- running ----------
+  step(): void {
+    if (this.status !== 'paused') return
+    this.changed.clear()
+    this.steps++
+    try {
+      this.exec(this.decode(this.rip))
+      if (this.imports.has(this.rip)) this.api(this.imports.get(this.rip)!)
+      else if (this.rip === RET_MAGIC) {
+        this.status = 'exited'
+        this.exitCode = Number(this.regs[0] & 0xffffffffn)
+        this.note = 'The function returned to Windows. The program is finished.'
+      }
+    } catch (e) {
+      if (!(e instanceof Fault)) throw e
+      this.status = 'crashed'
+      this.note = e.message
+    }
+  }
+  /** F8: like step, but a call into the program's own code runs until it comes back */
+  stepOver(): void {
+    const i = this.decode(this.rip)
+    const back = this.rip + i.len
+    this.step()
+    if (i.flow === 'call' && this.rip !== back) for (let n = 0; n < 2_000_000 && this.status === 'paused' && this.rip !== back; n++) this.step()
+  }
+  run(breakpoints?: Set<number>, max = 2_000_000): void {
+    for (let n = 0; n < max && this.status === 'paused'; n++) {
+      this.step()
+      if (breakpoints?.has(this.rip)) return
+    }
+    if (this.status === 'paused' && !breakpoints?.has(this.rip)) {
+      this.status = 'crashed'
+      this.note = 'The program has been running for two million instructions without finishing. An endless loop?'
+    }
+  }
+
+  private exec(i: Ins) {
+    if (i.bad) throw new Fault(`Illegal instruction at ${hex(i.addr)}: these bytes are not a valid instruction. The program crashes here.`)
+    if (i.ops.some((o) => o.k === '?')) throw new Fault(`The browser CPU does not know "${i.text}" yet. In x64dbg this instruction runs fine.`)
+    const [a, b, c] = i.ops
+    const size = this.size(i.ops)
+    const m = mask(size)
+    let next = i.addr + i.len
+    this.note = ''
+    const arith = (op: 'add' | 'sub', x: bigint, y: bigint, carry = 0n) => {
+      const r = (op === 'add' ? x + y + carry : x - y - carry) & m
+      this.cf = op === 'add' ? x + y + carry > m : x < y + carry
+      this.of = op === 'add' ? signBit(x, size) === signBit(y, size) && signBit(r, size) !== signBit(x, size) : signBit(x, size) !== signBit(y, size) && signBit(r, size) !== signBit(x, size)
+      this.szp(r, size)
+      return r
+    }
+    const logic = (r: bigint) => {
+      this.cf = this.of = false
+      this.szp(r & m, size)
+      return r & m
+    }
+    switch (i.mn) {
+      case 'nop':
+      case 'endbr64':
+        break
+      case 'mov':
+        this.set(a, this.get(b, size))
+        break
+      case 'movzx':
+        this.set(a, this.get(b, 1))
+        break
+      case 'movsx':
+      case 'movsxd': {
+        const bs = b.k === 'r' || b.k === 'm' ? b.size : 4
+        this.set(a, signed(this.get(b, bs), bs) & M64)
+        break
+      }
+      case 'lea':
+        this.set(a, BigInt(this.ea(b as Op & { k: 'm' })))
+        break
+      case 'push':
+        this.push(a.k === 'i' ? signed(a.v & 0xffffffffn, 4) & M64 : this.get(a, 8))
+        break
+      case 'pop':
+        this.set(a, this.pop())
+        break
+      case 'leave':
+        this.regs[4] = this.regs[5]
+        this.regs[5] = this.pop()
+        break
+      case 'add':
+        this.set(a, arith('add', this.get(a, size), this.get(b, size)))
+        break
+      case 'adc':
+        this.set(a, arith('add', this.get(a, size), this.get(b, size), this.cf ? 1n : 0n))
+        break
+      case 'sub':
+        this.set(a, arith('sub', this.get(a, size), this.get(b, size)))
+        break
+      case 'sbb':
+        this.set(a, arith('sub', this.get(a, size), this.get(b, size), this.cf ? 1n : 0n))
+        break
+      case 'cmp': {
+        const x = this.get(a, size)
+        const y = this.get(b, size)
+        arith('sub', x, y)
+        this.note = `Compared ${this.name(a)} (${hex(x)}) with ${hex(y)}: ${this.zf ? 'equal, so ZF = 1' : 'not equal, so ZF = 0'}.`
+        break
+      }
+      case 'test': {
+        logic(this.get(a, size) & this.get(b, size))
+        this.note = `test: the result is ${this.zf ? 'zero, so ZF = 1' : 'not zero, so ZF = 0'}.`
+        break
+      }
+      case 'and':
+        this.set(a, logic(this.get(a, size) & this.get(b, size)))
+        break
+      case 'or':
+        this.set(a, logic(this.get(a, size) | this.get(b, size)))
+        break
+      case 'xor':
+        this.set(a, logic(this.get(a, size) ^ this.get(b, size)))
+        break
+      case 'not':
+        this.set(a, ~this.get(a, size) & m)
+        break
+      case 'neg': {
+        const x = this.get(a, size)
+        this.set(a, arith('sub', 0n, x))
+        this.cf = x !== 0n
+        break
+      }
+      case 'inc':
+      case 'dec': {
+        const cf = this.cf
+        this.set(a, arith(i.mn === 'inc' ? 'add' : 'sub', this.get(a, size), 1n))
+        this.cf = cf
+        break
+      }
+      case 'shl':
+      case 'sal':
+      case 'shr':
+      case 'sar': {
+        const n = (b ? this.get(b, 1) : 1n) & (size === 8 ? 63n : 31n)
+        if (n === 0n) break
+        const x = this.get(a, size)
+        let r: bigint
+        if (i.mn === 'shr') {
+          r = x >> n
+          this.cf = ((x >> (n - 1n)) & 1n) === 1n
+        } else if (i.mn === 'sar') {
+          r = (signed(x, size) >> n) & m
+          this.cf = ((signed(x, size) >> (n - 1n)) & 1n) === 1n
+        } else {
+          r = (x << n) & m
+          this.cf = ((x >> (BigInt(size * 8) - n)) & 1n) === 1n
+        }
+        this.of = false
+        this.szp(r, size)
+        this.set(a, r)
+        break
+      }
+      case 'imul': {
+        if (i.ops.length === 1) throw new Fault(`The browser CPU does not know the one-operand "${i.text}" yet.`)
+        const x = signed(this.get(i.ops.length === 3 ? b : a, size), size)
+        const y = signed(this.get(i.ops.length === 3 ? c : b, size), size)
+        const full = x * y
+        const r = full & m
+        this.cf = this.of = signed(r, size) !== full
+        this.szp(r, size)
+        this.set(a, r)
+        break
+      }
+      case 'cdqe':
+        this.regs[0] = signed(this.regs[0] & 0xffffffffn, 4) & M64
+        break
+      case 'cdq':
+        this.regs[2] = signBit(this.regs[0], 4) ? 0xffffffffn : 0n
+        break
+      case 'cqo':
+        this.regs[2] = signBit(this.regs[0], 8) ? M64 : 0n
+        break
+      case 'xchg': {
+        const x = this.get(a, size)
+        this.set(a, this.get(b, size))
+        this.set(b, x)
+        break
+      }
+      case 'jmp':
+        next = Number(i.target ?? this.get(a, 8))
+        this.note = `jmp: always jumps, to ${hex(next)}.`
+        break
+      case 'call':
+        this.push(BigInt(next))
+        next = Number(i.target ?? this.get(a, 8))
+        break
+      case 'ret':
+        next = Number(this.pop())
+        if (a) this.regs[4] += a.k === 'i' ? a.v : 0n
+        break
+      case 'int3':
+        throw new Fault(`int3 at ${hex(i.addr)}: a breakpoint instruction with no debugger to catch it. The program crashes here.`)
+      default:
+        if (i.flow === 'jcc') {
+          const taken = this.cond(i.cc)
+          if (taken) next = i.target!
+          this.note = `${i.mn}: the jump is ${taken ? 'TAKEN' : 'NOT taken'}.`
+        } else if (i.mn.startsWith('set') && i.cc) this.set(a, this.cond(i.cc) ? 1n : 0n)
+        else if (i.mn.startsWith('cmov') && i.cc) {
+          if (this.cond(i.cc)) this.set(a, this.get(b, size))
+          else if (a.k === 'r' && a.size === 4) this.set(a, this.get(a, 4))
+        } else throw new Fault(`The browser CPU does not know "${i.text}" yet. In x64dbg this instruction runs fine.`)
+    }
+    this.rip = next
+  }
+
+  // ---------- Windows stand-ins ----------
+  private arg(n: number): bigint {
+    return n < 4 ? this.regs[[1, 2, 8, 9][n]] : this.read(Number(this.regs[4]) + 8 + n * 8, 8)
+  }
+  private api(name: string) {
+    const A = (n: number) => this.arg(n)
+    const N = (n: number) => Number(this.arg(n) & 0xffffffffffffn)
+    let ret = 0n
+    let shown = ''
+    switch (name) {
+      case 'CreateFileA': {
+        const want = this.cstr(N(0))
+        const base = want.split(/[\\/]/).pop()!.toLowerCase()
+        const key = Object.keys(this.files).find((k) => k.toLowerCase() === base)
+        if (key) {
+          ret = BigInt(0x100 + this.handles.size * 4)
+          this.handles.set(Number(ret), { data: this.files[key], pos: 0 })
+        } else {
+          ret = M64
+          this.lastError = 2
+        }
+        shown = `CreateFileA("${want}") → ${key ? `handle ${hex(ret)}` : 'FFFFFFFFFFFFFFFF (file not found)'}`
+        break
+      }
+      case 'ReadFile': {
+        const h = this.handles.get(N(0))
+        if (!h) {
+          this.lastError = 6
+          shown = `ReadFile(handle ${hex(A(0))}) → 0 (that is not an open file)`
+          break
+        }
+        const n = Math.min(N(2), h.data.length - h.pos)
+        for (let k = 0; k < n; k++) this.write(N(1) + k, 1, BigInt(h.data[h.pos + k]))
+        h.pos += n
+        if (A(3)) this.write(N(3), 4, BigInt(n))
+        ret = 1n
+        shown = `ReadFile(up to ${N(2)} bytes) → read ${n}`
+        break
+      }
+      case 'GetFileSize': {
+        const h = this.handles.get(N(0))
+        ret = h ? BigInt(h.data.length) : 0xffffffffn
+        shown = `GetFileSize → ${hex(ret)}`
+        break
+      }
+      case 'CloseHandle':
+        ret = 1n
+        shown = 'CloseHandle'
+        break
+      case 'GetLastError':
+        ret = BigInt(this.lastError)
+        shown = `GetLastError → ${this.lastError}`
+        break
+      case 'MessageBoxA': {
+        const box = { text: this.cstr(N(1), 1000), title: this.cstr(N(2)) }
+        this.boxes.push(box)
+        ret = 1n
+        shown = `MessageBoxA("${box.text}")`
+        break
+      }
+      case 'lstrlenA':
+        ret = BigInt(this.cstr(N(0), 4096).length)
+        shown = `lstrlenA("${this.cstr(N(0), 40)}") → ${ret}`
+        break
+      case 'lstrcmpA': {
+        const x = this.cstr(N(0), 4096)
+        const y = this.cstr(N(1), 4096)
+        ret = x === y ? 0n : x < y ? M64 : 1n
+        shown = `lstrcmpA("${x}", "${y}") → ${x === y ? '0 (same)' : 'different'}`
+        break
+      }
+      case 'ExitProcess':
+        this.status = 'exited'
+        this.exitCode = N(0) & 0xffffffff
+        this.calls.push(`ExitProcess(${this.exitCode})`)
+        this.note = `ExitProcess(${this.exitCode}): the program ends itself.`
+        return
+      default:
+        throw new Fault(`The program calls ${name}, and the browser has no stand-in for that Windows function yet. In x64dbg it runs fine.`)
+    }
+    this.calls.push(shown)
+    this.regs[0] = ret & M64
+    this.changed.add(0)
+    this.rip = Number(this.pop())
+    this.note = `${shown}. The answer is in rax.`
+  }
+}
+
+// ---------- a small assembler for the Assemble box ----------
+const CC: Record<string, number> = { o: 0, no: 1, b: 2, c: 2, nae: 2, ae: 3, nb: 3, nc: 3, e: 4, z: 4, ne: 5, nz: 5, be: 6, na: 6, a: 7, nbe: 7, s: 8, ns: 9, p: 10, np: 11, l: 12, nge: 12, ge: 13, nl: 13, le: 14, ng: 14, g: 15, nle: 15 }
+const le32 = (v: number) => [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255]
+
+/** text → bytes for the instructions a patch needs. Numbers are hex, like in x64dbg. Returns an error text when it can't. */
+export function assemble64(addr: number, line: string): number[] | string {
+  const t = line.trim().toLowerCase().replace(/\s+/g, ' ')
+  if (!t) return 'Type an instruction, like: jmp 0x1400010DF'
+  const sp = t.indexOf(' ')
+  const mn = sp < 0 ? t : t.slice(0, sp)
+  const ops = sp < 0 ? [] : t.slice(sp + 1).split(',').map((x) => x.trim())
+  const num = (x: string): bigint | null => {
+    const neg = x.startsWith('-')
+    const d = x.replace(/^-/, '').replace(/^0x/, '').replace(/h$/, '')
+    return /^[0-9a-f]+$/.test(d) ? (neg ? -BigInt('0x' + d) : BigInt('0x' + d)) : null
+  }
+  if (!ops.length) {
+    if (mn === 'nop') return [0x90]
+    if (mn === 'ret') return [0xc3]
+    if (mn === 'int3') return [0xcc]
+  }
+  const jcc = mn === 'jmp' || mn === 'call' ? -1 : mn[0] === 'j' ? CC[mn.slice(1)] : undefined
+  if (jcc !== undefined && ops.length === 1) {
+    const target = num(ops[0])
+    if (target === null) return `${mn} needs an address, like: ${mn} 0x${hex(addr)}`
+    const rel8 = Number(target) - (addr + 2)
+    if (mn !== 'call' && rel8 >= -128 && rel8 <= 127) return [mn === 'jmp' ? 0xeb : 0x70 + jcc, rel8 & 255]
+    const n = mn === 'jmp' || mn === 'call' ? 5 : 6
+    const rel = Number(target) - (addr + n)
+    if (rel < -0x80000000 || rel > 0x7fffffff) return 'That address is too far away.'
+    return mn === 'jmp' ? [0xe9, ...le32(rel)] : mn === 'call' ? [0xe8, ...le32(rel)] : [0x0f, 0x80 + jcc, ...le32(rel)]
+  }
+  const r0 = ops[0] ? parseReg(ops[0]) : null
+  const r1 = ops[1] ? parseReg(ops[1]) : null
+  const wide = (r: { size: number }) => r.size === 8
+  const okReg = (r: { size: number; high: boolean } | null): r is { i: number; size: number; high: boolean } => !!r && (r.size === 4 || r.size === 8)
+  if ((mn === 'push' || mn === 'pop') && ops.length === 1 && r0 && r0.size === 8) return [...(r0.i >= 8 ? [0x41] : []), (mn === 'push' ? 0x50 : 0x58) + (r0.i & 7)]
+  if ((mn === 'inc' || mn === 'dec') && ops.length === 1 && okReg(r0)) {
+    const rex = (wide(r0) ? 8 : 0) | (r0.i >= 8 ? 1 : 0)
+    return [...(rex ? [0x40 | rex] : []), 0xff, 0xc0 | ((mn === 'inc' ? 0 : 1) << 3) | (r0.i & 7)]
+  }
+  if (ops.length === 2 && okReg(r0)) {
+    const RR: Record<string, number> = { add: 0x01, or: 0x09, and: 0x21, sub: 0x29, xor: 0x31, cmp: 0x39, test: 0x85, mov: 0x89 }
+    if (okReg(r1) && RR[mn] !== undefined) {
+      if (r1.size !== r0.size) return 'Both registers must have the same size (eax with ecx, rax with rcx).'
+      const rex = (wide(r0) ? 8 : 0) | (r1.i >= 8 ? 4 : 0) | (r0.i >= 8 ? 1 : 0)
+      return [...(rex ? [0x40 | rex] : []), RR[mn], 0xc0 | ((r1.i & 7) << 3) | (r0.i & 7)]
+    }
+    const imm = num(ops[1])
+    if (imm !== null) {
+      const rexB = r0.i >= 8 ? 1 : 0
+      if (mn === 'mov') {
+        if (!wide(r0)) return imm < -0x80000000n || imm > 0xffffffffn ? 'That number does not fit in 32 bits.' : [...(rexB ? [0x41] : []), 0xb8 + (r0.i & 7), ...le32(Number(imm & 0xffffffffn))]
+        if (imm >= -0x80000000n && imm <= 0x7fffffffn) return [0x48 | rexB, 0xc7, 0xc0 | (r0.i & 7), ...le32(Number(imm & 0xffffffffn))]
+        const v = imm & M64
+        return [0x48 | rexB, 0xb8 + (r0.i & 7), ...le32(Number(v & 0xffffffffn)), ...le32(Number(v >> 32n))]
+      }
+      const K: Record<string, number> = { add: 0, or: 1, and: 4, sub: 5, xor: 6, cmp: 7 }
+      if (K[mn] !== undefined) {
+        if (imm < -128n || imm > 127n) return 'Here this assembler only takes small numbers (-80 to 7F).'
+        const rex = (wide(r0) ? 8 : 0) | rexB
+        return [...(rex ? [0x40 | rex] : []), 0x83, 0xc0 | (K[mn] << 3) | (r0.i & 7), Number(imm & 0xffn)]
+      }
+    }
+  }
+  return `I can't assemble "${line.trim()}". This box knows: jmp, je/jne and the other conditional jumps, call, nop, ret, mov, add, sub, and, or, xor, cmp, test, inc, dec, push, pop (registers and numbers).`
+}

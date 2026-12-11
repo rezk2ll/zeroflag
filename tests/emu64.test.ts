@@ -1,0 +1,89 @@
+// The browser CPU runs the real reverseme64.exe and must behave like the program does on Windows.
+import { readFileSync } from 'node:fs'
+import { beforeAll, describe, expect, it } from 'vitest'
+import { checkKeyfile, checkReversemePatch } from '@/lib/checks'
+import { Emu, assemble64, initIced } from '@/lib/emu64'
+
+const file = new Uint8Array(readFileSync('public/bin/reverseme64.exe'))
+const enc = (s: string) => new TextEncoder().encode(s)
+const START = 0x140001000
+const go = (files: Record<string, Uint8Array> = {}, patch?: (e: Emu) => void) => {
+  const e = new Emu(file, { start: START, files })
+  patch?.(e)
+  e.run()
+  return e
+}
+
+beforeAll(() => initIced(readFileSync('node_modules/iced-x86/iced_x86_bg.wasm')))
+
+describe('reverseme64.exe in the browser CPU', () => {
+  it('disassembles like the real thing', () => {
+    const e = new Emu(file, { start: START })
+    const rows = e.listing(0x140001025, 0x14000104f)
+    expect(rows.map((r) => r.text)).toEqual([
+      'lea rcx, [0x14000E000]',
+      'mov edx, 0x80000000',
+      'mov r8d, 1',
+      'xor r9d, r9d',
+      'call qword ptr [<CreateFileA>]',
+      'cmp rax, 0xFFFFFFFFFFFFFFFF',
+      'jne 0x14000104F',
+      'lea rdx, [0x14000E00C]',
+      'jmp 0x1400010BF',
+    ])
+    expect(rows[0].comment).toBe('"Keyfile.dat"')
+  })
+  it('no keyfile: first badboy, exit code 1', () => {
+    const e = go()
+    expect(e.status).toBe('exited')
+    expect(e.boxes.map((b) => b.text)).toEqual(['Evaluation period out of date. Purchase new license'])
+    expect(e.exitCode).toBe(1)
+    expect(e.calls[0]).toMatch(/CreateFileA\("Keyfile.dat"\).*not found/)
+  })
+  it('keyfiles: agrees with checkKeyfile on every case', () => {
+    const cases = ['GGGGGGGGGGGGGGGG', 'GxGxGxGxGxGxGxGx', 'GGGGGGGG', 'GGGGGGG_________', 'hello world, this is long', 'GGG\0GGGGGGGGGGGGG', 'G'.repeat(70), 'x'.repeat(62) + 'GGGGGGGG']
+    for (const c of cases) {
+      const e = go({ 'Keyfile.dat': enc(c) })
+      const good = e.boxes.some((b) => b.text.startsWith('You really did it'))
+      expect(e.status, c).toBe('exited')
+      expect(good, JSON.stringify(c)).toBe(checkKeyfile(enc(c)) === null)
+      if (!good) expect(e.boxes[0].text).toBe('Keyfile is not valid. Sorry.')
+    }
+  })
+  it('patches: agrees with checkReversemePatch', () => {
+    const tries: [number, string][] = [
+      [0x140001040, 'jmp 0x1400010DF'],
+      [0x140001046, 'jmp 0x1400010DF'],
+      [0x140001044, 'je 0x14000104F'],
+      [0x140001044, 'nop'],
+    ]
+    for (const [va, line] of tries) {
+      const e = go({}, (x) => x.patch(va, assemble64(va, line) as number[]))
+      const good = e.boxes.some((b) => b.text.startsWith('You really did it'))
+      expect(good, line).toBe(checkReversemePatch(e.patchedFile()) === null)
+    }
+    const e = go({}, (x) => x.patch(0x140001040, assemble64(0x140001040, 'jmp 0x1400010DF') as number[]))
+    expect(Array.from(e.bytes(0x140001040, 5))).toEqual([0xe9, 0x9a, 0, 0, 0])
+    expect(e.exitCode).toBe(0)
+  })
+  it('bytes that are no instruction crash the program, with the address', () => {
+    const e = go({}, (x) => x.patch(0x140001040, [0x06], false)) // 06 is not valid in 64-bit code
+    expect(e.status).toBe('crashed')
+    expect(e.note).toMatch(/Illegal instruction at 140001040/)
+  })
+})
+
+describe('assemble64', () => {
+  it('encodes what patches need', () => {
+    const b = (a: number, s: string) => (assemble64(a, s) as number[]).map((x) => x.toString(16).padStart(2, '0')).join(' ')
+    expect(b(0x140001044, 'jne 0x14000104F')).toBe('75 09')
+    expect(b(0x140001000, 'je 0x140002000')).toBe('0f 84 fa 0f 00 00')
+    expect(b(0x140001000, 'mov eax, 1')).toBe('b8 01 00 00 00')
+    expect(b(0x140001000, 'mov rax, -1')).toBe('48 c7 c0 ff ff ff ff')
+    expect(b(0x140001000, 'xor r9d, r9d')).toBe('45 31 c9')
+    expect(b(0x140001000, 'mov rdi, rax')).toBe('48 89 c7')
+    expect(b(0x140001000, 'cmp rax, -1')).toBe('48 83 f8 ff')
+    expect(b(0x140001000, 'test eax, eax')).toBe('85 c0')
+    expect(typeof assemble64(0x140001000, 'paddd xmm0, xmm1')).toBe('string')
+  })
+})
