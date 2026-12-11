@@ -245,6 +245,11 @@
     "sha256": "ce9829c70dc16a75d77324d90b25d56dd53d00a7e10e8d4676acf755923d07a2"
   },
   {
+    "file": "vmhost64.exe",
+    "size": 75776,
+    "sha256": "d4e182094ae6b3aedf6ede725c5ffeacd8d86e419ee850a858194a0102c6e05c"
+  },
+  {
     "file": "vmlock64.exe",
     "size": 77824,
     "sha256": "e41d5ca8ff09fa293e2dbc6a29cc56660f9851ff5ce70b9729c78ba334f5b2dc"

@@ -10,6 +10,7 @@ import { rsalic } from './missions/rsalic'
 import { anchor } from './missions/anchor'
 import { whitebox } from './missions/whitebox'
 import { triggers } from './missions/triggers'
+import { buildvm } from './missions/buildvm'
 import { guards } from './missions/guards'
 import type { Act, Mission } from './types'
 
@@ -106,7 +107,7 @@ export const ACTS: Act[] = [
       opaque,
       flat,
       mba,
-      soon('m06', 'Build a VM', 'Write a small virtual-machine protector yourself. You can’t break what you don’t understand.', ['code virtualisation'], undefined, 75, 800),
+      buildvm,
       ...modern,
       vmlock,
       guards,

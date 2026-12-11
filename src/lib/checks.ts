@@ -347,3 +347,154 @@ export function triggerDigest(name: string): string {
   for (const ch of name) d = Math.imul((d ^ (ch.charCodeAt(0) & 0xff)) >>> 0, 0x01000193) >>> 0
   return hx(d).padStart(8, '0')
 }
+
+// ---- OFFVM, mission "Build a VM": the same machine as targets/src/vmhost64.c and targets/solutions/offvm.py ----
+const OFFVM_OPERAND = [0, 4, 1, 0, 0, 0, 0, 0, 1, 1, 1, 2, 2, 2, 0, 0]
+
+function offvmMap(seed: number): number[] {
+  const perm = Array.from({ length: 16 }, (_, i) => i)
+  let x = seed >>> 0
+  for (let i = 15; i > 0; i--) {
+    x = (Math.imul(x, 1103515245) + 12345) >>> 0
+    const j = (x >>> 16) % (i + 1)
+    ;[perm[i], perm[j]] = [perm[j], perm[i]]
+  }
+  return perm
+}
+
+/** plain bytecode from a file: unseals an OVM1 container. Throws the host's error text. */
+function offvmLoad(data: Uint8Array): Uint8Array {
+  if (data.length > 1034) throw new Error('program too long')
+  if (data.length < 4 || data[0] !== 0x4f || data[1] !== 0x56 || data[2] !== 0x4d || data[3] !== 0x31) return data
+  if (data.length < 10) throw new Error('container length is wrong')
+  const seed = (data[4] | (data[5] << 8) | (data[6] << 16) | (data[7] << 24)) >>> 0
+  const n = data[8] | (data[9] << 8)
+  if (data.length !== 10 + n) throw new Error('container length is wrong')
+  const perm = offvmMap(seed)
+  const body = new Uint8Array(n)
+  let key = (seed ^ 0xa5) & 0xff
+  for (let i = 0; i < n; i++) {
+    body[i] = data[10 + i] ^ key
+    key = (key + body[i] + 0x3d) & 0xff
+  }
+  for (let pc = 0; pc < n; ) {
+    if (body[pc] > 15) throw new Error(`bad opcode ${hx(body[pc]).padStart(2, '0')} at ${hx(pc)}`)
+    body[pc] = perm[body[pc]]
+    pc += 1 + OFFVM_OPERAND[body[pc]]
+  }
+  return body
+}
+
+/** what vmhost64.exe prints for a program file, a name and a serial */
+export function offvmRun(file: Uint8Array, name: string, a: number, b: number): string {
+  try {
+    const code = offvmLoad(file)
+    const chars = [...name].map((c) => c.charCodeAt(0) & 0xff)
+    const stk: number[] = []
+    const reg = [0, 0, 0, 0]
+    const inp = [chars.length, a >>> 0, b >>> 0]
+    let pc = 0
+    let at = 0
+    const pop = () => {
+      if (!stk.length) throw new Error(`stack underflow at ${hx(at)}`)
+      return stk.pop()!
+    }
+    const push = (v: number) => {
+      if (stk.length === 16) throw new Error(`stack overflow at ${hx(at)}`)
+      stk.push(v >>> 0)
+    }
+    const fetch = (n: number) => {
+      if (pc + n > code.length) throw new Error(`ran off the end at ${hx(at)}`)
+      let v = 0
+      for (let i = n - 1; i >= 0; i--) v = v * 256 + code[pc + i]
+      pc += n
+      return v
+    }
+    for (let steps = 1; ; steps++) {
+      if (steps > 100000) throw new Error('step limit')
+      at = pc
+      const op = fetch(1)
+      if (op > 15) throw new Error(`bad opcode ${hx(op).padStart(2, '0')} at ${hx(at)}`)
+      if (op === 0) {
+        const r = pop()
+        return `halt ${hx(r).padStart(8, '0')}: ${r === 1 ? 'accepted' : 'rejected'}`
+      } else if (op === 1) push(fetch(4))
+      else if (op === 2) push(inp[fetch(1) % 3])
+      else if (op === 3) {
+        const i = pop()
+        push(i < chars.length ? chars[i] : 0)
+      } else if (op >= 4 && op <= 7) {
+        const y = pop()
+        const x = pop()
+        push(op === 4 ? x + y : op === 5 ? x - y : op === 6 ? x ^ y : Math.imul(x, y))
+      } else if (op === 8) {
+        const n = fetch(1) & 31
+        const v = pop()
+        push(n ? (v << n) | (v >>> (32 - n)) : v)
+      } else if (op === 9) push(reg[fetch(1) & 3])
+      else if (op === 10) {
+        const r = fetch(1) & 3
+        reg[r] = pop()
+      } else if (op === 14) {
+        const v = pop()
+        push(v)
+        push(v)
+      } else if (op === 15) {
+        const y = pop()
+        const x = pop()
+        push(x === y ? 1 : 0)
+      } else {
+        let rel = fetch(2)
+        if (rel & 0x8000) rel -= 0x10000
+        if (op === 11 || (pop() === 0) === (op === 12)) {
+          pc += rel
+          if (pc < 0 || pc > code.length) throw new Error(`jump out of the program at ${hx(at)}`)
+        }
+      }
+    }
+  } catch (e) {
+    return `vm error: ${(e as Error).message}`
+  }
+}
+
+/** the serial the check program of the mission must accept */
+export function offvmSerial(name: string): [number, number] {
+  let h = 0x1337c0de
+  for (const ch of name) {
+    const v = (h ^ (ch.charCodeAt(0) & 0xff)) >>> 0
+    h = ((((v << 5) | (v >>> 27)) >>> 0) + 0x9e3779b9) >>> 0
+  }
+  return [h, Math.imul((h ^ 0x0ffb10c5) >>> 0, 0x01000193) >>> 0]
+}
+
+const OFFVM_NAMES = ['kestrel', 'mov_eax', 'patchwork', 'abc', 'x', 'a-much-longer-name-for-the-loop']
+const ser = (a: number, b: number) => `${hx(a >>> 0).padStart(8, '0')}-${hx(b >>> 0).padStart(8, '0')}`
+
+function checkVm(f: Uint8Array, sealed: boolean): string | null {
+  const isSealed = f.length >= 4 && f[0] === 0x4f && f[1] === 0x56 && f[2] === 0x4d && f[3] === 0x31
+  if (f.length === 0) return 'The file is empty.'
+  if (sealed && !isSealed) return 'This is plain bytecode. Here I want the sealed container: it starts with the four letters OVM1.'
+  if (!sealed && isSealed) return 'This is a sealed container. Here I want the plain bytecode first. Sealing is the next step.'
+  for (const name of OFFVM_NAMES) {
+    const [a, b] = offvmSerial(name)
+    const good = offvmRun(f, name, a, b)
+    if (good.startsWith('vm error')) return `With the name ${name} and its right serial ${ser(a, b)} the host says: ${good}.${sealed ? ' If the plain version worked, the fault is in seal(): check unseal(seal(code, seed)) == code.' : ''}`
+    if (!good.endsWith('accepted')) return `The right serial for ${name} is ${ser(a, b)}, and your program says: ${good}. It must halt with 1.`
+    for (const [x, y, what] of [
+      [a ^ 1, b, 'a wrong first half'],
+      [a, (b + 1) >>> 0, 'a wrong second half'],
+      [b, a, 'the two halves swapped'],
+      [0, 0, 'all zeros'],
+    ] as [number, number, string][]) {
+      const bad = offvmRun(f, name, x, y)
+      if (bad.endsWith('accepted')) return `Your program accepts ${what}: name ${name}, serial ${ser(x, y)}. Both halves must be checked.`
+      if (bad.startsWith('vm error')) return `With ${what} (name ${name}, serial ${ser(x, y)}) the host says: ${bad}. A wrong serial must end in a clean halt, not in a crash.`
+    }
+  }
+  return null
+}
+
+/** mission "Build a VM": plain bytecode that implements the check */
+export const checkVmProgram = (f: Uint8Array) => checkVm(f, false)
+/** mission "Build a VM": the same program in a sealed container */
+export const checkVmSealed = (f: Uint8Array) => checkVm(f, true)

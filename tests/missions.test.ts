@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { ALL, PLAYABLE, findMission } from '@/content/curriculum'
 import { ANCHOR_SOURCES } from '@/content/missions/anchor'
 import { whitebox } from '@/content/missions/whitebox'
-import { anchorExport, triggerDigest, checkKeyfile, checkReversemePatch, keygenmeSerial, vaToOffset, checkGuardPatch, checkOpaquePatch, checkRsaPatch, guardSum, flatSerial, mbaSerial, rsaLicence, opaqueSerial, vmcrackSerial, vmlockSerial } from '@/lib/checks'
+import { anchorExport, triggerDigest, offvmRun, offvmSerial, checkVmProgram, checkVmSealed, checkKeyfile, checkReversemePatch, keygenmeSerial, vaToOffset, checkGuardPatch, checkOpaquePatch, checkRsaPatch, guardSum, flatSerial, mbaSerial, rsaLicence, opaqueSerial, vmcrackSerial, vmlockSerial } from '@/lib/checks'
 import { OPAQUE_BRANCHES } from '@/content/missions/opaque'
 import { FLAT_BLOCKS } from '@/content/missions/flat'
 import { MBA_CALLS } from '@/content/missions/mba'
@@ -583,5 +583,35 @@ describe('Triggers (trigger64.exe)', () => {
   it('the session files are served', () => {
     expect(readFileSync('public/bin/workload.txt', 'utf8').split(/\s+/).filter(Boolean).length).toBe(900)
     expect(readFileSync('public/bin/short.txt', 'utf8').split(/\s+/).filter(Boolean).length).toBe(12)
+  })
+})
+
+describe('Build a VM (vmhost64.exe)', () => {
+  const vectors = JSON.parse(readFileSync('targets/solutions/offvm_vectors.json', 'utf8')) as { code: string; name: string; a: number; b: number; out: string }[]
+  const bytes = (hexs: string) => new Uint8Array((hexs.match(/../g) ?? []).map((h) => parseInt(h, 16)))
+
+  it('the site VM prints what the real host printed, for every recorded run', () => {
+    expect(vectors.length).toBeGreaterThan(100)
+    for (const v of vectors) expect(offvmRun(bytes(v.code), v.name, v.a, v.b), v.code).toBe(v.out)
+  })
+
+  it('the test programs of the lesson', () => {
+    const run = (h: string) => offvmRun(bytes(h), 'kestrel', 0x11111111, 0x22222222)
+    expect(run('01341200000110000000070E08080601FF0000000500')).toBe('halt 01226241: rejected')
+    expect(run('02010202040A020103000000030902060200070E01000000000F0400')).toBe('halt 666666F1: rejected')
+    expect(run('01000000000A0002000A0109010C160009010101000000050E0A010309000803040A000BE5FF090000')).toBe('halt 01EAA853: rejected')
+  })
+
+  it('the upload checker', () => {
+    expect(offvmSerial('kestrel')).toEqual([0xb726b85b, 0xa2f070ba])
+    const plain = vectors.find((v) => !v.code.startsWith('4f564d31') && v.out.endsWith('accepted'))!
+    const sealed = vectors.find((v) => v.code.startsWith('4f564d31') && v.out.endsWith('accepted'))!
+    expect(checkVmProgram(bytes(plain.code))).toBeNull()
+    expect(checkVmSealed(bytes(sealed.code))).toBeNull()
+    expect(checkVmProgram(bytes(sealed.code))).toMatch(/sealed container/)
+    expect(checkVmSealed(bytes(plain.code))).toMatch(/OVM1/)
+    expect(checkVmProgram(bytes('010100000000'))).toMatch(/accepts a wrong first half/) // always says yes
+    expect(checkVmProgram(bytes('010000000000'))).toMatch(/must halt with 1/) // always says no
+    expect(checkVmProgram(bytes('04'))).toMatch(/stack underflow/)
   })
 })

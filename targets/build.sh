@@ -27,6 +27,7 @@ python -I wb_gen.py > /dev/null       # writes src/wbaes64_tables.h (the white-b
 zig cc -target x86_64-windows-gnu -O1 -s -o bin/wbaes64.exe src/wbaes64.c || exit 1
 python -I trig_gen.py > /dev/null     # writes src/trigger64_trigs.h, bin/workload.txt, bin/short.txt
 zig cc -target x86_64-windows-gnu -O1 -s -o bin/trigger64.exe src/trigger64.c || exit 1
+zig cc -target x86_64-windows-gnu -O1 -s -o bin/vmhost64.exe src/vmhost64.c || exit 1
 # lesson 38: a DLL of our own (no C runtime: its entry point is our code; fixed base 0x10000000)
 # and the program that imports from it
 zig cc -target x86_64-windows-gnu -O1 -s -shared -nostdlib -isystem "$ZIG/lib/libc/include/any-windows-any" -fno-builtin   -mno-stack-arg-probe -fno-stack-protector -e DllEntry -Wl,--image-base=0x10000000   -o bin/lena38.dll src/lena38dll.c src/lena38dll.def -luser32 -lkernel32 -lntdll || exit 1
