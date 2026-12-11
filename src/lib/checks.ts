@@ -173,3 +173,20 @@ export function checkOpaquePatch(f: Uint8Array): string | null {
   }
   return null
 }
+
+/**
+ * flat64.exe, mission "Flattened": the serial for a name (3 to 32 characters).
+ * The same steps as targets/solutions/flat64_keygen.py.
+ */
+export function flatSerial(name: string): string {
+  const rol = (v: number, n: number) => ((v << n) | (v >>> (32 - n))) >>> 0
+  let h = 0x2f6b8a91
+  for (let i = 0; i < name.length; i++) {
+    h = Math.imul((h ^ (name.charCodeAt(i) & 0xff)) >>> 0, 0x01000193) >>> 0
+    h = i & 1 ? (rol(h, 5) + i) >>> 0 : (h ^ (h >>> 13)) >>> 0
+  }
+  const a = (rol(h, 7) ^ 0x0ff5e7ed) >>> 0
+  const b = Math.imul((a + h) >>> 0, 0x9e3779b1 | 0) >>> 0
+  const h8 = (v: number) => v.toString(16).toUpperCase().padStart(8, '0')
+  return `${h8(a)}-${h8(b)}`
+}

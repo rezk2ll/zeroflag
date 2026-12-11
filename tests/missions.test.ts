@@ -2,8 +2,9 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { ALL, PLAYABLE, findMission } from '@/content/curriculum'
-import { checkKeyfile, checkReversemePatch, keygenmeSerial, vaToOffset, checkOpaquePatch, mbaSerial, opaqueSerial, vmcrackSerial, vmlockSerial } from '@/lib/checks'
+import { checkKeyfile, checkReversemePatch, keygenmeSerial, vaToOffset, checkOpaquePatch, flatSerial, mbaSerial, opaqueSerial, vmcrackSerial, vmlockSerial } from '@/lib/checks'
 import { OPAQUE_BRANCHES } from '@/content/missions/opaque'
+import { FLAT_BLOCKS } from '@/content/missions/flat'
 import { MBA_CALLS } from '@/content/missions/mba'
 import { VM2_HANDLERS } from '@/content/missions/vmlock'
 import { VM_HANDLERS } from '@/content/missions/modern'
@@ -300,5 +301,64 @@ describe('Opaque (opaque64.exe)', () => {
 
   it('every table row has an option', () => {
     for (const s of findMission('m03')!.steps!) if (s.kind === 'table') for (const r of s.rows) expect(s.options).toContain(r.answer)
+  })
+})
+
+describe('Flattened (flat64.exe)', () => {
+  const f = new Uint8Array(readFileSync('public/bin/flat64.exe'))
+  const at = (va: number, n: number) => [...f.slice(vaToOffset(f, va), vaToOffset(f, va) + n)]
+  const trace = (tag: string) =>
+    readFileSync(`targets/solutions/flat64_trace_${tag}.txt`, 'utf8')
+      .split(/\r?\n/)
+      .filter(Boolean)
+      .map((l) => /state=([0-9A-F]+) block=0*([0-9A-F]+)/.exec(l)!.slice(1, 3))
+
+  it('makes the serials the real program accepts', () => {
+    // each of these was typed into flat64.exe by targets/solutions/test_flat64.py
+    expect(flatSerial('kestrel')).toBe('405AB1EF-1E0BBE2B')
+    expect(flatSerial('mov_eax')).toBe('EFF77A49-80808E44')
+    expect(flatSerial('patchwork')).toBe('4082B1CF-5587180B')
+    expect(flatSerial('abc')).toBe('39D34D87-5938946B')
+  })
+
+  it('lists the blocks x64dbg saw, with their states', () => {
+    const seen = new Map<string, string>()
+    for (const tag of ['bad', 'good', 'half']) for (const [state, block] of trace(tag)) seen.set(block, state.padStart(8, '0'))
+    expect(seen.size).toBe(11)
+    for (const [addr, state] of FLAT_BLOCKS) expect(seen.get(addr)).toBe(state)
+    expect(trace('bad').length).toBe(33)
+    expect(trace('half').length).toBe(34)
+    expect(trace('bad').slice(-2).map((t) => t[0])).toEqual(['94B2A3C8', 'D17E4F63'])
+    const half = trace('half').map((t) => t[0])
+    expect(half[half.indexOf('E60B7A91') + 1]).toBe('7F25C8D4')
+  })
+
+  it('has the dispatcher and the blocks where the mission says', () => {
+    expect(at(0x140001230, 8)).toEqual([0x44, 0x89, 0x7d, 0x04, 0x44, 0x8b, 0x7d, 0x04]) // store and reload the state
+    expect(at(0x14000120f, 6)).toEqual([0x41, 0xbf, 0x3a, 0x0c, 0x1f, 0x6b]) // mov r15d, 6B1F0C3A
+    expect(at(0x14000121b, 5)).toEqual([0xbe, 0xd4, 0xc8, 0x25, 0x7f]) // mov esi, 7F25C8D4
+    expect(at(0x140001319, 7)).toEqual([0x41, 0x81, 0xff, 0xed, 0xe7, 0xf5, 0x0f]) // cmp r15d, 0FF5E7ED
+    expect(at(0x140001326, 4)).toEqual([0x44, 0x0f, 0x44, 0xfe]) // cmove r15d, esi
+    expect(at(0x14000134e, 7)).toEqual([0x45, 0x69, 0xd2, 0x93, 0x01, 0x00, 0x01]) // imul r10d, r10d, 1000193
+    expect(at(0x14000139d, 7)).toEqual([0x45, 0x69, 0xff, 0xb1, 0x79, 0x37, 0x9e]) // imul r15d, r15d, 9E3779B1
+    expect(at(0x1400011e9, 5)).toEqual([0xe8, 0x12, 0x00, 0x00, 0x00]) // call 140001200
+    // every block but the last ends in a jump back to the dispatcher (140001230, or 14000122D for "result = 0")
+    const dv = new DataView(f.buffer)
+    const starts = FLAT_BLOCKS.map((b) => parseInt(b[0], 16))
+    for (const s of starts.slice(1)) {
+      let end = s // the compiler may pad between two blocks
+      while (f[vaToOffset(f, end - 5)] !== 0xe9 && s - end < 16) end--
+      const o = vaToOffset(f, end - 5)
+      expect(f[o]).toBe(0xe9)
+      expect([0x140001230, 0x14000122d]).toContain(end + dv.getInt32(o + 1, true))
+    }
+    // fourteen compares of the state in the dispatcher
+    let n = 0
+    for (let va = 0x140001238; va < 0x1400012fa; va++) if (at(va, 3).join() === '65,129,255') n++
+    expect(n).toBe(14)
+  })
+
+  it('every table row has an option', () => {
+    for (const s of findMission('m04')!.steps!) if (s.kind === 'table') for (const r of s.rows) expect(s.options).toContain(r.answer)
   })
 })
