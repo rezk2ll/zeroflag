@@ -1,0 +1,123 @@
+// The whole road, zero to hero. Missions marked 'soon' are planned and already have their target in the Vault where one is named.
+import { bootcamp } from './missions/bootcamp'
+import { classic } from './missions/classic'
+import type { Act, Mission } from './types'
+
+const soon = (id: string, title: string, brief: string, skills: string[], binary?: string, minutes = 25, xp = 250): Mission => ({
+  id,
+  title,
+  brief,
+  skills,
+  binary,
+  minutes,
+  xp,
+  status: 'soon',
+})
+
+export const ACTS: Act[] = [
+  {
+    id: 'boot',
+    no: 0,
+    title: 'Boot camp',
+    era: 'In your browser',
+    blurb: 'From “what is a byte” to your first crack, in a debugger that runs on this page. Nothing to install.',
+    missions: bootcamp,
+  },
+  {
+    id: 'classic',
+    no: 1,
+    title: 'The classic era',
+    era: '2000s · x64dbg',
+    blurb: 'Real programs and a real debugger. Patches, nags, trials, keyfiles, serials and keygens: the craft Lena151 taught, on 64-bit targets.',
+    missions: [
+      ...classic,
+      soon('c05', 'Kill the nag', 'A nag screen at start and at exit, and a PE header that fights back.', ['nag removal', 'PE header'], 'registerme64.exe'),
+      soon('c06', 'Make it look right', 'Crack it, then fix the title bar and the About box so nobody can tell.', ['aesthetic patching'], 'phonebook64.exe'),
+      soon('c07', 'Thirty days', 'A trial that counts down. Compare a good run with a bad one and find where they split.', ['trials', 'run comparison'], 'trial64.exe'),
+      soon('c08', 'Follow the API', 'When the strings are gone, break on the Windows functions the check must call.', ['API breakpoints', 'double checks'], 'cleaner64.exe'),
+      soon('c09', 'Address arithmetic', 'VA, RVA and file offset: patch a program with nothing but a hex editor.', ['PE format', 'hex editing'], 'typewriter64.exe'),
+      soon('c10', 'Not native', 'A .NET program doesn’t hide much. Decompile it back to source with dnSpy.', ['.NET', 'dnSpy'], 'crackme64net.exe'),
+      soon('c11', 'One patch is not enough', 'A program that checks in five places. Guide it with several patches.', ['multi-patching'], 'planner64.exe'),
+      soon('c12', 'Code cave', 'No room for your patch? Write it in an empty corner and jump there.', ['inline patching', 'code caves'], 'menustudio64.exe'),
+    ],
+  },
+  {
+    id: 'shells',
+    no: 2,
+    title: 'Shells and tricks',
+    era: '2000s–2010s · packers and protectors',
+    blurb: 'The program is wrapped, encrypted, and looks for your debugger. Unpack it, rebuild it, and switch the tricks off one by one.',
+    missions: [
+      soon('s01', 'Code that changes itself', 'The check is encrypted until the moment it runs.', ['self-modifying code', 'memory breakpoints'], 'smc64.exe'),
+      soon('s02', 'Debugger detected', 'Seven ways a program notices you, and how to stay invisible.', ['anti-debug', 'ScyllaHide'], 'antidebug64.exe'),
+      soon('s03', 'Find the OEP', 'A packed program: let it unpack itself, stop at the original entry point, dump it.', ['unpacking', 'OEP', 'dumping'], 'unpackme64.exe', 30, 350),
+      soon('s04', 'Rebuild the imports', 'The dump doesn’t run. Find the import table and repair it.', ['IAT', 'Scylla'], 'importme64.exe', 30, 350),
+      soon('s05', 'Redirected', 'The protector answers API calls itself. Send them back where they belong.', ['API redirection'], 'redirectme64.exe', 35, 400),
+      soon('s06', 'Stolen bytes', 'The first instructions of the program are missing. The protector took them.', ['stolen bytes'], 'stolenme64.exe', 35, 400),
+      soon('s07', 'Patch it while it runs', 'Too well protected to patch on disk? Write a loader that patches it in memory.', ['loaders', 'WriteProcessMemory'], 'regclean64.exe', 30, 350),
+      soon('s08', 'Phone home', 'The licence check asks a server. Fake the answer, then remove the question.', ['server checks'], 'rankspy64.exe', 30, 350),
+      soon('s09', 'It checks itself', 'Change one byte and the program knows. Find the checksum and deal with it.', ['CRC', 'integrity checks'], 'spyguard64.exe', 35, 400),
+      soon('s10', 'Before main', 'Code that runs before the entry point: TLS callbacks and DLL tricks.', ['TLS callbacks', 'DLLs'], 'starfield64.exe', 35, 400),
+      soon('s11', 'Hide and seek', 'Junk bytes, exception handlers as jumps, and a keyfile that contains code.', ['obfuscation', 'exception handlers'], 'hideme64.exe', 45, 500),
+    ],
+  },
+  {
+    id: 'decomp',
+    no: 3,
+    title: 'The decompiler changes everything',
+    era: '2019 → today · Ghidra, scripting',
+    blurb: 'For decades crackers read assembly line by line. Then a free decompiler arrived. Learn to work the modern way: read C, rename, script, automate.',
+    missions: [
+      soon('d01', 'Ghidra, first contact', 'Load KeygenMe again and get its algorithm as C in five minutes.', ['Ghidra', 'decompiler'], 'keygenme64.exe', 20, 250),
+      soon('d02', 'Name things', 'Rename, retype, add structs: turn decompiler noise into readable code.', ['types', 'structs', 'x64 calling convention'], 'weekplanner64.exe'),
+      soon('d03', 'Keygen from pseudo-code', 'Lift a longer algorithm from the decompiler and port it to Python.', ['keygenning', 'Python'], 'timeclock64.exe', 35, 400),
+      soon('d04', 'Script the debugger', 'Let x64dbg do the boring part: scripts and conditional breakpoints.', ['x64dbg scripts', 'tracing']),
+      soon('d05', 'Hook it live', 'Change what a running program sees, with Frida, without patching a byte.', ['Frida', 'hooking']),
+      soon('d06', 'Let the solver do it', 'Give the check to a symbolic execution engine and ask it for the serial.', ['angr', 'Z3']),
+      soon('d07', 'What did they fix?', 'Compare two versions of a program and find the one check that changed.', ['binary diffing']),
+    ],
+  },
+  {
+    id: 'modern',
+    no: 4,
+    title: 'Modern protections',
+    era: '2010s → today · VMs, anti-tamper',
+    blurb: 'How today’s protections work, and how they are beaten: public-key licences, obfuscators, code virtualisation, hardware-bound tokens. On our own protectors, built on the same ideas.',
+    missions: [
+      soon('m01', 'Why keygens died', 'A licence signed with a private key can’t be keygenned. So what do crackers do instead?', ['RSA / ECC licences', 'key replacement'], undefined, 30, 400),
+      soon('m02', 'Flattened', 'Control-flow flattening and opaque predicates: find the real program in the noise.', ['control-flow flattening', 'opaque predicates'], undefined, 40, 500),
+      soon('m03', 'Arithmetic that lies', 'Mixed boolean-arithmetic turns x + y into a line of nonsense. Simplify it.', ['MBA', 'simplification'], undefined, 35, 450),
+      soon('m04', 'Build a VM', 'Write a tiny virtual machine protector yourself. You can’t break what you don’t understand.', ['code virtualisation'], undefined, 45, 500),
+      soon('m05', 'Break a VM', 'A check that runs inside a custom virtual CPU. Find the handlers, write the disassembler.', ['devirtualisation'], undefined, 60, 700),
+      soon('m06', 'Bound to the machine', 'A licence token tied to your hardware, checked by virtualised code: the idea behind Denuvo.', ['hardware binding', 'licence tokens'], undefined, 60, 700),
+      soon('m07', 'Triggers', 'The check that fires an hour into the program, in fifty places. Find them all.', ['anti-tamper triggers', 'coverage'], undefined, 60, 700),
+    ],
+  },
+  {
+    id: 'hero',
+    no: 5,
+    title: 'Hero',
+    era: 'Capstone',
+    blurb: 'Everything together, and what the skills are for outside the crew.',
+    missions: [
+      soon('h01', 'Operation Glasshouse', 'The capstone: our own Denuvo-style protection around a small game. Packed, virtualised, hardware-bound, with triggers.', ['everything'], undefined, 180, 1500),
+      soon('h02', 'Write the protector', 'Switch sides. Build a protector and let the crew attack it.', ['protector design'], undefined, 120, 1000),
+      soon('h03', 'The same skills, for good', 'Unpack a (harmless, home-made) malware sample and write the report.', ['malware analysis'], undefined, 60, 700),
+      soon('h04', 'Find the bug', 'Reverse a file parser, find the memory bug, prove it.', ['vulnerability research'], undefined, 60, 700),
+    ],
+  },
+]
+
+export const ALL: Mission[] = ACTS.flatMap((a) => a.missions)
+export const PLAYABLE = ALL.filter((m) => m.status === 'playable')
+export const findMission = (id: string) => ALL.find((m) => m.id === id)
+export const actOf = (id: string) => ACTS.find((a) => a.missions.some((m) => m.id === id))
+export function nextMission(id: string): Mission | undefined {
+  const i = PLAYABLE.findIndex((m) => m.id === id)
+  return i >= 0 ? PLAYABLE[i + 1] : undefined
+}
+/** a mission opens when the playable one before it is done */
+export function unlocked(id: string, done: Record<string, unknown>): boolean {
+  const i = PLAYABLE.findIndex((m) => m.id === id)
+  return i === 0 || (i > 0 && !!done[PLAYABLE[i - 1].id])
+}
