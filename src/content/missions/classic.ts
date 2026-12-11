@@ -124,7 +124,7 @@ Right-click in the code → **Search for → Current Module → String reference
 - \`"Keyfile is not valid. Sorry."\`
 - \`"You really did it! Congratz !!!"\`
 
-So there is a file name, two badboys and a goodboy. **Double-click \`"Keyfile.dat"\`.**
+So there is a file name, two badboys and a goodboy. **Double-click** \`"Keyfile.dat"\`.
 `,
       },
       {

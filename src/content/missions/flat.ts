@@ -124,7 +124,7 @@ This is a \`switch\` over eleven scattered numbers. The compiler turned it into 
 You could decode the whole tree by hand. Don't. Two facts are enough:
 
 - **the state is in R15D when a block starts**, because the last thing the dispatcher did was compare R15D with that block's number
-- **every block ends with a jump back to \`140001230\`**, so the blocks are easy to find: a new one starts after each of those jumps
+- **every block ends with a jump back** to \`140001230\`, so the blocks are easy to find: a new one starts after each of those jumps
 `,
     },
     {

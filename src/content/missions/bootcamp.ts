@@ -218,7 +218,7 @@ x86 has hundreds of instructions. A licence check uses about ten. The first oper
 - \`mov a, b\`: a = b. Copies, does not move. The most common instruction there is.
 - \`add a, b\` / \`sub a, b\`: a = a + b / a = a - b
 - \`inc a\` / \`dec a\`: a plus one / a minus one
-- \`xor a, b\`: bit by bit, 1 where the two differ. **\`xor eax, eax\` sets eax to 0**, and compilers love it because it is shorter than \`mov eax, 0\`. You will see it at the top of half the functions you open.
+- \`xor a, b\`: bit by bit, 1 where the two differ. \`xor eax, eax\` **sets eax to 0**, and compilers love it because it is shorter than \`mov eax, 0\`. You will see it at the top of half the functions you open.
 - \`cmp a, b\` / \`test a, b\`: compare, change nothing, set the flags. Next mission.
 - \`jmp\`, \`je\`, \`jne\`…: go somewhere else. Next mission.
 - \`call\` / \`ret\`: run a function / come back from it.
