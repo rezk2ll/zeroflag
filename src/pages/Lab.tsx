@@ -157,7 +157,7 @@ const SHEETS: Sheet[] = [
       ['ReadFile', 'handle, buffer, bytes to read, bytes read', 'What the keyfile check looks at'],
       ['RegOpenKeyExA / RegQueryValueExA', 'key, name, …', 'Licences and trial counters in the registry'],
       ['GetSystemTime / GetTickCount', '(time)', 'Trials, and timing checks against debuggers'],
-      ['IsDebuggerPresent', 'none', 'Returns 1 under a debugger. The first anti-debug trick everybody meets'],
+      ['IsDebuggerPresent', 'none', 'Returns non-zero under a debugger. The first anti-debug trick everybody meets'],
       ['VirtualProtect', 'address, size, new protection, old', 'Unpackers make memory writable or executable through this'],
       ['GetModuleHandleA', 'module name, or 0 for the exe', 'Returns where the exe is loaded. Self-checking code starts here'],
     ],
@@ -210,7 +210,7 @@ export default function Lab() {
             <CardTitle className="text-base">Set x64dbg up once</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2 text-sm leading-relaxed text-muted-foreground">
-            <p>{render('**Options → Preferences → Events** decides where x64dbg stops on its own: system breakpoint, TLS callbacks, entry point. Many people switch the system breakpoint off, because the entry point is where the program’s own code starts.')}</p>
+            <p>{render('**Options → Preferences → Events** decides where x64dbg stops on its own: System Breakpoint, Entry Breakpoint, TLS Callbacks. A change counts from the next restart. Many people switch the system breakpoint off, because the entry point is where the program’s own code starts.')}</p>
             <p>{render('If yours is off, `setcommandline` comes too late: by the first stop the program has already read its arguments. Start console targets with `init "C:\\ra\\x.exe", "name serial"` instead. That works with any setting.')}</p>
             <p>{render('**Options → Theme** for dark. And keep ScyllaHide on a profile that hides nothing until a mission tells you otherwise.')}</p>
           </CardContent>

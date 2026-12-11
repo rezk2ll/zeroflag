@@ -77,7 +77,7 @@ On your own box. Set the command line at the very first stop after loading, and 
       items: [
         'I downloaded **mbacheck64.exe** (link at the top of this page) into my work folder',
         'I ran it once in a terminal: `mbacheck64.exe kestrel 11111111-22222222` prints `Invalid licence.`',
-        'I opened it in x64dbg and, at the first stop, typed in the command bar: `setcommandline "mbacheck64.exe kestrel 11111111-22222222"`',
+        'I opened it in x64dbg and, at the first stop, typed in the command bar: `setcommandline "mbacheck64.exe kestrel 11111111-22222222"`. (No system breakpoint in my x64dbg? Then I started it with `init "C:\\ra\\mbacheck64.exe", "kestrel 11111111-22222222"` instead)',
       ],
     },
     {

@@ -42,7 +42,7 @@ export function AppShell() {
   return (
     <div className="min-h-screen">
       <header className="sticky top-0 z-40 border-b bg-background/85 backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-5xl items-center gap-4 px-4">
+        <div className="mx-auto flex h-14 max-w-5xl items-center gap-2 px-3 sm:gap-4 sm:px-4">
           <Link to="/" className="flex items-center gap-2 font-semibold">
             <Terminal className="size-5 text-primary" />
             <span className="font-mono tracking-tight">
@@ -50,14 +50,14 @@ export function AppShell() {
             </span>
           </Link>
           {!p.settings.focus && (
-            <nav className="hidden items-center gap-1 sm:flex">
+            <nav className="flex items-center gap-0.5 sm:gap-1">
               {NAV.map((n) => (
                 <NavLink
                   key={n.to}
                   to={n.to}
                   end={n.to === '/'}
                   className={({ isActive }) =>
-                    cn('rounded-md px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground', isActive && 'bg-accent text-foreground')
+                    cn('rounded-md px-2 py-1.5 text-sm sm:px-3 text-muted-foreground hover:text-foreground', isActive && 'bg-accent text-foreground')
                   }
                 >
                   {n.label}
@@ -72,7 +72,7 @@ export function AppShell() {
                 {p.streak.count}
               </span>
             )}
-            <div className="w-36" title={rank.next ? `${p.xp} XP. Next rank: ${rank.next.name} at ${rank.next.xp} XP` : `${p.xp} XP`}>
+            <div className="hidden w-36 sm:block" title={rank.next ? `${p.xp} XP. Next rank: ${rank.next.name} at ${rank.next.xp} XP` : `${p.xp} XP`}>
               <div className="flex justify-between text-xs">
                 <span className="font-medium">{rank.name}</span>
                 <span className="text-muted-foreground">{p.xp} XP</span>

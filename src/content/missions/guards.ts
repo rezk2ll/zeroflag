@@ -87,7 +87,7 @@ On your own box. You need the three files from **Why keygens died**: \`rsalic64_
       title: 'Your breakpoint is a patch',
       tldr: 'F2 writes CC into the code and the guards see it. A hardware breakpoint changes nothing in memory.',
       body: `
-See it yourself first. Open \`guard64.exe\` in x64dbg and set the command line at the first stop, with the name \`kestrel\` and the **genuine** licence.
+See it yourself first. Open \`guard64.exe\` in x64dbg and set the command line at the first stop, with the name \`kestrel\` and the **genuine** licence. If your x64dbg skips the system breakpoint, start it with \`init "C:\\ra\\guard64.exe", "kestrel <licence>"\` instead.
 
 - \`bp 1400019E7\` (that is the \`call memcmp\` at the end of the check), then run until you stop there.
 - Press F8 once and read EAX: the result of memcmp. It is **not zero**. A genuine licence, refused.

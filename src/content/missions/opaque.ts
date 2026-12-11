@@ -76,7 +76,7 @@ On your own box. You need Python with Z3, the solver from Microsoft Research. On
         'I downloaded **opaque64.exe** (link at the top of this page) into my work folder',
         'I ran it once in a terminal: `opaque64.exe kestrel 11111111-22222222` prints `Invalid licence.`',
         'I installed the solver: `pip install z3-solver`, and `python -c "import z3"` gives no error',
-        'I opened the program in x64dbg and, at the first stop, typed in the command bar: `setcommandline "opaque64.exe kestrel 11111111-22222222"`',
+        'I opened the program in x64dbg and, at the first stop, typed in the command bar: `setcommandline "opaque64.exe kestrel 11111111-22222222"`. (No system breakpoint in my x64dbg? Then I started it with `init "C:\\ra\\opaque64.exe", "kestrel 11111111-22222222"` instead)',
       ],
     },
     {

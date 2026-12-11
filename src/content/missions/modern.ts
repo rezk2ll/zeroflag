@@ -98,7 +98,7 @@ Timing matters for the command line. Set it at the first stop after loading. One
         items: [
           'I downloaded **vmcrack64.exe** (link at the top of this page) into my work folder',
           'I ran it once in a terminal: `vmcrack64.exe kestrel 11111111-22222222` prints `Invalid licence.`',
-          'I opened it in x64dbg and, at the very first stop (the Log tab says `System breakpoint reached!`), typed in the command bar: `setcommandline "vmcrack64.exe kestrel 11111111-22222222"`',
+          'I opened it in x64dbg and, at the very first stop (the Log tab says `System breakpoint reached!`), typed in the command bar: `setcommandline "vmcrack64.exe kestrel 11111111-22222222"`. (No system breakpoint in my x64dbg? Then I started it with `init "C:\\ra\\vmcrack64.exe", "kestrel 11111111-22222222"` instead)',
           'I know the Log tab (`Alt+L`): the output of this mission lands there',
         ],
       },
