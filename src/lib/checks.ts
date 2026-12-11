@@ -757,3 +757,149 @@ export function checkCleanerPatch(f: Uint8Array): string | null {
   if (f[o] === 0x55) return 'The routine at 140001690 is untouched. Did you save with Ctrl+P → Patch File, and pick the new file?'
   return 'The start of 140001690 is changed, but not into something we ran. Three bytes do it: `B0 01 C3`.'
 }
+
+// ---- Address arithmetic (typewriter64.exe): patched by file offset. targets/solutions/test_typewriter64.py ran each accepted patch.
+export function checkTypewriterPatch(f: Uint8Array): string | null {
+  if (!isPe(f)) return 'That is not a Windows program.'
+  if (f.length !== 74752 || !eq(f, 0x613, [0xe8]) || !eq(f, 0x618, [0x85, 0xc0])) return 'This is not typewriter64.exe. Take a fresh copy from the Vault and patch that.'
+  const a = f[0x61a]
+  const b = f[0x61b]
+  const always1 = f[0x680] === 0xb8 && (f[0x681] | f[0x682] | f[0x683] | f[0x684]) !== 0 && f[0x685] === 0xc3
+  if ((a === 0x90 && b === 0x90) || (a === 0x74 && b === 0x00) || (a === 0xeb && b === 0x00) || always1) return null
+  if (a === 0x74 && b === 0x36)
+    return 'Offset 61A still holds `74 36`. If you did change bytes, you changed them somewhere else: an address from the disassembler is not a position in the file. RVA − section RVA + PointerToRawData.'
+  if (a === 0x75) return '`75` turns the jump around: now the real serial is refused and everything else is accepted. Funny, and not a release.'
+  if (a === 0xeb) return 'An unconditional jump to “Wrong serial!”. It has to fall through into the good message, not jump.'
+  return 'The two bytes at offset 61A are changed, but not into something we ran. `90 90` does it.'
+}
+
+// ---- Not native (crackme64net.exe): the nag's IL must be gone from Main. targets/solutions/test_crackme64net.py
+export function netSerial(name: string): string {
+  let v = 0
+  for (const c of name.toUpperCase()) v += c.charCodeAt(0) * 3
+  return String((v % 90000) + 10000)
+}
+const utf16 = (s: string) => [...s].flatMap((c) => [c.charCodeAt(0) & 255, c.charCodeAt(0) >> 8])
+const find = (f: Uint8Array, pat: number[], from = 0, to = f.length) => {
+  outer: for (let i = from; i + pat.length <= to; i++) {
+    for (let j = 0; j < pat.length; j++) if (f[i + j] !== pat[j]) continue outer
+    return i
+  }
+  return -1
+}
+/** file offset and size of a .NET metadata heap (such as #US, the user strings), or null */
+export function netHeap(f: Uint8Array, name: string): [number, number] | null {
+  const root = find(f, [0x42, 0x53, 0x4a, 0x42]) // "BSJB"
+  if (root < 0) return null
+  const dv = new DataView(f.buffer, f.byteOffset, f.byteLength)
+  let p = root + 16 + dv.getUint32(root + 12, true)
+  const n = dv.getUint16(p + 2, true)
+  p += 4
+  for (let i = 0; i < n && p + 8 < f.length; i++) {
+    const off = dv.getUint32(p, true)
+    const size = dv.getUint32(p + 4, true)
+    let e = p + 8
+    let s = ''
+    while (f[e]) s += String.fromCharCode(f[e++])
+    if (s === name) return [root + off, size]
+    p = (e + 4) & ~3
+  }
+  return null
+}
+export function checkNetNag(f: Uint8Array): string | null {
+  if (!isPe(f)) return 'That is not a Windows program.'
+  const us = netHeap(f, '#US')
+  if (!us || find(f, utf16('Task 1 solved!')) < 0) return 'This is not crackme64net.exe (or not a .NET program at all). Open the real one in dnSpyEx, edit, and save the module.'
+  const at = find(f, utf16('Task 3: remove this nag screen!'), us[0], us[0] + us[1])
+  if (at < 0) return null // recompiled: the text itself is gone
+  const tok = (at - 1 - us[0]) | 0x70000000
+  const ldstr = find(f, [0x72, tok & 255, (tok >> 8) & 255, (tok >> 16) & 255, 0x70])
+  if (ldstr >= 0)
+    return find(f, utf16('Debugger detected! Bye.'), us[0], us[0] + us[1]) >= 0 && f.length === 6144 && eq(f, 0x68c, [0x72, 0x2d, 0x02, 0x00, 0x70, 0x72])
+      ? 'The nag is still in `Main`: `ldstr "Task 3: remove this nag screen!"` and the three instructions behind it. Did you use **File → Save Module** and upload the saved file?'
+      : 'Something still loads the text “Task 3: remove this nag screen!” (an `ldstr` with its token). The nag is not gone.'
+  if (f.length === 6144 && f[0x69b] === 0x26 && [0x68c, 0x691, 0x696].every((o) => f[o] === 0))
+    return 'You removed the two `ldstr` and the `call`, and left the `pop`. It now pops a value nobody pushed, and the runtime refuses the whole method: “invalid program”. The `pop` goes too.'
+  return null
+}
+
+// ---- One patch is not enough (planner64.exe). targets/solutions/test_planner64.py
+export function plannerSerial(name: string): string {
+  let v = 0
+  for (const c of name) v = (Math.imul(v, 7) + (c.charCodeAt(0) & 0xff)) >>> 0
+  const d4 = (n: number) => String(n).padStart(4, '0')
+  return `TP64-${d4(v % 10000)}-${d4(Math.floor(v / 10000) % 10000)}`
+}
+export function checkPlannerPatch(f: Uint8Array): string | null {
+  if (!isPe(f)) return 'That is not a Windows program.'
+  if (!eq(f, vaToOffset(f, 0x1400014c0), [0xff, 0x14, 0xc2]) || !eq(f, vaToOffset(f, 0x14000f0a8), [0x10, 0x16, 0x00, 0x40, 0x01]))
+    return 'This is not planner64.exe (or the call through the table at 1400014C0 is damaged). Take a fresh copy from the Vault.'
+  const OBST: [number, string][] = [
+    [0x14000142f, 'the length check'],
+    [0x140001439, 'the first dash'],
+    [0x140001443, 'the second dash'],
+  ]
+  const open = OBST.map(([a]) => nopped(f, a, 6) || lands(f, a, a + 6))
+  const o = vaToOffset(f, 0x1400014ae)
+  let cl: number | null = null
+  let i = 0
+  while (i < 5) {
+    if (f[o + i] === 0x90) i++
+    else if (f[o + i] === 0xb1 && i < 4) {
+      cl = f[o + i + 1]
+      i += 2
+    } else break
+  }
+  const code = i === 5 ? cl : null
+  const table = eq(f, vaToOffset(f, 0x14000f0a0), [0x10, 0x16, 0x00, 0x40, 0x01, 0x00, 0x00, 0x00])
+  const untouched = eq(f, o, [0x40, 0x20, 0xf9, 0x20, 0xc1])
+  if (open.every((x) => !x) && untouched && !table) return 'Nothing changed. Did you save with Ctrl+P → Patch File, and pick the new file?'
+  const shut = OBST.filter((_, k) => !open[k])
+  if (shut.length) return `With the serial \`12345\` this still ends in “Error 0x1F”: ${shut.map(([a, what]) => `${what} at ${hx(a)}`).join(', ')} still jump${shut.length === 1 ? 's' : ''} away.`
+  if (code === 1 || table) return null
+  if (code !== null && code !== 0) return `\`mov cl, ${hx(code)}\` makes the index ${hx(code)}. The table has two entries, 0 and 1. Entry ${hx(code)} is whatever bytes come after it, and the program calls that.`
+  if (code === 0) return 'Index 0 is the badboy: “The serial you entered is not valid.” You want entry 1.'
+  if (untouched) return 'The three jumps are open, so the error is gone. The answer is still worked out honestly in `cl`: a wrong serial gets “not valid”. Force `cl` to 1 at 1400014AE.'
+  return 'The five bytes at 1400014AE are changed, but not into something we ran. `mov cl, 1` and three nops: `B1 01 90 90 90`.'
+}
+
+// ---- Code cave (menustudio64.exe). targets/solutions/test_menustudio64.py
+export function checkMenustudioPatch(f: Uint8Array): string | null {
+  if (!isPe(f)) return 'That is not a Windows program.'
+  const END = 0x140001998
+  if (!eq(f, vaToOffset(f, END), [0x5e, 0x5d, 0xc3]) || !eq(f, vaToOffset(f, 0x1400018d0), [0x55]))
+    return 'This is not menustudio64.exe (or the end of the check at 140001998 is damaged). Take a fresh copy from the Vault.'
+  const ORIG = [0x31, 0xc0, 0x83, 0xfa, 0x3c, 0x0f, 0x94, 0xc0, 0x44, 0x01, 0xc0, 0x48, 0x83, 0xc4, 0x28]
+  const same = eq(f, vaToOffset(f, 0x140001989), ORIG)
+  if (same)
+    return f[0x12400]
+      ? 'That is the one-byte way (the flag at 140015000), and it works: no nag. Keep it in mind. This step wants the other attack: the check at 1400018D0 must return 4, through a cave.'
+      : 'Nothing changed. Did you save with Ctrl+P → Patch File, and pick the new file?'
+  let va = 0x140001989
+  let eax: number | null = null
+  let rsp = 0
+  let jumped = false
+  for (let n = 0; n < 60 && va !== END; n++) {
+    if (jumped && va > 0x140001991 && va < END) return `Your cave jumps back to ${hx(va)}. That is in the middle of the bytes your own \`jmp\` overwrote. The first whole instruction after them is at 140001998.`
+    const o = vaToOffset(f, va)
+    if (o < 0) return `The jump goes to ${hx(va)}, and that address is not in the file. A cave has to be inside the bytes the file really has: for .text, below 14000E600.`
+    const b = f[o]
+    if (b === 0x90) va += 1
+    else if (b === 0xcc) return `The program runs into \`CC\` at ${hx(va)}: empty cave bytes. Is your code at the address your jump goes to, and does it end with a jump back?`
+    else if (eq(f, o, [0x31, 0xc0]) || eq(f, o, [0x33, 0xc0])) [eax, va] = [0, va + 2]
+    else if (eq(f, o, [0x83, 0xfa])) va += 3
+    else if (eq(f, o, [0x0f, 0x94, 0xc0]) || eq(f, o, [0x44, 0x01, 0xc0])) [eax, va] = [null, va + 3]
+    else if (b === 0xb8) [eax, va] = [i32(f, o + 1) >>> 0, va + 5]
+    else if (eq(f, o, [0x6a, 0x04, 0x58])) [eax, va] = [4, va + 3]
+    else if (eq(f, o, [0x48, 0x83, 0xc4, 0x28])) [rsp, va] = [rsp + 0x28, va + 4]
+    else if (b === 0xeb) [jumped, va] = [true, va + 2 + ((f[o + 1] << 24) >> 24)]
+    else if (b === 0xe9) [jumped, va] = [true, va + 5 + i32(f, o + 1)]
+    else return `At ${hx(va)} there is an instruction I do not follow (first byte ${hx(b).padStart(2, '0')}). The cave needs three: \`mov eax, 4\`, \`add rsp, 28\`, and the \`jmp\` back.`
+  }
+  if (va !== END) return 'Your patch sends the program in circles.'
+  if (rsp === 0) return 'The check returns, but `add rsp, 28` never ran: your jump overwrote it and the cave does not do it again. The `pop`s then take the wrong values and the `ret` goes nowhere. It crashes.'
+  if (rsp !== 0x28) return '`add rsp, 28` runs more than once on the way out. Once: either in the cave or in the original place, not both.'
+  if (eax === null) return 'The stack is fine, but eax is still whatever the checks added up. Nothing on the way sets it to 4.'
+  if (eax !== 4) return `The check now always returns ${hx(eax)}. Both callers compare with 4.`
+  return null
+}

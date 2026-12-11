@@ -19,7 +19,7 @@ def up():
 def sync():
     z = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'zf.zip')
     with zipfile.ZipFile(z, 'w', zipfile.ZIP_DEFLATED) as f:
-        for d in ('public/bin', 'targets/solutions', 'targets/tools'):
+        for d in ('public/bin', 'targets/solutions', 'targets/tools', 'tests/fixtures'):
             for n in os.listdir(os.path.join(ROOT, d)):
                 p = os.path.join(ROOT, d, n)
                 if os.path.isfile(p): f.write(p, d + '/' + n)

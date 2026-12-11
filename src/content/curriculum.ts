@@ -21,6 +21,10 @@ import { nag } from './missions/classic2'
 import { c06 } from './missions/c06'
 import { c07 } from './missions/c07'
 import { c08 } from './missions/c08'
+import { c09 } from './missions/c09'
+import { c10 } from './missions/c10'
+import { c11 } from './missions/c11'
+import { c12 } from './missions/c12'
 import type { Act, Mission } from './types'
 
 const soon = (id: string, title: string, brief: string, skills: string[], binary?: string, minutes = 25, xp = 250): Mission => ({
@@ -55,10 +59,10 @@ export const ACTS: Act[] = [
       c06,
       c07,
       c08,
-      soon('c09', 'Address arithmetic', 'VA, RVA and file offset: patch a program with nothing but a hex editor.', ['PE format', 'hex editing'], 'typewriter64.exe'),
-      soon('c10', 'Not native', 'A .NET program doesn’t hide much. Decompile it back to source with dnSpy.', ['.NET', 'dnSpy'], 'crackme64net.exe'),
-      soon('c11', 'One patch is not enough', 'A program that checks in five places. Guide it with several patches.', ['multi-patching'], 'planner64.exe'),
-      soon('c12', 'Code cave', 'No room for your patch? Write it in an empty corner and jump there.', ['inline patching', 'code caves'], 'menustudio64.exe'),
+      c09,
+      c10,
+      c11,
+      c12,
     ],
   },
   {

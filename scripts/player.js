@@ -11,7 +11,7 @@ const btn = (t) => [...document.querySelectorAll('button')].find((b) => b.textCo
 const body = () => document.querySelector('main')?.innerText || document.body.innerText
 const raw = () => {
   const t = body()
-  const m = t.match(/\*\S|`|\\`|\$\{/)
+  const m = t.match(/\*\*|(^|\s)\*\S|`|\\`|\$\{/)
   return m ? t.slice(Math.max(0, m.index - 40), m.index + 40) : null
 }
 async function give(input, bytes, name) {
@@ -29,6 +29,8 @@ export async function play(id, uploads = []) {
   const handle = JSON.parse(localStorage.getItem('reverse-academy-v1') || '{}').handle || 'recruit'
   location.hash = '#/m/' + id
   await sleep(700)
+  document.querySelector('button[aria-label="Go to step 1"]')?.click() // a half-played mission resumes where it stopped
+  await sleep(250)
   let up = 0
   for (let i = 0; i < m.steps.length; i++) {
     const s = m.steps[i]
@@ -49,7 +51,7 @@ export async function play(id, uploads = []) {
       if (!btn('Continue')?.disabled && !btn('Release')) out.push(`step ${i + 1}: wrong option unlocked the step`)
       opts[s.answer].click()
       await sleep(120)
-      if (!body().includes(s.explain.replace(/[`*]/g, '').slice(0, 25))) out.push(`step ${i + 1}: explanation not shown`)
+      if (!body().includes(s.explain.replace(/`|\*\*/g, '').slice(0, 25))) out.push(`step ${i + 1}: explanation not shown`)
     } else if (s.kind === 'hex') {
       for (const rd of s.rounds) {
         const inp = document.querySelector('main input[type="text"], main input:not([type])')
