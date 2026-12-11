@@ -2,6 +2,7 @@
 import { bootcamp } from './missions/bootcamp'
 import { classic } from './missions/classic'
 import { modern } from './missions/modern'
+import { vmlock } from './missions/vmlock'
 import type { Act, Mission } from './types'
 
 const soon = (id: string, title: string, brief: string, skills: string[], binary?: string, minutes = 25, xp = 250): Mission => ({
@@ -99,7 +100,7 @@ export const ACTS: Act[] = [
       soon('m05', 'Arithmetic that lies', 'Mixed boolean-arithmetic turns x + y into a line of nonsense. Simplify it by synthesis.', ['MBA', 'program synthesis'], undefined, 60, 700),
       soon('m06', 'Build a VM', 'Write a small virtual-machine protector yourself. You can’t break what you don’t understand.', ['code virtualisation'], undefined, 75, 800),
       ...modern,
-      soon('m08', 'Break a better VM', 'Handlers that mutate, encrypted bytecode, a VM inside a VM. Lift a trace to readable code.', ['trace lifting', 'nested VMs'], undefined, 120, 1300),
+      vmlock,
       soon('m09', 'Guards guarding guards', 'Fifty checksums that verify each other. Patch one and the rest notice. Take the whole web down.', ['anti-tamper', 'integrity webs'], undefined, 90, 1000),
       soon('m10', 'Bound to the machine', 'A licence token tied to your hardware and checked by virtualised code: the idea behind Denuvo.', ['hardware binding', 'licence tokens'], undefined, 90, 1000),
       soon('m11', 'Triggers', 'The check that fires an hour into the program, in fifty places. Find them all before they fire.', ['delayed triggers', 'coverage'], undefined, 90, 1000),

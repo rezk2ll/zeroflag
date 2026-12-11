@@ -2,7 +2,8 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { ALL, PLAYABLE, findMission } from '@/content/curriculum'
-import { checkKeyfile, checkReversemePatch, keygenmeSerial, vaToOffset, vmcrackSerial } from '@/lib/checks'
+import { checkKeyfile, checkReversemePatch, keygenmeSerial, vaToOffset, vmcrackSerial, vmlockSerial } from '@/lib/checks'
+import { VM2_HANDLERS } from '@/content/missions/vmlock'
 import { VM_HANDLERS } from '@/content/missions/modern'
 import { assemble, disassemble, patch, reset, run, step, type SimProgram } from '@/lib/sim'
 import type { Step } from '@/content/types'
@@ -147,5 +148,66 @@ describe('Break a VM (vmcrack64.exe)', () => {
   it('every mission table row has an option', () => {
     const m = findMission('m07')!
     for (const s of m.steps!) if (s.kind === 'table') for (const r of s.rows) expect(s.options).toContain(r.answer)
+  })
+})
+
+describe('Break a better VM (vmlock64.exe)', () => {
+  const f = new Uint8Array(readFileSync('public/bin/vmlock64.exe'))
+  const at = (va: number, n: number) => [...f.slice(vaToOffset(f, va), vaToOffset(f, va) + n)]
+
+  it('makes the serials the real program accepts', () => {
+    // each of these was typed into vmlock64.exe by targets/solutions/test_vmlock64.py
+    expect(vmlockSerial('kestrel')).toBe('C167C395-6A386D37')
+    expect(vmlockSerial('mov_eax')).toBe('4B000553-49E56D2F')
+    expect(vmlockSerial('patchwork')).toBe('562B92C4-896D8E98')
+    expect(vmlockSerial('abc')).toBe('473A351F-AAACEEB4')
+    expect(vmlockSerial('a'.repeat(32))).toBe('8F009D26-3D3F7336')
+  })
+
+  it('builds the handler table the mission lists', () => {
+    // 1400012AE: sixteen times "lea rax, [rip+d]" then "mov [rcx+off], rax"
+    const dv = new DataView(f.buffer)
+    const seen = new Map<number, string>()
+    let va = 0x1400012ae
+    for (let i = 0; i < 16; i++) {
+      const o = vaToOffset(f, va)
+      expect([f[o], f[o + 1], f[o + 2]]).toEqual([0x48, 0x8d, 0x05])
+      const target = va + 7 + dv.getInt32(o + 3, true)
+      expect([f[o + 7], f[o + 8]]).toEqual([0x48, 0x89])
+      const short = f[o + 9] === 0x01 // mov [rcx], rax
+      seen.set(short ? 0 : f[o + 10] / 8, target.toString(16).toUpperCase())
+      va += short ? 10 : 11
+    }
+    expect(va).toBe(0x14000135d)
+    for (const [op, addr] of VM2_HANDLERS) expect(seen.get(op)).toBe(addr)
+  })
+
+  it('has the bytecode, the first dispatch and the shared end block where the mission says', () => {
+    expect(at(0x14000f0b0, 7)).toEqual([0x91, 0x47, 0x4a, 0x30, 0xcb, 0x1e, 0xdb])
+    expect(at(0x14000139d, 3)).toEqual([0xff, 0x14, 0xc6]) // call [rsi+rax*8]
+    expect(at(0x1400013ef, 3)).toEqual([0x6b, 0xd0, 0x6b]) // imul edx, eax, 6B
+    expect(at(0x14000141c, 3)).toEqual([0x80, 0xc2, 0x3d]) // add dl, 3D
+    expect(at(0x14000142e, 4)).toEqual([0x48, 0xff, 0x24, 0xc1]) // jmp [rcx+rax*8]
+    expect(at(0x14000111e, 5)).toEqual([0xe8, 0x5d, 0x00, 0x00, 0x00])
+  })
+
+  it('decrypts the way the mission shows by hand', () => {
+    const b = vaToOffset(f, 0x14000f0b0)
+    const dec = (pc: number, n: number) => {
+      let key = (pc * 0x6b + 0xc5) & 0xff
+      return [...f.slice(b + pc, b + pc + n)].map((s) => {
+        const p = s ^ key
+        key = (key + p + 0x3d) & 0xff
+        return p
+      })
+    }
+    expect(dec(0, 5)).toEqual([0x54, 0x11, 0xee, 0xff, 0xc0])
+    expect(dec(5, 2)).toEqual([0xc2, 0x00])
+    expect(dec(0x33, 3).slice(1)).toEqual([0xd8, 0xff])
+    expect(dec(0x46, 5).slice(1)).toEqual([0xe1, 0xc3, 0x17, 0x5a])
+  })
+
+  it('every table row has an option', () => {
+    for (const s of findMission('m08')!.steps!) if (s.kind === 'table') for (const r of s.rows) expect(s.options).toContain(r.answer)
   })
 })

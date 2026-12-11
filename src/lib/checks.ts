@@ -101,3 +101,17 @@ export function vmcrackSerial(name: string): string {
   const h8 = (v: number) => v.toString(16).toUpperCase().padStart(8, '0')
   return `${h8(s0)}-${h8(s1)}`
 }
+
+/**
+ * vmlock64.exe, mission "Break a better VM": the serial its virtual CPU accepts for a name (3 to 32 characters).
+ * The same steps as targets/solutions/vmlock64_keygen.py. A5E2A705h is the inverse of 10DCDh modulo 2^32.
+ */
+export function vmlockSerial(name: string): string {
+  const rol = (v: number, n: number) => ((v << n) | (v >>> (32 - n))) >>> 0
+  let h = 0xc0ffee11
+  for (let i = 0; i < name.length; i++) h = Math.imul((rol((h ^ (name.charCodeAt(i) & 0xff)) >>> 0, 9) + i) >>> 0, 0x045d9f3b) >>> 0
+  const s0 = Math.imul((((0x5a17c3e1 ^ rol(h, 13)) >>> 0) - h) >>> 0, 0xa5e2a705 | 0) >>> 0
+  const s1 = (rol((s0 + Math.imul(h, 3)) >>> 0, 27) ^ s0) >>> 0
+  const h8 = (v: number) => v.toString(16).toUpperCase().padStart(8, '0')
+  return `${h8(s0)}-${h8(s1)}`
+}
