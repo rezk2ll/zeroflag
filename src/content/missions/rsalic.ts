@@ -69,6 +69,8 @@ From this act on, the targets are console programs. They take name and key on th
 
 Timing matters. Set it at the **first stop after loading** (the Log tab says \`System breakpoint reached!\`). One stop later, at the entry point, the program has already taken its copy of the command line. After every restart (\`Ctrl+F2\`) set it again.
 
+If your x64dbg is set up to skip the system breakpoint, the first stop is already too late. Then start the target with its arguments in one go: \`init "C:\\ra\\rsalic64.exe", "kestrel 1111…"\`. That works with any setting, in every mission.
+
 Two more things you will use in every mission from here: the **Log tab** (\`Alt+L\`), and the command \`log "{x:rax}"\`, which prints a value there. \`{x:…}\` prints hex, \`{p:…}\` prints a full pointer, \`dword:[addr]\` and \`qword:[addr]\` read memory.
 
 A wrong licence for this one is 256 hex digits, so make it easy: 256 times the digit 1.

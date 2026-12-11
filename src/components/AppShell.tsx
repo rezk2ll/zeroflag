@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils'
 const NAV = [
   { to: '/', label: 'Missions' },
   { to: '/vault', label: 'Vault' },
+  { to: '/lab', label: 'Lab' },
   { to: '/about', label: 'Rules' },
 ]
 

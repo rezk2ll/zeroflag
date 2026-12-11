@@ -82,6 +82,8 @@ Two new ones: **F7** steps **into** a call (F8 steps over it), and **Ctrl+G** ju
 **What a breakpoint is.** Press F2 on a line and x64dbg writes the byte \`CC\` over the first byte of that instruction, in the memory of the running program. \`CC\` is \`int3\`: “stop and call the debugger”. When it hits, x64dbg puts the old byte back and shows you the code as if nothing happened. Remember that it is a changed byte. Later targets look for exactly that.
 
 Close x64dbg when you have looked around. The next mission is the job.
+
+The **Lab** page (top of this site) has the crew's full box: the VM, the tool list, and a cheat sheet with every key and command the missions use.
 `,
       },
     ],
