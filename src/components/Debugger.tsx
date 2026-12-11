@@ -214,8 +214,8 @@ export function Debugger({ program, canPatch, pseudo, onChange }: Props) {
                     >
                       {r.text}
                     </td>
-                    <td className="hidden w-full px-2 whitespace-nowrap text-muted-foreground/80 lg:table-cell">
-                      {prog.comments?.[r.addr] ? `; ${prog.comments[r.addr]}` : ''}
+                    <td className="hidden w-full px-2 text-muted-foreground/80 lg:table-cell">
+                      {prog.comments?.[r.addr] && r.bytes.every((b, i) => b === program.bytes[off + i]) ? `; ${prog.comments[r.addr]}` : ''}
                     </td>
                   </tr>
                 )

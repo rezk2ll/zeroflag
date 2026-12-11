@@ -13,18 +13,19 @@ import type { Mission as M, Step } from '@/content/types'
 const passive = (s: Step) => s.kind === 'chat' || s.kind === 'read'
 
 function Nfo({ m, handle }: { m: M; handle: string }) {
-  const line = (l: string) => `║ ${l.padEnd(46)} ║`
+  const bar = '+' + '-'.repeat(48) + '+'
+  const line = (l: string) => `| ${l.padEnd(46)} |`
   const text = [
-    '╔' + '═'.repeat(48) + '╗',
+    bar,
     line('  O F F B Y 1   p r e s e n t s'),
-    '╟' + '─'.repeat(48) + '╢',
+    bar,
     line(`release : ${(m.target ?? m.title).slice(0, 36)}`),
     line(`cracker : ${handle}`),
     line(`date    : ${new Date().toISOString().slice(0, 10)}`),
     line(`skills  : ${m.skills.join(', ').slice(0, 36)}`),
-    '╟' + '─'.repeat(48) + '╢',
+    bar,
     line('a training release. the target is our own.'),
-    '╚' + '═'.repeat(48) + '╝',
+    bar,
   ].join('\n')
   return <pre className="overflow-x-auto rounded-xl border bg-card p-4 font-mono text-xs leading-tight text-primary">{text}</pre>
 }
@@ -39,7 +40,7 @@ export default function Mission() {
   const [reached, setReached] = useState(i) // steps before this one are finished
   const [hints, setHints] = useState(0)
   const [finished, setFinished] = useState(false)
-  const wasDone = !!p.done[id]
+  const [wasDone] = useState(() => !!p.done[id]) // done before this visit
 
   const idx = Math.min(i, Math.max(steps.length - 1, 0))
   const step = steps[idx]
