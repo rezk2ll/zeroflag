@@ -75,8 +75,13 @@ export default function Debugger64({ binary, start, view, canPatch, canFiles, on
     [start],
   )
   useEffect(() => {
-    if (file) boot(file, files, true)
-  }, [file, files, boot])
+    if (file) boot(file, {}, false)
+  }, [file, boot])
+  // files change in the same click that restarts the machine, so no handler ever sees a stale one
+  const changeFiles = (next: Record<string, Uint8Array>) => {
+    setFiles(next)
+    if (file) boot(file, next, true)
+  }
   useEffect(() => () => emuRef.current?.free(), [])
 
   const emu = emuRef.current
@@ -334,7 +339,7 @@ export default function Debugger64({ binary, start, view, canPatch, canFiles, on
                   onClick={() => {
                     const rest = { ...files }
                     delete rest[n]
-                    setFiles(rest)
+                    changeFiles(rest)
                   }}
                 >
                   <Trash2 />
@@ -344,7 +349,7 @@ export default function Debugger64({ binary, start, view, canPatch, canFiles, on
             <div className="flex flex-wrap gap-2">
               <Input value={fname} onChange={(e) => setFname(e.target.value)} className="w-40 font-mono" placeholder="file name" spellCheck={false} />
               <Input value={ftext} onChange={(e) => setFtext(e.target.value)} className="min-w-48 flex-1 font-mono" placeholder="what is in the file" spellCheck={false} />
-              <Button size="sm" disabled={!fname.trim()} onClick={() => setFiles({ ...files, [fname.trim()]: enc(ftext) })}>
+              <Button size="sm" disabled={!fname.trim()} onClick={() => changeFiles({ ...files, [fname.trim()]: enc(ftext) })}>
                 Save file
               </Button>
             </div>
