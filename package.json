@@ -9,6 +9,7 @@
     "lint": "oxlint",
     "test": "vitest run",
     "vault": "node scripts/vault.mjs",
+    "postinstall": "node scripts/iced-web.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -16,6 +17,7 @@
     "@tailwindcss/vite": "^4.3.5",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
+    "iced-x86": "^1.22.0",
     "lucide-react": "^1.90.0",
     "next-themes": "^0.4.6",
     "radix-ui": "^1.8.4",
