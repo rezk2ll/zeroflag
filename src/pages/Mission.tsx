@@ -22,9 +22,9 @@ function Nfo({ m, handle }: { m: M; handle: string }) {
     line(`release : ${(m.target ?? m.title).slice(0, 36)}`),
     line(`cracker : ${handle}`),
     line(`date    : ${new Date().toISOString().slice(0, 10)}`),
-    line(`skills  : ${m.skills.join(', ').slice(0, 36)}`),
+    line(`skills  : ${m.skills.reduce((t, k) => (!t ? k : (t + ', ' + k).length <= 36 ? t + ', ' + k : t), '')}`),
     bar,
-    line('a training release. the target is our own.'),
+    line('greets to everyone who reads before patching.'),
     bar,
   ].join('\n')
   return <pre className="overflow-x-auto rounded-xl border bg-card p-4 font-mono text-xs leading-tight text-primary">{text}</pre>
