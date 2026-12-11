@@ -903,3 +903,134 @@ export function checkMenustudioPatch(f: Uint8Array): string | null {
   if (eax !== 4) return `The check now always returns ${hx(eax)}. Both callers compare with 4.`
   return null
 }
+
+// ---- Act 2: the unpacking chain (s03 to s06). What Scylla really writes for each case is kept in tests/fixtures/unpack,
+// made by targets/solutions/test_unpack.py in the lab VM.
+const u32 = (f: Uint8Array, o: number) => i32(f, o) >>> 0
+const peAt = (f: Uint8Array) => u32(f, 0x3c)
+const entryVa = (f: Uint8Array) => 0x140000000 + u32(f, peAt(f) + 40)
+const dataDir = (f: Uint8Array, n: number): [number, number] => [u32(f, peAt(f) + 24 + 112 + 8 * n), u32(f, peAt(f) + 24 + 112 + 8 * n + 4)]
+const offOrNull = (f: Uint8Array, va: number) => {
+  try {
+    return vaToOffset(f, va)
+  } catch {
+    return null
+  }
+}
+const cstr = (f: Uint8Array, o: number) => {
+  let s = ''
+  for (let i = o; i < f.length && f[i] && s.length < 128; i++) s += String.fromCharCode(f[i])
+  return s
+}
+
+/** the import directory of a PE32+ file: each DLL with the names it imports. null when the header has none or it is broken. */
+export function peImports(f: Uint8Array): { dll: string; names: string[] }[] | null {
+  const [rva] = dataDir(f, 1)
+  if (!rva) return null
+  const out: { dll: string; names: string[] }[] = []
+  let d = offOrNull(f, 0x140000000 + rva)
+  for (; d !== null && out.length < 64; d += 20) {
+    const oft = u32(f, d)
+    const name = u32(f, d + 12)
+    const ft = u32(f, d + 16)
+    if (!name) return out
+    const n = offOrNull(f, 0x140000000 + name)
+    let t = offOrNull(f, 0x140000000 + (oft || ft))
+    if (n === null || t === null) return null
+    const names: string[] = []
+    for (; names.length < 512 && (u32(f, t) || u32(f, t + 4)); t += 8) {
+      if (u32(f, t + 4) & 0x80000000) names.push('#' + (u32(f, t) & 0xffff))
+      else {
+        const h = offOrNull(f, 0x140000000 + u32(f, t))
+        names.push(h === null ? '?' : cstr(f, h + 2))
+      }
+    }
+    out.push({ dll: cstr(f, n), names })
+  }
+  return null
+}
+
+const lenaFlags = (f: Uint8Array) => {
+  const at = find(f, [...'LENACFG!'].map((c) => c.charCodeAt(0)))
+  return at < 0 ? -1 : u32(f, at + 12)
+}
+const OEP_HEAD = [0x55, 0x48, 0x89, 0xe5, 0x48, 0x8b, 0x05]
+
+function importsVerdict(f: Uint8Array, want: number): string | null {
+  const imp = peImports(f)
+  if (!imp || !imp.length)
+    return 'The code is unpacked, and the header has no import directory. Windows fills in no API address, and the first call through the table jumps to nowhere. That is **Dump** without **Fix Dump**.'
+  const unknown = imp.filter((d) => d.dll === '?' || d.dll === '')
+  const names = imp.filter((d) => d.dll !== '?').flatMap((d) => d.names)
+  if (unknown.length)
+    return `The import directory names a DLL called \`?\` (${unknown.reduce((a, d) => a + d.names.length, 0)} entries Scylla could not resolve). Windows cannot load a DLL called \`?\`, so this file does not start. Either the IAT range is too wide or some slots do not point into a DLL.`
+  if (names.length < want) return `The import directory has ${names.length} functions. The program calls ${want}. The IAT range you gave Scylla is too small.`
+  return null
+}
+
+export function checkUnpackDump(f: Uint8Array): string | null {
+  if (!isPe(f)) return 'This is not unpackme64.exe.'
+  const lena = offOrNull(f, 0x140018000)
+  const oep = offOrNull(f, 0x1400011a0)
+  if (lena === null || oep === null || !eq(f, lena, [0x9c, 0x50, 0x51, 0x56])) return 'This is not unpackme64.exe (or you cut the `.lena` section off: leave it in for this mission).'
+  const plain = eq(f, oep, [0x55, 0x48, 0x89, 0xe5])
+  const ep = entryVa(f)
+  if (ep === 0x140018000 && !plain) return 'This is the packed file as it came: entry point 140018000, and `.text` is still noise. Dump it from memory at the OEP.'
+  if (!plain) return `The entry point is ${hx(ep)}, and the code at 1400011A0 is still encrypted in this file. You changed the header without dumping the unpacked memory.`
+  if (ep === 0x140018000)
+    return 'The code in this file is decrypted, and the entry point is still the stub at 140018000. The stub would run again and “decrypt” good code into noise. Set the OEP in Scylla to 1400011A0 before you dump.'
+  if (ep !== 0x1400011a0) return `The entry point is ${hx(ep)}. The OEP is where the stub's last \`jmp\` goes: 1400011A0.`
+  return importsVerdict(f, 48)
+}
+
+function protectDump(f: Uint8Array, flag: number, file: string): string | null {
+  if (!isPe(f)) return `This is not ${file}.`
+  const fl = lenaFlags(f)
+  if (fl < 0 || offOrNull(f, 0x140001240) === null) return `This is not ${file}.`
+  if ((fl & 0x0c) !== flag) return `This is not ${file}: it is one of its sisters. Each mission wants its own target.`
+  return null
+}
+
+export function checkImportDump(f: Uint8Array): string | null {
+  const wrong = protectDump(f, 0, 'importme64.exe')
+  if (wrong) return wrong
+  const oep = vaToOffset(f, 0x140001240)
+  const ep = entryVa(f)
+  if (!eq(f, oep, OEP_HEAD)) return ep === 0x140018000 ? 'This is the protected file as it came. Dump it from memory at the OEP.' : `The entry point is ${hx(ep)}, and the code at 140001240 is still encrypted in this file.`
+  if (ep !== 0x140001240) return `The entry point is ${hx(ep)}. The OEP is where \`jmp rcx\` goes: 140001240.`
+  return importsVerdict(f, 52)
+}
+
+export function checkRedirectDump(f: Uint8Array): string | null {
+  const wrong = protectDump(f, 4, 'redirectme64.exe')
+  if (wrong) return wrong
+  const oep = vaToOffset(f, 0x140001240)
+  const ep = entryVa(f)
+  const magic = vaToOffset(f, 0x14001857e)
+  if (!eq(f, oep, OEP_HEAD)) {
+    if (f[magic] === 0xeb || f[vaToOffset(f, 0x140018589)] === 0xeb) return 'The magic jump is patched in this file, and the file is still packed. Good first half. Now run it to the OEP and dump it: with the jump patched, every slot is a real address.'
+    return ep === 0x140018000 ? 'This is the protected file as it came. Kill the redirection, then dump at the OEP.' : `The entry point is ${hx(ep)}, and the code at 140001240 is still encrypted in this file.`
+  }
+  if (ep !== 0x140001240) return `The entry point is ${hx(ep)}. The OEP is 140001240.`
+  const v = importsVerdict(f, 52)
+  if (v && v.includes('`?`')) return v + ' Here that is the redirection: 26 slots point into memory the stub allocated, not into a DLL. Patch the magic jump at 14001857E **before** the stub fills the table, then dump again.'
+  return v
+}
+
+export function checkStolenDump(f: Uint8Array): string | null {
+  const wrong = protectDump(f, 8, 'stolenme64.exe')
+  if (wrong) return wrong
+  const oep = vaToOffset(f, 0x140001240)
+  const ep = entryVa(f)
+  if (!eq(f, vaToOffset(f, 0x14000124b), [0xc7, 0x00, 0x01, 0x00, 0x00, 0x00, 0x5d])) return ep === 0x140018000 ? 'This is the protected file as it came. Dump it from memory.' : `The code at 14000124B is still encrypted in this file.`
+  if (ep === 0x14000124b) return 'The entry point is 14000124B: behind the gap. The program starts at `mov dword [rax], 1` and nothing has set `rax`, so it dies on its first instruction. The three stolen instructions have to run first.'
+  if (ep === 0x140019310) return 'The entry point is 140019310, inside the protector’s section. This dump runs (we tried it), and it needs `.lena` for ever. The job is a clean one: put the instructions back at 140001240 and make that the entry point.'
+  if (ep !== 0x140001240) return `The entry point is ${hx(ep)}. Make it 140001240, where the program’s first instruction belongs.`
+  if (eq(f, oep, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])) return 'The entry point is right, and the eleven bytes at 140001240 are still zero. Assemble the three stolen instructions there before you dump.'
+  if (!eq(f, oep, [0x55, 0x48, 0x89, 0xe5])) return 'The first two instructions at 140001240 must be `push rbp` and `mov rbp, rsp` (`55 48 89 E5`).'
+  if (!eq(f, oep + 4, [0x48, 0x8b, 0x05])) return 'The third instruction at 140001244 must be `mov rax, [14000E080]` (`48 8B 05` and a distance).'
+  const target = 0x14000124b + i32(f, oep + 7)
+  if (target !== 0x14000e080)
+    return `Your \`mov rax, [...]\` at 140001244 reads from ${hx(target)}, not from 14000E080. ${i32(f, oep + 7) === i32(f, vaToOffset(f, 0x140019317)) ? 'You copied the bytes from `.lena` as they were. ' : ''}The four bytes after \`48 8B 05\` are a distance from the **next instruction**, so they change when the instruction moves: 14000E080 − 14000124B = CE35.`
+  return importsVerdict(f, 52)
+}

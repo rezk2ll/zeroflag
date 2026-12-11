@@ -12,6 +12,10 @@ import { whitebox } from './missions/whitebox'
 import { triggers } from './missions/triggers'
 import { buildvm } from './missions/buildvm'
 import { stealth } from './missions/stealth'
+import { s03 } from './missions/s03'
+import { s04 } from './missions/s04'
+import { s05 } from './missions/s05'
+import { s06 } from './missions/s06'
 import { ghost } from './missions/ghost'
 import { nanomites } from './missions/nanomites'
 import { ring0 } from './missions/ring0'
@@ -74,10 +78,10 @@ export const ACTS: Act[] = [
     missions: [
       selfmod,
       stealth,
-      soon('s03', 'Find the OEP', 'A packed program: let it unpack itself, stop at the original entry point, dump it.', ['unpacking', 'OEP', 'dumping'], 'unpackme64.exe', 30, 350),
-      soon('s04', 'Rebuild the imports', 'The dump doesn’t run. Find the import table and repair it.', ['IAT', 'Scylla'], 'importme64.exe', 30, 350),
-      soon('s05', 'Redirected', 'The protector answers API calls itself. Send them back where they belong.', ['API redirection'], 'redirectme64.exe', 35, 400),
-      soon('s06', 'Stolen bytes', 'The first instructions of the program are missing. The protector took them.', ['stolen bytes'], 'stolenme64.exe', 35, 400),
+      s03,
+      s04,
+      s05,
+      s06,
       soon('s07', 'Patch it while it runs', 'Too well protected to patch on disk? Write a loader that patches it in memory.', ['loaders', 'WriteProcessMemory'], 'regclean64.exe', 30, 350),
       soon('s08', 'Phone home', 'The licence check asks a server. Fake the answer, then remove the question.', ['server checks'], 'rankspy64.exe', 30, 350),
       soon('s09', 'It checks itself', 'Change one byte and the program knows. Find the checksum, then the checksum of the checksum.', ['CRC', 'integrity checks'], 'spyguard64.exe', 35, 400),
