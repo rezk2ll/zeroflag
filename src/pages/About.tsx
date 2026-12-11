@@ -14,6 +14,10 @@ const RULES = [
     b: 'The same skills are used every day for malware analysis, vulnerability research, making software work together, modding and preserving old programs. Breaking the protection of software you have no right to break is illegal in most countries. Keep the two apart.',
   },
   {
+    t: 'Your machine, not only your browser',
+    b: 'The debugger in the page is for the first steps and for rehearsing. From Act 1 on, every mission is finished on your own PC with the real tools (x64dbg, Ghidra, your own scripts), and what you hand in comes from there.',
+  },
+  {
     t: 'About the modern protections',
     b: 'The last acts cover how current protections work: code virtualisation, hardware-bound licences, integrity checks, the ideas behind products like Denuvo and VMProtect. You practise on our own protectors built on the same ideas, not on the commercial products or on games.',
   },

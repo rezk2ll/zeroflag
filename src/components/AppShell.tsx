@@ -44,8 +44,8 @@ export function AppShell() {
         <div className="mx-auto flex h-14 max-w-5xl items-center gap-4 px-4">
           <Link to="/" className="flex items-center gap-2 font-semibold">
             <Terminal className="size-5 text-primary" />
-            <span>
-              Reverse<span className="text-primary">Academy</span>
+            <span className="font-mono tracking-tight">
+              Zero<span className="text-primary">Flag</span>
             </span>
           </Link>
           {!p.settings.focus && (
