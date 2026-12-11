@@ -38,6 +38,7 @@ describe('reverseme64.exe in the browser CPU', () => {
     expect(e.status).toBe('exited')
     expect(e.boxes.map((b) => b.text)).toEqual(['Evaluation period out of date. Purchase new license'])
     expect(e.exitCode).toBe(1)
+    expect(e.decode(e.rip).bad).toBe(true) // where it stopped is not code: asking must not throw
     expect(e.calls[0]).toMatch(/CreateFileA\("Keyfile.dat"\).*not found/)
   })
   it('keyfiles: agrees with checkKeyfile on every case', () => {

@@ -170,7 +170,7 @@ export class Emu {
 
   // ---------- memory ----------
   private region(addr: number, size: number): Region {
-    for (const r of this.regions) if (addr >= r.base && addr + size <= r.base + r.data.length) return r
+    for (const r of this.regions) if (size >= 0 && addr >= r.base && addr + size <= r.base + r.data.length) return r
     throw new Fault(`Access violation: the program touched memory at ${hex(addr)}, and there is nothing there.`)
   }
   read(addr: number, size: number): bigint {
@@ -255,12 +255,15 @@ export class Emu {
   decode(addr: number): Ins {
     const hit = this.cache.get(addr)
     if (hit) return hit
-    let raw: Uint8Array
-    try {
-      raw = this.bytes(addr, Math.min(15, this.imageBase + this.image.length - addr))
-    } catch {
-      return { addr, len: 1, bytes: [], text: '???', mn: '', cc: '', ops: [], target: null, flow: 'other', bad: true, comment: '' }
+    let raw: Uint8Array | null = null
+    for (let n = 15; n > 0 && !raw; n--) {
+      try {
+        raw = this.bytes(addr, n)
+      } catch {
+        /* fewer bytes left in this region, or no memory here at all */
+      }
     }
+    if (!raw) return { addr, len: 1, bytes: [], text: '???', mn: '', cc: '', ops: [], target: null, flow: 'other', bad: true, comment: '' }
     const d = new Decoder(64, raw.slice(), DecoderOptions.None)
     d.ip = BigInt(addr)
     const ins = new Instruction()
