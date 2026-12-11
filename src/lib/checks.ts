@@ -129,3 +129,47 @@ export function mbaSerial(name: string): string {
   const h8 = (v: number) => v.toString(16).toUpperCase().padStart(8, '0')
   return `${h8(a)}-${h8(b)}`
 }
+
+/**
+ * opaque64.exe, mission "Opaque": the serial for a name (3 to 32 characters).
+ * The same steps as targets/solutions/opaque64_keygen.py, including the branch that only looks opaque.
+ */
+export function opaqueSerial(name: string): string {
+  const rol = (v: number, n: number) => ((v << n) | (v >>> (32 - n))) >>> 0
+  let h = 0x1509
+  for (let i = 0; i < name.length; i++) h = (Math.imul(h, 33) ^ (name.charCodeAt(i) & 0xff)) >>> 0
+  const k = (Math.imul(h, h) >>> 0) % 7 === 3 ? 0x7a69c0de : 0x1f2e3d4c
+  const a = (rol(h, 9) ^ k) >>> 0
+  const b = (Math.imul(a, 0x2545f491) + rol(h, 25)) >>> 0
+  const h8 = (v: number) => v.toString(16).toUpperCase().padStart(8, '0')
+  return `${h8(a)}-${h8(b)}`
+}
+
+/**
+ * opaque64.exe, mission "Opaque": the three proven-dead branches must be plain jumps, and the rest untouched.
+ * Returns null when right, or a message that helps.
+ */
+export function checkOpaquePatch(f: Uint8Array): string | null {
+  const o = (va: number) => vaToOffset(f, va)
+  const hash = o(0x1400012cf)
+  if (o(0x1400011fc) < 0 || hash < 0 || !eq(f, hash, [0xb8, 0x09, 0x15, 0x00, 0x00]) || !eq(f, o(0x1400011f3), [0x89, 0xd8, 0xf7, 0xd0, 0x0f, 0xaf, 0xc3, 0xa8, 0x01]))
+    return 'This is not opaque64.exe (or the code around the check is damaged). Start again from a fresh copy from the Vault.'
+  if (!eq(f, o(0x140001211), [0x69, 0xc0, 0xb7, 0x6d, 0xdb, 0xb6, 0x05, 0xdb, 0xb6, 0x6d, 0xdb, 0x3d, 0x25, 0x49, 0x92, 0x24]) || !eq(f, o(0x14000122c), [0x44, 0x0f, 0x42, 0xf8]))
+    return 'You changed the compare or the cmovb at 14000122C. That decision is real: patchwork’s key depends on it. Start again from the original.'
+  if (!eq(f, o(0x14000127a), [0x75, 0x33]) || !eq(f, o(0x1400012a8), [0x41, 0x39, 0xfe, 0x40, 0x0f, 0x94, 0xc6]))
+    return 'You changed one of the two real compares (14000127A or 1400012A8). The program would now accept wrong serials. Start again from the original.'
+  const dead: [number, number, number][] = [
+    [0x1400011fc, 0x74, 0x0e],
+    [0x140001248, 0x75, 0x11],
+    [0x140001296, 0x74, 0x0e],
+  ]
+  const still = dead.filter(([va, old, dist]) => f[o(va)] === old && f[o(va) + 1] === dist)
+  if (still.length === 3) return 'This is the unpatched program. Did you save with Ctrl+P → Patch File, and pick the new file?'
+  for (const [va, , dist] of dead) {
+    const at = o(va)
+    if (f[at] === 0xeb && f[at + 1] === dist) continue
+    if (still.some((d) => d[0] === va)) return `The branch at ${hx(va)} is still conditional. You proved it always jumps: make it a plain jmp (first byte EB).`
+    return `The bytes at ${hx(va)} are not a jump to the same place any more. It must be EB ${dist.toString(16).toUpperCase().padStart(2, '0')}.`
+  }
+  return null
+}

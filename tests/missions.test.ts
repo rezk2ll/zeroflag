@@ -2,7 +2,8 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { ALL, PLAYABLE, findMission } from '@/content/curriculum'
-import { checkKeyfile, checkReversemePatch, keygenmeSerial, vaToOffset, mbaSerial, vmcrackSerial, vmlockSerial } from '@/lib/checks'
+import { checkKeyfile, checkReversemePatch, keygenmeSerial, vaToOffset, checkOpaquePatch, mbaSerial, opaqueSerial, vmcrackSerial, vmlockSerial } from '@/lib/checks'
+import { OPAQUE_BRANCHES } from '@/content/missions/opaque'
 import { MBA_CALLS } from '@/content/missions/mba'
 import { VM2_HANDLERS } from '@/content/missions/vmlock'
 import { VM_HANDLERS } from '@/content/missions/modern'
@@ -250,5 +251,54 @@ describe('Arithmetic that lies (mbacheck64.exe)', () => {
 
   it('every table row has an option', () => {
     for (const s of findMission('m05')!.steps!) if (s.kind === 'table') for (const r of s.rows) expect(s.options).toContain(r.answer)
+  })
+})
+
+describe('Opaque (opaque64.exe)', () => {
+  const f = new Uint8Array(readFileSync('public/bin/opaque64.exe'))
+  const at = (va: number, n: number) => [...f.slice(vaToOffset(f, va), vaToOffset(f, va) + n)]
+  const patched = (changes: [number, number][]) => {
+    const g = f.slice()
+    for (const [va, b] of changes) g[vaToOffset(g, va)] = b
+    return g
+  }
+
+  it('makes the serials the real program accepts', () => {
+    // each of these was typed into opaque64.exe by targets/solutions/test_opaque64.py
+    expect(opaqueSerial('kestrel')).toBe('E3EB0B0A-C09FC56F')
+    expect(opaqueSerial('mov_eax')).toBe('E152000D-E94169D9')
+    expect(opaqueSerial('patchwork')).toBe('E73F8DB2-C6738728') // the name that takes the cmovb
+    expect(opaqueSerial('abc')).toBe('0DE62F5B-4121A153')
+  })
+
+  it('has every decision where the mission says', () => {
+    const first: Record<string, number[]> = { je: [0x74], jne: [0x75], cmovb: [0x44, 0x0f, 0x42] }
+    for (const [addr, ins] of OPAQUE_BRANCHES) expect(at(parseInt(addr, 16), first[ins].length)).toEqual(first[ins])
+    expect(at(0x1400011fc, 2)).toEqual([0x74, 0x0e])
+    expect(at(0x140001248, 2)).toEqual([0x75, 0x11])
+    expect(at(0x140001296, 2)).toEqual([0x74, 0x0e])
+    expect(at(0x140001265, 6)).toEqual([0xb1, 0x01, 0x84, 0xc9, 0x75, 0x0d]) // mov cl,1 / test cl,cl / jne
+    expect(at(0x140001211, 6)).toEqual([0x69, 0xc0, 0xb7, 0x6d, 0xdb, 0xb6]) // imul eax, eax, B6DB6DB7
+    expect(at(0x14000127c, 6)).toEqual([0x69, 0xc3, 0x91, 0xf4, 0x45, 0x25]) // imul eax, ebx, 2545F491
+    expect(at(0x140001282, 3)).toEqual([0xc1, 0xc7, 0x19]) // rol edi, 19
+    expect(at(0x140001316, 5)).toEqual([0xc1, 0xc0, 0x09, 0x31, 0xd0]) // rol eax, 9 / xor eax, edx
+    expect(at(0x1400012cf, 5)).toEqual([0xb8, 0x09, 0x15, 0x00, 0x00]) // mov eax, 1509
+    expect(at(0x14000111e, 5)).toEqual([0xe8, 0x5d, 0x00, 0x00, 0x00])
+  })
+
+  it('judges the cleaned binary', () => {
+    const jumps: [number, number][] = [[0x1400011fc, 0xeb], [0x140001248, 0xeb], [0x140001296, 0xeb]]
+    expect(checkOpaquePatch(f)).toMatch(/unpatched/)
+    expect(checkOpaquePatch(patched(jumps))).toBeNull()
+    expect(checkOpaquePatch(patched([...jumps, [0x140001269, 0xeb]]))).toBeNull()
+    expect(checkOpaquePatch(patched(jumps.slice(0, 2)))).toMatch(/140001296 is still conditional/)
+    expect(checkOpaquePatch(patched([...jumps, [0x14000122c, 0x90]]))).toMatch(/real/)
+    expect(checkOpaquePatch(patched([...jumps, [0x14000127a, 0xeb]]))).toMatch(/real compares/)
+    expect(checkOpaquePatch(patched([[0x1400011fc, 0x90], jumps[1], jumps[2]]))).toMatch(/EB 0E/)
+    expect(checkOpaquePatch(new Uint8Array(readFileSync('public/bin/mbacheck64.exe')))).toMatch(/not opaque64/)
+  })
+
+  it('every table row has an option', () => {
+    for (const s of findMission('m03')!.steps!) if (s.kind === 'table') for (const r of s.rows) expect(s.options).toContain(r.answer)
   })
 })

@@ -4,6 +4,7 @@ import { classic } from './missions/classic'
 import { modern } from './missions/modern'
 import { vmlock } from './missions/vmlock'
 import { mba } from './missions/mba'
+import { opaque } from './missions/opaque'
 import type { Act, Mission } from './types'
 
 const soon = (id: string, title: string, brief: string, skills: string[], binary?: string, minutes = 25, xp = 250): Mission => ({
@@ -96,7 +97,7 @@ export const ACTS: Act[] = [
     missions: [
       soon('m01', 'Why keygens died', 'A licence signed with a private key can’t be keygenned. So what do crackers do instead?', ['RSA / ECC licences', 'key replacement'], undefined, 40, 500),
       soon('m02', 'The key is in the tables', 'White-box AES: the key is dissolved into lookup tables. Get it back with fault injection.', ['white-box crypto', 'DFA'], undefined, 90, 900),
-      soon('m03', 'Opaque', 'Branches that always go one way, written so nobody can tell. Prove them with a solver and delete them.', ['opaque predicates', 'SMT'], undefined, 50, 600),
+      opaque,
       soon('m04', 'Flattened', 'Every block of the function hangs off one big switch. Recover the real control flow with a script.', ['control-flow flattening', 'deobfuscation scripts'], undefined, 75, 800),
       mba,
       soon('m06', 'Build a VM', 'Write a small virtual-machine protector yourself. You can’t break what you don’t understand.', ['code virtualisation'], undefined, 75, 800),

@@ -410,7 +410,7 @@ For the cases beyond this mission there are tools, and now you know what they do
 
 - **SiMBA** simplifies linear MBA with any number of variables, by the truth-table idea you just used. It is a Python program, public on GitHub.
 - **GAMBA**, by the same authors, extends it to nonlinear MBA.
-- A **solver** can prove that two formulas are equal for every input, where you only tested a few. You meet solvers in this act.
+- A **solver** can prove that two formulas are equal for every input, where you only tested a few. The mission **Opaque** in this act is about solvers.
 
 And remember what made this possible at all. The function was pure, and you could call it as often as you liked. An obfuscator can hide what code does. It cannot stop the code from answering.
 `,
