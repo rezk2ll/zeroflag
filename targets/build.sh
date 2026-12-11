@@ -8,6 +8,9 @@ for p in linkguard64 reverseme64 registerme64 phonebook64 trial64 diskdoctor64 b
   zig cc -target x86_64-windows-gnu -O1 -s -Wl,--subsystem,windows \
     -o "bin/$p.exe" "src/$p.c" $(test -f "src/$p.rc" && echo "src/$p.rc") -luser32 -lkernel32 -lgdi32 -lws2_32 -lcomdlg32 || exit 1
 done
+# mission "Break a VM": a console program; vm_asm.py writes its bytecode first
+python -I vm_asm.py || exit 1
+zig cc -target x86_64-windows-gnu -O1 -s -o bin/vmcrack64.exe src/vmcrack64.c || exit 1
 # lesson 38: a DLL of our own (no C runtime: its entry point is our code; fixed base 0x10000000)
 # and the program that imports from it
 zig cc -target x86_64-windows-gnu -O1 -s -shared -nostdlib -isystem "$ZIG/lib/libc/include/any-windows-any" -fno-builtin   -mno-stack-arg-probe -fno-stack-protector -e DllEntry -Wl,--image-base=0x10000000   -o bin/lena38.dll src/lena38dll.c src/lena38dll.def -luser32 -lkernel32 -lntdll || exit 1

@@ -200,6 +200,11 @@
     "sha256": "0a742b891fc4b1b74fc4d93d86e9cf9a5b6f2cfe40f58123b6dda96893664ad0"
   },
   {
+    "file": "vmcrack64.exe",
+    "size": 75776,
+    "sha256": "ce9829c70dc16a75d77324d90b25d56dd53d00a7e10e8d4676acf755923d07a2"
+  },
+  {
     "file": "voicemail64.exe",
     "size": 5120,
     "sha256": "c3e9345567dd4633b5b0f00cc7a21dc26ae2da1274278ab597a52d7bedd39b83"
