@@ -3,7 +3,7 @@ import { Link, Navigate, useParams } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, Clock, Download, Trophy } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Chat, ChecklistStep, DebugStep, HexStep, QuizStep, ReadStep, SerialStep, UploadStep } from '@/components/steps'
+import { Chat, ChecklistStep, Debug64Step, DebugStep, HexStep, QuizStep, ReadStep, SerialStep, UploadStep } from '@/components/steps'
 import { findMission, nextMission } from '@/content/curriculum'
 import { actions, useProgress } from '@/lib/store'
 import { cn } from '@/lib/utils'
@@ -148,6 +148,7 @@ export default function Mission() {
         {step.kind === 'quiz' && <QuizStep step={step} {...common} />}
         {step.kind === 'hex' && <HexStep step={step} {...common} />}
         {step.kind === 'debug' && <DebugStep step={step} {...common} />}
+        {step.kind === 'debug64' && <Debug64Step step={step} {...common} />}
         {step.kind === 'checklist' && <ChecklistStep step={step} {...common} />}
         {step.kind === 'upload' && <UploadStep step={step} {...common} />}
         {step.kind === 'serial' && <SerialStep step={step} {...common} />}

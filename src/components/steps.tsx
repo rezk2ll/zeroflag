@@ -1,5 +1,5 @@
 // One component per kind of mission step. Each calls onDone() once the student has done its one thing.
-import { useCallback, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useRef, useState } from 'react'
 import { Check, Lightbulb, Upload, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -8,7 +8,10 @@ import { Rich, inline } from '@/lib/rich'
 import { run, type SimProgram, type SimState } from '@/lib/sim'
 import { useProgress } from '@/lib/store'
 import { cn } from '@/lib/utils'
-import type { ChatLine, Speaker, Step } from '@/content/types'
+import type { ChatLine, Run64, Speaker, Step } from '@/content/types'
+
+// the real-program debugger brings a decoder of almost 2 MB: load it only when a mission needs it
+const Debugger64 = lazy(() => import('@/components/Debugger64'))
 
 type StepOf<K extends Step['kind']> = Extract<Step, { kind: K }>
 interface Common {
@@ -262,6 +265,40 @@ export function DebugStep({ step, onDone, onHint, done }: { step: StepOf<'debug'
         </div>
       )}
       {msg && !done && <Miss text={msg.text} />}
+      {done ? <Win text={step.win} /> : <Hints hints={step.hints} onHint={onHint} />}
+    </div>
+  )
+}
+
+export function Debug64Step({ step, onDone, onHint, done }: { step: StepOf<'debug64'> } & Common) {
+  const [msg, setMsg] = useState('')
+  const onRun = useCallback(
+    (live: Run64, clean: Run64) => {
+      if (step.goal(clean)) {
+        setMsg('')
+        return onDone()
+      }
+      setMsg(
+        step.goal(live)
+          ? 'It worked this once, because you changed something by hand while it ran. That proves the spot. Now make it work on a fresh run.'
+          : live.status === 'crashed'
+            ? 'Crashed. Read the line under the code, then **Restart** (or **Undo patches**) and try another way.'
+            : 'The program ran to its end, but not the way we want yet. **Restart** and look again.',
+      )
+    },
+    [step, onDone],
+  )
+  return (
+    <div className="space-y-4">
+      <Rich text={step.intro} className="text-[15px]" />
+      <div className="rounded-lg border border-primary/30 bg-primary/10 px-4 py-3 text-sm">
+        <span className="font-semibold text-primary">Your task: </span>
+        {inline(step.task)}
+      </div>
+      <Suspense fallback={<div className="rounded-xl border bg-card p-6 text-sm text-muted-foreground">Loading the debugger…</div>}>
+        <Debugger64 binary={step.binary} start={step.start} view={step.view} canPatch={step.canPatch} canFiles={step.canFiles} onRun={onRun} />
+      </Suspense>
+      {msg && !done && <Miss text={msg} />}
       {done ? <Win text={step.win} /> : <Hints hints={step.hints} onHint={onHint} />}
     </div>
   )

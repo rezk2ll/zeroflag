@@ -7,6 +7,16 @@ export interface ChatLine {
   text: string
 }
 
+/** what a run of a real program in the browser CPU did */
+export interface Run64 {
+  status: 'paused' | 'exited' | 'crashed'
+  /** texts of the message boxes, in order */
+  boxes: string[]
+  exitCode: number
+  patched: boolean
+  hasFiles: boolean
+}
+
 export type Step =
   | { kind: 'chat'; title: string; lines: ChatLine[] }
   | { kind: 'read'; title: string; body: string; tldr?: string }
@@ -26,6 +36,21 @@ export type Step =
       /** asked after the run, when the goal is a number the student has to read off */
       ask?: { question: string; answer: string }
       pseudo?: string
+      hints: string[]
+      win: string
+    }
+  | {
+      kind: 'debug64'
+      title: string
+      intro: string
+      task: string
+      /** file in /bin, and the function to run: where it starts and the range to show */
+      binary: string
+      start: number
+      view: [number, number]
+      canPatch?: boolean
+      canFiles?: boolean
+      goal: (r: Run64) => boolean
       hints: string[]
       win: string
     }
