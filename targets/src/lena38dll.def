@@ -1,0 +1,3 @@
+LIBRARY lena38.dll
+EXPORTS
+    LenaFindWindowA = __imp_FindWindowA DATA

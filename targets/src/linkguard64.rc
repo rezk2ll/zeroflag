@@ -1,0 +1,22 @@
+#include <windows.h>
+101 DIALOGEX 0, 0, 200, 70
+STYLE DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "About LinkGuard 64"
+FONT 9, "Segoe UI"
+BEGIN
+    LTEXT "LinkGuard 64 - keeps your links legal.", -1, 10, 10, 180, 10
+    LTEXT "A practice target for lena151's lesson 16.", -1, 10, 24, 180, 10
+    DEFPUSHBUTTON "OK", IDOK, 75, 48, 50, 14
+END
+
+103 DIALOGEX 0, 0, 230, 100
+STYLE DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION
+CAPTION "Thank you for trying LinkGuard 64"
+FONT 9, "Segoe UI"
+BEGIN
+    LTEXT "You are using an UNREGISTERED copy of LinkGuard 64.", -1, 10, 10, 210, 10
+    LTEXT "Please support the author and register today!", -1, 10, 24, 210, 10
+    PUSHBUTTON "Buy now", 1001, 10, 70, 60, 16
+    PUSHBUTTON "Remind me later", 1002, 80, 70, 65, 16
+    DEFPUSHBUTTON "I promise to register", 1003, 150, 70, 72, 16
+END

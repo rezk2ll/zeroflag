@@ -1,0 +1,50 @@
+// deobf40.txt - an x64dbg script for lesson 40 (hideme64): removes the obfuscating bytes.
+// How: in x64dbg's Script tab, right-click -> Load Script -> Open..., pick this file, then
+// right-click -> Run (or press Space). Run it at the entry point. It works from rip to the end of
+// rip's memory block, in memory only (the file isn't changed: save it with Patches -> Patch File).
+// Numbers in x64dbg scripts are hex.
+// It does what Lena's OllyScript did: the 81 84 bytes that are never executed, and the jumps over
+// them (EB 02, or the JE/JNE pair 74 04 75 02), become NOPs. In the registration it also removes the
+// jumps over one E8 byte (EB 01 E8).
+// It does NOT remove the trap at the entry point: run the program after this, and see what happens.
+$start = rip
+$end = mem.base(rip) + mem.size(rip)
+$n = 0
+
+$pos = $start
+p1:
+// JE / JNE over 81 84
+find $pos, "740475028184", $end - $pos
+cmp $result, 0
+je p1done
+fill $result, 90, 6
+$pos = $result + 6
+$n = $n + 1
+jmp p1
+p1done:
+
+$pos = $start
+p2:
+// JMP over 81 84
+find $pos, "EB028184", $end - $pos
+cmp $result, 0
+je p2done
+fill $result, 90, 4
+$pos = $result + 4
+$n = $n + 1
+jmp p2
+p2done:
+
+$pos = $start
+p3:
+// JMP over E8
+find $pos, "EB01E8", $end - $pos
+cmp $result, 0
+je p3done
+fill $result, 90, 3
+$pos = $result + 3
+$n = $n + 1
+jmp p3
+p3done:
+
+log "deobf40: {d:$n} pieces of obfuscation removed"

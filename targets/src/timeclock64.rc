@@ -1,0 +1,16 @@
+#include <windows.h>
+101 DIALOGEX 0, 0, 220, 114
+STYLE DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Register TimeClock 64"
+FONT 9, "Segoe UI"
+BEGIN
+    LTEXT "Send us your machine ID; enter your name and the serial you get.", -1, 10, 8, 200, 10
+    LTEXT "Machine ID:", -1, 10, 26, 44, 10
+    EDITTEXT 1003, 55, 24, 155, 13, ES_READONLY
+    LTEXT "Name:", -1, 10, 44, 40, 10
+    EDITTEXT 1001, 55, 42, 155, 13, ES_AUTOHSCROLL
+    LTEXT "Serial:", -1, 10, 62, 40, 10
+    EDITTEXT 1002, 55, 60, 155, 13, ES_AUTOHSCROLL
+    DEFPUSHBUTTON "Register", IDOK, 100, 88, 52, 16
+    PUSHBUTTON "Later", IDCANCEL, 158, 88, 52, 16
+END

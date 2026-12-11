@@ -1,0 +1,61 @@
+// deobf37_incomplete.txt - an x64dbg script for lesson 37 (lena_shield): replaces the junk code with NOPs.
+// How: in x64dbg's Script tab, right-click -> Load Script -> Open..., pick this file, then
+// right-click -> Run (or press Space). It works from rip to the end of rip's memory block, in
+// memory only (the file isn't changed). Encrypted code isn't found: run it again after each layer
+// is decrypted. Numbers in x64dbg scripts are hex: 12 = 18 bytes.
+// This is the INCOMPLETE script: the junk goes, the RDTSC checks stay, so you can study them.
+// deobf37.txt is the complete one.
+$start = rip
+$end = mem.base(rip) + mem.size(rip)
+$n = 0
+
+$pos = $start
+j1:
+// JUNK1: two calls, a jump, add rsp,10
+find $pos, "E800000000E801000000E9EB01C74883C410", $end - $pos
+cmp $result, 0
+je j1done
+fill $result, 90, 12
+$pos = $result + 12
+$n = $n + 1
+jmp j1
+j1done:
+
+$pos = $start
+j2:
+// JUNK2: pushfq, push rax, xor, jz, pop, popfq
+find $pos, "9C504831C07401E8589D", $end - $pos
+cmp $result, 0
+je j2done
+fill $result, 90, A
+$pos = $result + A
+$n = $n + 1
+jmp j2
+j2done:
+
+$pos = $start
+j3:
+// JUNK3: a jump over 2 bytes
+find $pos, "EB020F0B", $end - $pos
+cmp $result, 0
+je j3done
+fill $result, 90, 4
+$pos = $result + 4
+$n = $n + 1
+jmp j3
+j3done:
+
+$pos = $start
+j4:
+// JUNK4: pushfq, xchg, xchg, lea, popfq
+find $pos, "9C4887C94887D2488D6424009D", $end - $pos
+cmp $result, 0
+je j4done
+fill $result, 90, D
+$pos = $result + D
+$n = $n + 1
+jmp j4
+j4done:
+
+log "deobf37 (incomplete): {d:$n} pieces of junk removed, the RDTSC checks are still there"
+ret

@@ -1,0 +1,14 @@
+#include <windows.h>
+101 DIALOGEX 0, 0, 220, 96
+STYLE DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Register WeekPlanner 64"
+FONT 9, "Segoe UI"
+BEGIN
+    LTEXT "Please enter your name and the serial number you received.", -1, 10, 8, 200, 10
+    LTEXT "Name:", -1, 10, 26, 40, 10
+    EDITTEXT 1001, 55, 24, 155, 13, ES_AUTOHSCROLL
+    LTEXT "Serial:", -1, 10, 44, 40, 10
+    EDITTEXT 1002, 55, 42, 155, 13, ES_AUTOHSCROLL
+    DEFPUSHBUTTON "Register", IDOK, 100, 70, 52, 16
+    PUSHBUTTON "Later", IDCANCEL, 158, 70, 52, 16
+END

@@ -1,0 +1,3 @@
+#include <windows.h>
+/* Delphi keeps every form as an RCDATA resource named after the form's class. */
+TMAINFORM RCDATA "imagesqueeze64.dfm"
