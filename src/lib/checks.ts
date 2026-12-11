@@ -611,3 +611,43 @@ export function checkRingPatch(f: Uint8Array): string | null {
   if (a === 0xeb) return 'An unconditional jump to the “Wrong serial.” side. It has to fall through, not jump.'
   return 'Not a patch we ran. Two bytes at file offset 62F: `90 90`, or keep the jump and give it distance 0.'
 }
+
+// ---- Code that changes itself (selfmod64.exe) ----
+// targets/solutions/test_selfmod64.py proves the keygen and both accepted unsealed layouts on the real program.
+
+export function selfmodSerial(name: string): string {
+  const rol = (v: number, n: number) => (n & 31 ? ((v << (n & 31)) | (v >>> (32 - (n & 31)))) >>> 0 : v >>> 0)
+  let h = 0x5afec0de
+  let n = 0
+  for (const ch of name) {
+    h = Math.imul(rol((h ^ (ch.charCodeAt(0) & 0xff)) >>> 0, 5), 0x9e3779b1) >>> 0
+    n++
+  }
+  const k = rol(0xc0def00d, n)
+  return `${hx((h ^ k) >>> 0).padStart(8, '0')}-${hx((rol(h, 13) + k) >>> 0).padStart(8, '0')}`
+}
+
+/** the 94h bytes of .blink (140016000) in the clear */
+const SELFMOD_PLAIN = 'B811111111C3662E0F1F840000000000555657534883EC28488D6C2420440FB6094584C9742E4889C8BEDEC0FE5A31C9450FB6C94131F141C1C1054169F1B179379E83C101440FB60C084584C975E183F903730431C0EB33B80DF0DEC0D3C089059CFFFFFF4489C789D3E891FFFFFFC70588FFFFFF1111111131C331F3C1C60D01C631F731C009DF0F94C04883C4285B5F5E5DC3'
+
+/** selfmod64.exe with the check decrypted in the file and the decryption switched off */
+export function checkSelfmodUnsealed(f: Uint8Array): string | null {
+  const BLINK = 0x11c00
+  const STUB = 0x11e00
+  if (f.length < 0x12000 || f[0] !== 0x4d || f[1] !== 0x5a) return 'That is not a Windows program.'
+  if ([0x55, 0x41, 0x57, 0x41, 0x56].some((b, i) => f[STUB + i] !== b)) return 'This is not selfmod64.exe: nothing I know at 140017000.'
+  const sealed = [0xb8, 0xfa, 0xe6, 0xbc, 0xe5, 0x1c]
+  if (sealed.every((b, i) => f[BLINK + i] === b)) return 'The section at file offset 11C00 is still encrypted. This is the file as shipped.'
+  for (let i = 0; i < SELFMOD_PLAIN.length / 2; i++) {
+    if (f[BLINK + i] !== parseInt(SELFMOD_PLAIN.substr(i * 2, 2), 16))
+      return `Byte ${hx(i)} of the section (file offset ${hx(BLINK + i)}, address ${hx(0x140016000 + i)}) is not what the decrypted check has there. Wrong key, or a dump taken at the wrong moment.`
+  }
+  const nops = (o: number) => [0, 1, 2, 3, 4].every((i) => f[STUB + o + i] === 0x90)
+  const call = (o: number) => f[STUB + o] === 0xe8
+  if (f[STUB + 0xc0] === 0xc3) return null
+  if (nops(0x4c) && nops(0x6c)) return null
+  if (call(0x4c) && call(0x6c))
+    return 'The code in the file is plain now, and the program still “decrypts” it at start: plain becomes garbage. Switch the decryption off: both calls to 1400170C0, or the routine itself.'
+  if (nops(0x4c) !== nops(0x6c)) return 'One call to 1400170C0 is gone, the other is still there. It runs once before the check and once after: both, or neither.'
+  return 'The check is decrypted, but I do not recognise how you switched the decryption off. We ran two ways: five `90` over each call (file offsets 11E4C and 11E6C), or `C3` as first byte of the routine (11EC0).'
+}

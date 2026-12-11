@@ -32,6 +32,7 @@ zig cc -target x86_64-windows-gnu -O1 -s -o bin/antidebug64.exe src/antidebug64.
 python -I ghost_gen.py > /dev/null     # writes src/ghost64_data.h (API hashes, encrypted strings)
 zig cc -target x86_64-windows-gnu -O1 -s -nostdlib -fno-builtin -Wl,-e,start -o bin/ghost64.exe src/ghost64.c || exit 1   # no runtime, no imports
 zig cc -target x86_64-windows-gnu -O1 -s -o bin/nano64.exe src/nano64.c || exit 1
+zig cc -target x86_64-windows-gnu -O1 -s -fno-unroll-loops -fno-vectorize -fno-slp-vectorize -o bin/selfmod64.exe src/selfmod64.c || exit 1   # small loops, readable in a listing
 # mission "Ring 0 is watching": a kernel driver (zig ships the DDK headers and ntoskrnl.def) and its two user programs.
 # -shared is needed: linked as a plain executable, Windows refuses to start the driver (error 487).
 ZW="$(cygpath -m "$(dirname "$(which zig)")")/lib/libc/include/any-windows-any"
@@ -100,6 +101,7 @@ python -I hm_seal.py bin/hideme64.exe                         # lesson 40: .text
 python -I seal_guard64.py bin/guard64.exe   # after noaslr: fills the guard table (mission "Guards guarding guards")
 python -I seal_anchor64.py bin/anchor64.exe # same for the mission "Denuvo-style: bound to the machine"
 python -I seal_nano64.py bin/nano64.exe     # encrypts the nanomite table (mission "Nanomites")
+python -I seal_selfmod64.py bin/selfmod64.exe   # encrypts .blink with the checksum of .stub (mission "Code that changes itself")
 python -I crc_seal.py bin/spyguard64.exe   # last: any later change to the file breaks its seal (lesson 33)
 ls -l bin
 # .NET practice programs (lessons 09-10), built with the C# compiler that ships with Windows

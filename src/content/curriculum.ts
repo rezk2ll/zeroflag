@@ -15,6 +15,7 @@ import { stealth } from './missions/stealth'
 import { ghost } from './missions/ghost'
 import { nanomites } from './missions/nanomites'
 import { ring0 } from './missions/ring0'
+import { selfmod } from './missions/selfmod'
 import { guards } from './missions/guards'
 import type { Act, Mission } from './types'
 
@@ -63,7 +64,7 @@ export const ACTS: Act[] = [
     era: '2000s–2010s · packers, protectors, anti-debug',
     blurb: 'The program is wrapped, encrypted, and looks for your debugger. Unpack it, rebuild it, and switch the tricks off one by one.',
     missions: [
-      soon('s01', 'Code that changes itself', 'The check is encrypted until the moment it runs.', ['self-modifying code', 'memory breakpoints'], 'smc64.exe'),
+      selfmod,
       stealth,
       soon('s03', 'Find the OEP', 'A packed program: let it unpack itself, stop at the original entry point, dump it.', ['unpacking', 'OEP', 'dumping'], 'unpackme64.exe', 30, 350),
       soon('s04', 'Rebuild the imports', 'The dump doesn’t run. Find the import table and repair it.', ['IAT', 'Scylla'], 'importme64.exe', 30, 350),

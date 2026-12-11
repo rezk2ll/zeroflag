@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { ALL, PLAYABLE, findMission } from '@/content/curriculum'
 import { ANCHOR_SOURCES } from '@/content/missions/anchor'
 import { whitebox } from '@/content/missions/whitebox'
-import { anchorExport, antidebugSerial, ghostSerial, nanoSerial, checkNanoPatch, ringSerial, checkRingPatch, triggerDigest, offvmRun, offvmSerial, checkVmProgram, checkVmSealed, checkKeyfile, checkReversemePatch, keygenmeSerial, vaToOffset, checkGuardPatch, checkOpaquePatch, checkRsaPatch, guardSum, flatSerial, mbaSerial, rsaLicence, opaqueSerial, vmcrackSerial, vmlockSerial } from '@/lib/checks'
+import { anchorExport, antidebugSerial, ghostSerial, nanoSerial, checkNanoPatch, ringSerial, checkRingPatch, selfmodSerial, checkSelfmodUnsealed, triggerDigest, offvmRun, offvmSerial, checkVmProgram, checkVmSealed, checkKeyfile, checkReversemePatch, keygenmeSerial, vaToOffset, checkGuardPatch, checkOpaquePatch, checkRsaPatch, guardSum, flatSerial, mbaSerial, rsaLicence, opaqueSerial, vmcrackSerial, vmlockSerial } from '@/lib/checks'
 import { OPAQUE_BRANCHES } from '@/content/missions/opaque'
 import { FLAT_BLOCKS } from '@/content/missions/flat'
 import { MBA_CALLS } from '@/content/missions/mba'
@@ -785,5 +785,62 @@ describe('Ring 0 is watching (ringwatch.sys, ring64.exe)', () => {
     expect(checkRingPatch(g)).toMatch(/compare/)
     expect(checkRingPatch(new Uint8Array(readFileSync('public/bin/nano64.exe')))).not.toBeNull()
     expect(checkRingPatch(new Uint8Array(10))).toMatch(/not a Windows program/)
+  })
+})
+
+describe('Code that changes itself (selfmod64.exe)', () => {
+  const f = new Uint8Array(readFileSync('public/bin/selfmod64.exe'))
+  const BLINK = 0x11c00
+  const STUB = 0x11e00
+  const rol = (v: number, n: number) => ((v << n) | (v >>> (32 - n))) >>> 0
+  const key = (g: Uint8Array) => { let s = 0x5e1f0d00; for (let i = 0; i < 0x105; i++) s = (rol(s, 3) + g[STUB + i]) >>> 0; return s }
+  const plainOf = (g: Uint8Array, k: number) => { const out = g.slice(); for (let i = 0; i < 0x94; i++) out[BLINK + i] ^= ((k >>> (8 * (i & 3))) + i * 0x3d) & 0xff; return out }
+  const hex = (g: Uint8Array, o: number, n: number) => [...g.slice(o, o + n)].map((b) => b.toString(16).toUpperCase().padStart(2, '0')).join(' ')
+
+  it('serials match the real program (test_selfmod64.py)', () => {
+    expect(selfmodSerial('kestrel')).toBe('AB7BD553-E9EE7F60')
+    expect(selfmodSerial('offby1')).toBe('2796134F-79C3E575')
+    expect(selfmodSerial('mov_eax')).toBe('EEEBA6B0-E3821712')
+    expect(selfmodSerial('nfo')).toBe('74183349-FD5C6ECB')
+    expect(selfmodSerial('KESTREL')).not.toBe(selfmodSerial('kestrel'))
+    expect((0xc403d3b3 ^ 0x6f7806e0) >>> 0).toBe(0xab7bd553) // the hex step: h xor k
+    expect(rol(0xc0def00d, 7)).toBe(0x6f7806e0)
+  })
+
+  it('the file is what the text says', () => {
+    expect(hex(f, BLINK, 8)).toBe('B8 FA E6 BC E5 1C 8D 8F')
+    expect(key(f)).toBe(0xf67dae00)
+    const p = plainOf(f, key(f))
+    expect(hex(p, BLINK, 6)).toBe('B8 11 11 11 11 C3')
+    expect(f[BLINK + 0x10]).toBe(0x85)
+    expect(p[BLINK + 0x10]).toBe(0x55)
+    expect(0xcc ^ 0x85 ^ 0x55).toBe(0x1c) // what a CC at 140016010 is decrypted into
+    expect(hex(p, BLINK + 0x5f, 6)).toBe('89 05 9C FF FF FF') // mov [140016001], eax
+    expect(0x140016065 - 0x64).toBe(0x140016001)
+    expect(hex(f, STUB + 0x38, 5)).toBe('E8 43 00 00 00')
+    expect(hex(f, STUB + 0x4c, 5)).toBe('E8 6F 00 00 00')
+    expect(hex(f, STUB + 0x59, 5)).toBe('E8 B2 EF FF FF')
+    expect(f[STUB + 0x6c]).toBe(0xe8)
+    expect(hex(f, STUB + 0xef, 3)).toBe('44 30 18') // xor [rax], r11b
+    // the two wrong keys from the debugger runs: a CC where the breakpoint was
+    const withCc = (o: number) => { const g = f.slice(); g[STUB + o] = 0xcc; return key(g) }
+    expect(withCc(0x59)).toBe(0xf67dadc8)
+    expect(withCc(0x3d)).toBe(0x07ddae01)
+    expect(withCc(0x5e)).toBe(0xf789ae00)
+  })
+
+  it('unsealed check: accepts the two layouts that were run, explains the rest', () => {
+    expect(checkSelfmodUnsealed(f)).toMatch(/still encrypted/)
+    const p = plainOf(f, key(f))
+    expect(checkSelfmodUnsealed(p)).toMatch(/Switch the decryption off/)
+    const a = p.slice(); a.fill(0x90, STUB + 0x4c, STUB + 0x51); a.fill(0x90, STUB + 0x6c, STUB + 0x71)
+    expect(checkSelfmodUnsealed(a)).toBeNull()
+    const b = p.slice(); b[STUB + 0xc0] = 0xc3
+    expect(checkSelfmodUnsealed(b)).toBeNull()
+    const c = p.slice(); c.fill(0x90, STUB + 0x4c, STUB + 0x51)
+    expect(checkSelfmodUnsealed(c)).toMatch(/both, or neither/)
+    const d = plainOf(f, 0xf67dadc8); d.fill(0x90, STUB + 0x4c, STUB + 0x51); d.fill(0x90, STUB + 0x6c, STUB + 0x71)
+    expect(checkSelfmodUnsealed(d)).toMatch(/Wrong key/)
+    expect(checkSelfmodUnsealed(new Uint8Array(readFileSync('public/bin/nano64.exe')))).toMatch(/not selfmod64/)
   })
 })

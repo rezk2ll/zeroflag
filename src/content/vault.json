@@ -215,6 +215,11 @@
     "sha256": "6a5a33793e17684900a6c2b587cca1068e511940645b259a4b58b1cb79cc0918"
   },
   {
+    "file": "selfmod64.exe",
+    "size": 74752,
+    "sha256": "763734fff05d5e5275e5c96f054ec67b80766ee70a3105899da72333fe118c96"
+  },
+  {
     "file": "smc64.exe",
     "size": 75776,
     "sha256": "89a29ae98e58b63fe788d2314d29138485ff3afd148929125eaf372ca41fb58f"
