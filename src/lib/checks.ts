@@ -1,0 +1,84 @@
+// Checks for work done on the real practice programs. Everything runs in the browser.
+
+/** file offset of a virtual address in a 64-bit PE, or -1 */
+export function vaToOffset(f: Uint8Array, va: number): number {
+  if (f.length < 0x200 || f[0] !== 0x4d || f[1] !== 0x5a) return -1
+  const dv = new DataView(f.buffer, f.byteOffset, f.byteLength)
+  const pe = dv.getUint32(0x3c, true)
+  if (pe + 0x108 > f.length || dv.getUint32(pe, true) !== 0x4550) return -1
+  const nsec = dv.getUint16(pe + 6, true)
+  const opt = pe + 24
+  const base = Number(dv.getBigUint64(opt + 24, true))
+  const rva = va - base
+  let s = opt + dv.getUint16(pe + 20, true)
+  for (let i = 0; i < nsec && s + 40 <= f.length; i++, s += 40) {
+    const vsize = dv.getUint32(s + 8, true)
+    const vaddr = dv.getUint32(s + 12, true)
+    const rsize = dv.getUint32(s + 16, true)
+    const raw = dv.getUint32(s + 20, true)
+    if (rva >= vaddr && rva < vaddr + Math.max(vsize, rsize)) return rva - vaddr < rsize ? raw + rva - vaddr : -1
+  }
+  return -1
+}
+
+const hx = (n: number) => n.toString(16).toUpperCase()
+const eq = (f: Uint8Array, off: number, bytes: number[]) => bytes.every((b, i) => f[off + i] === b)
+
+/**
+ * reverseme64.exe, mission "The keyfile gate": with no Keyfile.dat, the program must reach the goodboy.
+ * We follow the code from the instruction after CreateFileA (rax = -1) through compares, nops and jumps.
+ */
+export function checkReversemePatch(f: Uint8Array): string | null {
+  const AFTER_CALL = 0x140001040
+  const BADBOY1 = 0x140001046
+  const GOODBOY = 0x1400010df
+  const call = vaToOffset(f, 0x14000103a)
+  if (call < 0 || !eq(f, call, [0xff, 0x15]) || !eq(f, vaToOffset(f, GOODBOY), [0x48, 0x8d, 0x15]))
+    return 'This is not reverseme64.exe (or the part around the check is damaged). Start again from a fresh copy from the Vault.'
+  let va = AFTER_CALL
+  let zf: boolean | null = null // unknown until a compare
+  for (let n = 0; n < 64; n++) {
+    if (va === GOODBOY) return null
+    const o = vaToOffset(f, va)
+    if (o < 0) return `Your patch sends the program to ${hx(va)}, which is outside its code.`
+    if (eq(f, o, [0x48, 0x83, 0xf8, 0xff])) {
+      zf = true // rax is -1: no keyfile
+      va += 4
+    } else if (f[o] === 0x90) va += 1
+    else if (f[o] === 0xeb) va += 2 + ((f[o + 1] << 24) >> 24)
+    else if (f[o] === 0xe9) va += 5 + (f[o + 1] | (f[o + 2] << 8) | (f[o + 3] << 16) | (f[o + 4] << 24))
+    else if (f[o] === 0x74 || f[o] === 0x75) {
+      if (zf === null) return `The jump at ${hx(va)} depends on a compare that is gone, so it is a gamble. Use a plain jmp.`
+      const taken = f[o] === 0x74 ? zf : !zf
+      va += 2 + (taken ? (f[o + 1] << 24) >> 24 : 0)
+    } else if (va === BADBOY1 && eq(f, o, [0x48, 0x8d, 0x15]))
+      return n <= 2 && eq(f, vaToOffset(f, AFTER_CALL), [0x48, 0x83, 0xf8, 0xff, 0x75, 0x09])
+        ? 'This is the unpatched program. Did you save with Ctrl+P → Patch File, and pick the new file?'
+        : 'Without a keyfile this still runs into the first badboy at 140001046.'
+    else if (va === 0x14000104f)
+      return 'You got past the first check, but now the program reads a keyfile that does not exist and fails at the next check. Jump all the way to the goodboy.'
+    else return `After your patch the program arrives at ${hx(va)}, and that is not the goodboy (1400010DF). Check where your jump lands.`
+  }
+  return 'Your patch makes the program jump in circles.'
+}
+
+/** reverseme64.exe's own rules for Keyfile.dat: at least 16 bytes, and 8 or more 'G' before the first zero byte. */
+export function checkKeyfile(f: Uint8Array): string | null {
+  if (f.length >= 2 && f[0] === 0x4d && f[1] === 0x5a) return 'That is a program. I need the Keyfile.dat you made.'
+  if (f.length < 16) return `The program reads ${f.length} byte${f.length === 1 ? '' : 's'} and wants more. Look at the compare right after ReadFile.`
+  let gs = 0
+  for (let i = 0; i < Math.min(f.length, 70) && f[i] !== 0; i++) if (f[i] === 0x47) gs++
+  if (gs < 8) return `Long enough, but the counting loop only finds ${gs} of the character it counts. It wants more.`
+  return null
+}
+
+/** keygenme64.exe's serial algorithm */
+export function keygenmeSerial(name: string): string {
+  let v = 0
+  for (let i = 0; i < name.length; i++) {
+    const c = name.charCodeAt(i) & 0xff
+    v = (v + c * c + (c >> 1)) >>> 0
+  }
+  v = (Math.imul(v, name.length) ^ 0x151) >>> 0
+  return `${v}-${(name.length * 100).toString(16).toUpperCase()}`
+}
