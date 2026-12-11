@@ -1,0 +1,217 @@
+[
+  {
+    "file": "antidebug64.exe",
+    "size": 74752,
+    "sha256": "edbe2a70fbd95fe689b2e71cc6cdaaa294138408b9f1693cc0fdf768ecae531f"
+  },
+  {
+    "file": "billkeeper64.exe",
+    "size": 77824,
+    "sha256": "bd188226ee6372bed266c83d741deb28fca707f9c673631bf5d36212ec1c5962"
+  },
+  {
+    "file": "buttonsmith64.exe",
+    "size": 82436,
+    "sha256": "933101fa5be199b60f06c15d0105b78f74cff397d777200b7a2ec1d975464d93"
+  },
+  {
+    "file": "cleaner64.exe",
+    "size": 76288,
+    "sha256": "e246cdf1d84f91e70a84ba850cfa5a0b79c378ebf42863c22d51ad0f0b807bbe"
+  },
+  {
+    "file": "crackme64net.exe",
+    "size": 6144,
+    "sha256": "be19d9aa159f979ed5eeee72e177973600b4af56d99639694d5c1deb3acfe3d5"
+  },
+  {
+    "file": "diskdoctor64.exe",
+    "size": 75776,
+    "sha256": "e532d202b06be4aec3a42ec92891fe0ac685c3dfb60c2e9cb662ae25a07e0470"
+  },
+  {
+    "file": "gameboost64.exe",
+    "size": 86528,
+    "sha256": "5ecf5dbe0354f76679d11276aaf98300db60764d74ca695110f5f70441868673"
+  },
+  {
+    "file": "guardian64.exe",
+    "size": 81408,
+    "sha256": "a04291726cd2821409593e247a30f5d3b66ab8edefb0bc5a13957e571ca71c3d"
+  },
+  {
+    "file": "hideme64.exe",
+    "size": 77312,
+    "sha256": "1fad38658117de6aa8085b702bdb38c2043467a2204e128d05a293ad984dcc53"
+  },
+  {
+    "file": "imagesqueeze64.exe",
+    "size": 86016,
+    "sha256": "a2ab5a00c5a7c48f0b9a3704664ac1ea0c5043baaef88f023278f4a3ab5312f3"
+  },
+  {
+    "file": "importme64.exe",
+    "size": 79360,
+    "sha256": "9983f4403ac32d2beec2600e20eea925472269cd4e09c426ac93848a6728b49c"
+  },
+  {
+    "file": "keygenme64.exe",
+    "size": 75264,
+    "sha256": "2c45987deebeb383d2e518b41a13447aaef707bc9c0fb4e758bb7e8718f4b975"
+  },
+  {
+    "file": "lena38.dll",
+    "size": 3584,
+    "sha256": "89c6f77b7627f11883e4c997a0f5ef04e4dd7962fa1af9b76c987ed0f86f9a6b"
+  },
+  {
+    "file": "linkguard64.exe",
+    "size": 76800,
+    "sha256": "c3118565aa76da49719a4e8c85ab46b1e07e40333cdafbae3293be2326725d28"
+  },
+  {
+    "file": "loader64.exe",
+    "size": 80384,
+    "sha256": "02a4ecb1cc4143ec6253400a5bf1c1c1577ffd8e46b05b99592184ad709b1de8"
+  },
+  {
+    "file": "mailbackup64.exe",
+    "size": 81920,
+    "sha256": "d5857dc3e1131c4d51daa0a35191ecbf280a046453e54176cf34a4c507a3514a"
+  },
+  {
+    "file": "menustudio64.exe",
+    "size": 76800,
+    "sha256": "ba6464aad16cbb98808f0440ee328ec179b903f56607e6dfc69a940aff6a5c8f"
+  },
+  {
+    "file": "nags64.exe",
+    "size": 74240,
+    "sha256": "8b11d6d2cb0f39264f59bd60c97ae553c216e8c76f1cbf82322c998f89e3488f"
+  },
+  {
+    "file": "newscaster64.exe",
+    "size": 80896,
+    "sha256": "2c45e534da854e28be5fd661b5a0664f34c8a6a14844a67409a46661a63d9e33"
+  },
+  {
+    "file": "notekeeper64.exe",
+    "size": 81408,
+    "sha256": "5b06b2c36b0716295183170129958fdd3b26d9e16635e3e98992544d9c850e9e"
+  },
+  {
+    "file": "phonebook64.exe",
+    "size": 75776,
+    "sha256": "2a192d8b919f85635dd206ec734a11fc1d6f7704e171dab3d45c189785fe9587"
+  },
+  {
+    "file": "photocopy64.exe",
+    "size": 80384,
+    "sha256": "b9572d4c66242b60d3dc21f4d4e4d0b1f3bfd85a551b9a0b2fb4808cb24d3406"
+  },
+  {
+    "file": "planner64.exe",
+    "size": 76288,
+    "sha256": "3859b0b6088aafcb39946b4bd35d9c6905eb7d2754861e16e0b928129ab4f67d"
+  },
+  {
+    "file": "puzzle64.exe",
+    "size": 74752,
+    "sha256": "2ad34d6965e5d3c06bc5f01d6bf085524fedee8aac5d574ad00734b658964c9f"
+  },
+  {
+    "file": "rankspy64.exe",
+    "size": 81408,
+    "sha256": "64c0bc39af199d71c8acbea46e802cb0802b47000734cb7f52beed248af0d0f1"
+  },
+  {
+    "file": "redirectme64.exe",
+    "size": 79360,
+    "sha256": "0bc1efd97069a6f1ad9b3ea5047bcb9aa7a3c2b22776afff71e123ef3e36edb3"
+  },
+  {
+    "file": "reg64.dll",
+    "size": 11264,
+    "sha256": "1b220fe5f66baaa8002dfb859b1de3d59abf71d74d6b4ae93d43f9a9799ddacf"
+  },
+  {
+    "file": "regclean64.exe",
+    "size": 80896,
+    "sha256": "a338a989559f2c00bf5682b983489be6d2ad55f7f4c6e069e352cc5f76defffa"
+  },
+  {
+    "file": "registerme64.exe",
+    "size": 74240,
+    "sha256": "58f061ec1383e6006a60f027b62725547c41a90b1bf2501f1f471822642e2ea9"
+  },
+  {
+    "file": "remind64.exe",
+    "size": 82432,
+    "sha256": "6f3fb3941b19974688d223e962c77f96637232bd03bc6b5960b3b20e0aad3de0"
+  },
+  {
+    "file": "reverseme64.exe",
+    "size": 74240,
+    "sha256": "9cc07fc5c78f6f6bce4fd830ec71289df68e92f667dec190df83339f10ce067a"
+  },
+  {
+    "file": "smc64.exe",
+    "size": 75776,
+    "sha256": "89a29ae98e58b63fe788d2314d29138485ff3afd148929125eaf372ca41fb58f"
+  },
+  {
+    "file": "spyguard64.exe",
+    "size": 82944,
+    "sha256": "ab856e1e85c9c3915b85b102f8d81a26ead32ded84f388aa84c456a506dfc27e"
+  },
+  {
+    "file": "starfield64.exe",
+    "size": 110592,
+    "sha256": "15361ab2979402374a87a977876f9c423b6a59182ae7554967c6bde73506b951"
+  },
+  {
+    "file": "stolenme64.exe",
+    "size": 79360,
+    "sha256": "c6427bc1e51566afb8a8b7631de0008acb5e1e918ebfdfb27bf7178865a832ef"
+  },
+  {
+    "file": "timeclock64.exe",
+    "size": 78336,
+    "sha256": "952969e2905810c09522162fc3b557516da4cc9b1a8975c63329807f3f7ddd97"
+  },
+  {
+    "file": "trial64.exe",
+    "size": 75264,
+    "sha256": "1b7aec0739c288f64ebe82a666f068313a748852c7370bbf9bd44b7660fed6e3"
+  },
+  {
+    "file": "typewriter64.exe",
+    "size": 74752,
+    "sha256": "9c083d82e46a79a08db0e8905123910b4df895c349897e28638f662d4ff5f1cd"
+  },
+  {
+    "file": "unpackme64.exe",
+    "size": 74752,
+    "sha256": "54eec41a5ffaaab6487afe4932f91f5829086d6b70452b413f61b1d33aa31ced"
+  },
+  {
+    "file": "vconv64.exe",
+    "size": 82944,
+    "sha256": "0a742b891fc4b1b74fc4d93d86e9cf9a5b6f2cfe40f58123b6dda96893664ad0"
+  },
+  {
+    "file": "voicemail64.exe",
+    "size": 5120,
+    "sha256": "c3e9345567dd4633b5b0f00cc7a21dc26ae2da1274278ab597a52d7bedd39b83"
+  },
+  {
+    "file": "weekplanner64.exe",
+    "size": 77824,
+    "sha256": "95ea7bbfceb68623fbb42434750481ec083c4282c559c6de741e335007b7079d"
+  },
+  {
+    "file": "worldclock64.exe",
+    "size": 80896,
+    "sha256": "0be3b5811b34d8a01ff97e16c84475c79f9c7791d5dda1bedd275509c58ff783"
+  }
+]
