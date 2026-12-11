@@ -1,3 +1,16 @@
+import { HashRouter, Route, Routes } from 'react-router-dom'
+import { AppShell } from '@/components/AppShell'
+import About from '@/pages/About'
+
 export default function App() {
-  return <main className="p-8 text-2xl font-semibold">Reverse Academy</main>
+  return (
+    <HashRouter>
+      <Routes>
+        <Route element={<AppShell />}>
+          <Route path="/" element={<p className="text-muted-foreground">Missions come next.</p>} />
+          <Route path="/about" element={<About />} />
+        </Route>
+      </Routes>
+    </HashRouter>
+  )
 }
