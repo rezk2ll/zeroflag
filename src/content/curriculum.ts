@@ -106,7 +106,7 @@ export const ACTS: Act[] = [
       ...modern,
       vmlock,
       soon('m09', 'Guards guarding guards', 'Fifty checksums that verify each other. Patch one and the rest notice. Take the whole web down.', ['anti-tamper', 'integrity webs'], undefined, 90, 1000),
-      soon('m10', 'Bound to the machine', 'A licence token tied to your hardware and checked by virtualised code: the idea behind Denuvo.', ['hardware binding', 'licence tokens'], undefined, 90, 1000),
+      soon('m10', 'Denuvo-style: bound to the machine', 'The crew’s own build of how Denuvo works: a hardware fingerprint, a signed licence token, and the check buried in a VM with guards on top. Make it run on a box it was never licensed for.', ['hardware binding', 'licence tokens', 'Denuvo internals'], undefined, 120, 1200),
       soon('m11', 'Triggers', 'The check that fires an hour into the program, in fifty places. Find them all before they fire.', ['delayed triggers', 'coverage'], undefined, 90, 1000),
       soon('m12', 'Ring 0 is watching', 'A kernel driver that guards the program. Reverse the driver and see what it can and can’t see.', ['driver reversing', 'anti-cheat concepts'], undefined, 120, 1300),
     ],
@@ -118,7 +118,7 @@ export const ACTS: Act[] = [
     era: 'Capstone',
     blurb: 'Everything at once. Then the other jobs these skills get you.',
     missions: [
-      soon('h01', 'Operation Glasshouse', 'The capstone: the crew’s own Denuvo-style protection around a small game. Packed, virtualised, hardware-bound, guarded, with triggers.', ['everything'], undefined, 240, 2500),
+      soon('h01', 'Operation Glasshouse', 'The capstone: a small game under the crew’s full Denuvo-style protection. Packed, virtualised, hardware-bound, guarded, with triggers.', ['everything'], undefined, 240, 2500),
       soon('h02', 'Write the protector', 'Switch sides. Build a protector and let the crew attack it.', ['protector design'], undefined, 180, 1500),
       soon('h03', 'Sample from the wild', 'A packed dropper lands in the channel. Unpack it, pull its config, write the report.', ['malware analysis'], undefined, 90, 900),
       soon('h04', 'Find the bug', 'Reverse a file parser, find the memory bug, prove it.', ['vulnerability research'], undefined, 90, 900),
