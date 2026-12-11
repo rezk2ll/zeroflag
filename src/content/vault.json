@@ -30,6 +30,11 @@
     "sha256": "e532d202b06be4aec3a42ec92891fe0ac685c3dfb60c2e9cb662ae25a07e0470"
   },
   {
+    "file": "flat64.exe",
+    "size": 74240,
+    "sha256": "655fb2f0f9ec164b7f9b6abe53643215a9774955d8af25f1fd4146517c0f8c0a"
+  },
+  {
     "file": "gameboost64.exe",
     "size": 86528,
     "sha256": "5ecf5dbe0354f76679d11276aaf98300db60764d74ca695110f5f70441868673"

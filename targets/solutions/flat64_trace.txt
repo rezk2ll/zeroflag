@@ -1,0 +1,32 @@
+// flat64: log every block the flattened function runs, with the state that selected it.
+// Run while stopped at 140001200, the start of the function. Then press F9 and read the Log tab.
+// At the start of a block R15D still holds the state the dispatcher just compared.
+$blk = 1400012FA
+call logblock
+$blk = 14000130F
+call logblock
+$blk = 14000132F
+call logblock
+$blk = 140001343
+call logblock
+$blk = 140001368
+call logblock
+$blk = 140001378
+call logblock
+$blk = 140001387
+call logblock
+$blk = 140001399
+call logblock
+$blk = 1400013B6
+call logblock
+$blk = 1400013D0
+call logblock
+$blk = 1400013DB
+call logblock
+ret
+
+logblock:
+bp $blk
+SetBreakpointCondition $blk, 0
+SetBreakpointLog $blk, "state={x:r15d} block={p:cip}"
+ret
