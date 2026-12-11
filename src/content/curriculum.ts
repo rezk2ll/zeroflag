@@ -6,6 +6,7 @@ import { vmlock } from './missions/vmlock'
 import { mba } from './missions/mba'
 import { opaque } from './missions/opaque'
 import { flat } from './missions/flat'
+import { rsalic } from './missions/rsalic'
 import type { Act, Mission } from './types'
 
 const soon = (id: string, title: string, brief: string, skills: string[], binary?: string, minutes = 25, xp = 250): Mission => ({
@@ -96,7 +97,7 @@ export const ACTS: Act[] = [
     era: '2010s → today · obfuscators, VMs, anti-tamper',
     blurb: 'How today’s protections work, and how they are beaten: public-key licences, white-box crypto, obfuscating compilers, code virtualisation, anti-tamper. On our own protectors, built on the same ideas as the commercial ones.',
     missions: [
-      soon('m01', 'Why keygens died', 'A licence signed with a private key can’t be keygenned. So what do crackers do instead?', ['RSA / ECC licences', 'key replacement'], undefined, 40, 500),
+      rsalic,
       soon('m02', 'The key is in the tables', 'White-box AES: the key is dissolved into lookup tables. Get it back with fault injection.', ['white-box crypto', 'DFA'], undefined, 90, 900),
       opaque,
       flat,

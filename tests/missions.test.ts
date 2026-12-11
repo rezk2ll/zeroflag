@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { ALL, PLAYABLE, findMission } from '@/content/curriculum'
-import { checkKeyfile, checkReversemePatch, keygenmeSerial, vaToOffset, checkOpaquePatch, flatSerial, mbaSerial, opaqueSerial, vmcrackSerial, vmlockSerial } from '@/lib/checks'
+import { checkKeyfile, checkReversemePatch, keygenmeSerial, vaToOffset, checkOpaquePatch, checkRsaPatch, flatSerial, mbaSerial, rsaLicence, opaqueSerial, vmcrackSerial, vmlockSerial } from '@/lib/checks'
 import { OPAQUE_BRANCHES } from '@/content/missions/opaque'
 import { FLAT_BLOCKS } from '@/content/missions/flat'
 import { MBA_CALLS } from '@/content/missions/mba'
@@ -360,5 +360,58 @@ describe('Flattened (flat64.exe)', () => {
 
   it('every table row has an option', () => {
     for (const s of findMission('m04')!.steps!) if (s.kind === 'table') for (const r of s.rows) expect(s.options).toContain(r.answer)
+  })
+})
+
+describe('Why keygens died (rsalic64.exe)', () => {
+  const f = new Uint8Array(readFileSync('public/bin/rsalic64.exe'))
+  const at = (va: number, n: number) => [...f.slice(vaToOffset(f, va), vaToOffset(f, va) + n)]
+  const num = (file: string, name: string) =>
+    BigInt('0x' + new RegExp(name + ' = int\\(([^)]*?), 16\\)').exec(readFileSync('targets/solutions/' + file, 'utf8'))![1].replace(/[^0-9A-F]/g, ''))
+  const le = (n: bigint) => Array.from({ length: 128 }, (_, i) => Number((n >> BigInt(8 * i)) & 0xffn))
+  const withKey = (bytes: number[]) => {
+    const g = f.slice()
+    g.set(bytes, vaToOffset(g, 0x14000f0a0))
+    return g
+  }
+  const pow = (b: bigint, e: bigint, m: bigint) => {
+    let r = 1n
+    for (b %= m; e > 0n; e >>= 1n, b = (b * b) % m) if (e & 1n) r = (r * b) % m
+    return r
+  }
+
+  it('signs the licences the patched program accepts', () => {
+    // targets/solutions/test_rsalic64.py typed licences from the same key into the patched program
+    expect(rsaLicence('kestrel')).toMatch(/^0E69D77C07F444DA[0-9A-F]{232}D4C03D4C$/)
+    expect(rsaLicence('abc')).toMatch(/^A0C3A52AD5D1EDA8[0-9A-F]{232}E85A761E$/)
+    const n = num('rsalic64_crewkey.py', 'N')
+    for (const name of ['kestrel', 'mov_eax', 'patchwork']) {
+      const m = pow(BigInt('0x' + rsaLicence(name)), 65537n, n).toString(16).padStart(256, '0')
+      expect(m).toBe('0001' + 'f'.repeat(250 - 2 * name.length) + '00' + [...name].map((c) => c.charCodeAt(0).toString(16)).join(''))
+    }
+  })
+
+  it('holds the vendor key and the RSA code where the mission says', () => {
+    expect(at(0x14000f0a0, 128)).toEqual(le(num('rsalic64_vendor.py', 'N')))
+    expect(vaToOffset(f, 0x14000f0a0)).toBe(0xd8a0)
+    expect(at(0x1400013a1, 6)).toEqual([0x41, 0xbf, 0x01, 0x00, 0x01, 0x00]) // mov r15d, 10001
+    expect(at(0x1400013c4, 4)).toEqual([0x45, 0x0f, 0xa3, 0xf7]) // bt r15d, r14d
+    expect(at(0x14000146b, 5)).toEqual([0xb8, 0xff, 0x03, 0x00, 0x00]) // mov eax, 3FF
+    expect(at(0x14000131e, 6)).toEqual([0x41, 0xb8, 0x80, 0x00, 0x00, 0x00]) // mov r8d, 80
+    // the genuine licence of the lesson checks out with the public key alone
+    const m = pow(num('rsalic64_vendor.py', 'KESTREL'), 65537n, num('rsalic64_vendor.py', 'N')).toString(16)
+    expect(m).toBe('1' + 'f'.repeat(236) + '00' + '6b65737472656c')
+  })
+
+  it('judges the patched program', () => {
+    const crew = le(num('rsalic64_crewkey.py', 'N'))
+    expect(checkRsaPatch(f)).toMatch(/still Blinksoft/)
+    expect(checkRsaPatch(withKey(crew))).toBeNull()
+    expect(checkRsaPatch(withKey([...crew].reverse()))).toMatch(/backwards/)
+    expect(checkRsaPatch(withKey(crew.map((b, i) => (i === 5 ? b ^ 1 : b))))).toMatch(/neither/)
+    const jumped = withKey(crew)
+    jumped[vaToOffset(jumped, 0x14000132f)] = 0x31
+    expect(checkRsaPatch(jumped)).toMatch(/compare after memcmp/)
+    expect(checkRsaPatch(new Uint8Array(readFileSync('public/bin/flat64.exe')))).toMatch(/not rsalic64/)
   })
 })

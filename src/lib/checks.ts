@@ -1,3 +1,4 @@
+import crewKeyText from '../../targets/solutions/rsalic64_crewkey.py?raw'
 // Checks for work done on the real practice programs. Everything runs in the browser.
 
 /** file offset of a virtual address in a 64-bit PE, or -1 */
@@ -189,4 +190,61 @@ export function flatSerial(name: string): string {
   const b = Math.imul((a + h) >>> 0, 0x9e3779b1 | 0) >>> 0
   const h8 = (v: number) => v.toString(16).toUpperCase().padStart(8, '0')
   return `${h8(a)}-${h8(b)}`
+}
+
+/** the crew key of the mission "Why keygens died", read from the file the lesson hands out */
+const crewNumber = (name: string) => {
+  const m = new RegExp(name + ' = int\\(([^)]*?), 16\\)').exec(crewKeyText)
+  if (!m) throw new Error('crew key: ' + name + ' not found')
+  return BigInt('0x' + m[1].replace(/[^0-9A-Fa-f]/g, ''))
+}
+const CREW_N = crewNumber('N')
+const CREW_D = crewNumber('D')
+
+const modpow = (base: bigint, exp: bigint, mod: bigint) => {
+  let r = 1n
+  let b = base % mod
+  for (let e = exp; e > 0n; e >>= 1n) {
+    if (e & 1n) r = (r * b) % mod
+    b = (b * b) % mod
+  }
+  return r
+}
+
+/**
+ * rsalic64.exe, mission "Why keygens died": the licence for a name (3 to 32 characters), signed with the crew key.
+ * The same steps as targets/solutions/rsalic64_sign.py.
+ */
+export function rsaLicence(name: string): string {
+  const bytes = [0x00, 0x01, ...Array(125 - name.length).fill(0xff), 0x00, ...[...name].map((c) => c.charCodeAt(0) & 0xff)]
+  const block = BigInt('0x' + bytes.map((b) => b.toString(16).padStart(2, '0')).join(''))
+  return modpow(block, CREW_D, CREW_N).toString(16).toUpperCase().padStart(256, '0')
+}
+
+/**
+ * rsalic64.exe, mission "Why keygens died": the 128 bytes of the modulus must be the crew's N, and the check untouched.
+ * Returns null when right, or a message that helps.
+ */
+export function checkRsaPatch(f: Uint8Array): string | null {
+  const key = vaToOffset(f, 0x14000f0a0)
+  const code: [number, number[]][] = [
+    [0x140001132, [0xe8, 0x59, 0x00, 0x00, 0x00]],
+    [0x140001315, [0xe8, 0x36, 0x00, 0x00, 0x00]],
+    [0x1400013a1, [0x41, 0xbf, 0x01, 0x00, 0x01, 0x00]],
+    [0x140001470, [0x4c, 0x8d, 0x0d, 0x29, 0xdc, 0x00, 0x00]],
+  ]
+  if (key < 0 || vaToOffset(f, 0x1400013a1) < 0 || !eq(f, vaToOffset(f, 0x1400013a1), code[2][1]))
+    return 'This is not rsalic64.exe (or its RSA code is damaged). Start again from a fresh copy from the Vault.'
+  for (const [va, bytes] of code)
+    if (!eq(f, vaToOffset(f, va), bytes)) return `The code at ${hx(va)} was changed. This crack removes no check: only the 128 key bytes change. Start again from the original.`
+  if (!eq(f, vaToOffset(f, 0x14000132f), [0x85, 0xc0, 0x41, 0x0f, 0x94, 0xc6]))
+    return 'The compare after memcmp (14000132F) was changed. Leave it: with the crew key in place it passes on its own.'
+  let n = 0n
+  for (let i = 127; i >= 0; i--) n = (n << 8n) | BigInt(f[key + i])
+  if (n === CREW_N) return null
+  let reversed = 0n
+  for (let i = 0; i < 128; i++) reversed = (reversed << 8n) | BigInt(f[key + i])
+  if (reversed === CREW_N) return 'The crew key is there, but backwards. The program stores N lowest byte first: use byte order "little".'
+  if (eq(f, key, [0x5d, 0xe3, 0x0e, 0x0a, 0xca, 0xfc, 0x66, 0xb7])) return 'The key at 14000F0A0 is still Blinksoft’s. Did you upload the new file?'
+  return 'The 128 bytes at 14000F0A0 are neither Blinksoft’s key nor the crew’s. Check that you wrote all 128 bytes of the crew N at file offset D8A0.'
 }
