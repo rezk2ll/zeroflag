@@ -15,6 +15,7 @@ zig cc -target x86_64-windows-gnu -O1 -s -o bin/vmcrack64.exe src/vmcrack64.c ||
 python -I vm2_asm.py || exit 1
 zig cc -target x86_64-windows-gnu -O1 -s -o bin/vmlock64.exe src/vmlock64.c || exit 1
 zig cc -target x86_64-windows-gnu -O1 -s -o bin/mbacheck64.exe src/mbacheck64.c || exit 1
+zig cc -target x86_64-windows-gnu -O1 -s -o bin/opaque64.exe src/opaque64.c || exit 1
 # lesson 38: a DLL of our own (no C runtime: its entry point is our code; fixed base 0x10000000)
 # and the program that imports from it
 zig cc -target x86_64-windows-gnu -O1 -s -shared -nostdlib -isystem "$ZIG/lib/libc/include/any-windows-any" -fno-builtin   -mno-stack-arg-probe -fno-stack-protector -e DllEntry -Wl,--image-base=0x10000000   -o bin/lena38.dll src/lena38dll.c src/lena38dll.def -luser32 -lkernel32 -lntdll || exit 1
