@@ -318,3 +318,22 @@ export function checkGuardPatch(f: Uint8Array): string | null {
   }
   return null
 }
+
+const rol32 = (v: number, n: number) => ((v << n) | (v >>> (32 - n))) >>> 0
+/** the six keys of anchor64.exe: in no file, only in a licence xored with the right machine's hashes (targets/anchor_gen.py) */
+const ANCHOR_KEYS = [0x4b1d0ff5, 0xc0deba5e, 0x0ffb1a5e, 0x5eedface, 0x7a11b0a7, 0x1ceb00da]
+
+/**
+ * anchor64.exe, mission "Denuvo-style: bound to the machine": the export code the program prints for a word
+ * when every key is right. The same maths as export() in targets/anchor_gen.py (the bytecode, written out).
+ */
+export function anchorExport(word: string): string {
+  const k = ANCHOR_KEYS
+  let r = k[2]
+  for (const ch of [...word].slice(0, 32)) r = rol32((Math.imul((r ^ (ch.charCodeAt(0) & 0xff)) >>> 0, 0x01000193) + k[3]) >>> 0, 5)
+  const v = (r ^ rol32(k[3], 11)) >>> 0
+  const a = (v ^ k[4]) >>> 0
+  let b = Math.imul((rol32(v, 9) + k[5]) >>> 0, 0x85ebca6b) >>> 0
+  b = (b ^ (b >>> 13)) >>> 0
+  return hx(a).padStart(8, '0') + '-' + hx(b).padStart(8, '0')
+}

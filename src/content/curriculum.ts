@@ -7,6 +7,7 @@ import { mba } from './missions/mba'
 import { opaque } from './missions/opaque'
 import { flat } from './missions/flat'
 import { rsalic } from './missions/rsalic'
+import { anchor } from './missions/anchor'
 import { guards } from './missions/guards'
 import type { Act, Mission } from './types'
 
@@ -107,7 +108,7 @@ export const ACTS: Act[] = [
       ...modern,
       vmlock,
       guards,
-      soon('m10', 'Denuvo-style: bound to the machine', 'The crew’s own build of how Denuvo works: a hardware fingerprint, a signed licence token, and the check buried in a VM with guards on top. Make it run on a box it was never licensed for.', ['hardware binding', 'licence tokens', 'Denuvo internals'], undefined, 120, 1200),
+      anchor,
       soon('m11', 'Triggers', 'The check that fires an hour into the program, in fifty places. Find them all before they fire.', ['delayed triggers', 'coverage'], undefined, 90, 1000),
       soon('m12', 'Ring 0 is watching', 'A kernel driver that guards the program. Reverse the driver and see what it can and can’t see.', ['driver reversing', 'anti-cheat concepts'], undefined, 120, 1300),
     ],

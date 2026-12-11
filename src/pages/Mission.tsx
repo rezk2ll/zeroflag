@@ -122,6 +122,11 @@ export default function Mission() {
             <Download className="size-3.5" /> {m.binary}
           </a>
         )}
+        {m.extras?.map((f) => (
+          <a key={f} href={`${import.meta.env.BASE_URL}bin/${f}`} download className="flex items-center gap-1 text-primary hover:underline">
+            <Download className="size-3.5" /> {f}
+          </a>
+        ))}
       </div>
 
       <div className="mb-6 flex gap-1" aria-label={`Step ${idx + 1} of ${steps.length}`}>

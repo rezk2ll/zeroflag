@@ -95,6 +95,8 @@ export interface Mission {
   target?: string
   /** file in /bin */
   binary?: string
+  /** more files in /bin that the mission needs (licence files, crew tools) */
+  extras?: string[]
   minutes: number
   xp: number
   skills: string[]

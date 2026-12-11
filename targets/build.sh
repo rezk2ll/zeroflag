@@ -20,6 +20,9 @@ zig cc -target x86_64-windows-gnu -O1 -s -o bin/flat64.exe src/flat64.c || exit 
 python -I rsa_keys.py > /dev/null   # writes src/rsalic64_key.h (the vendor modulus)
 zig cc -target x86_64-windows-gnu -O1 -s -o bin/rsalic64.exe src/rsalic64.c || exit 1
 zig cc -target x86_64-windows-gnu -O1 -s -o bin/guard64.exe src/guard64.c || exit 1
+python -I anchor_gen.py > /dev/null   # writes src/anchor64_code.h, bin/blinknote.lic, bin/kestrel_box.txt
+zig cc -target x86_64-windows-gnu -O1 -s -o bin/anchor64.exe src/anchor64.c || exit 1
+zig cc -target x86_64-windows-gnu -O1 -s -o bin/fpdump64.exe src/fpdump64.c || exit 1
 # lesson 38: a DLL of our own (no C runtime: its entry point is our code; fixed base 0x10000000)
 # and the program that imports from it
 zig cc -target x86_64-windows-gnu -O1 -s -shared -nostdlib -isystem "$ZIG/lib/libc/include/any-windows-any" -fno-builtin   -mno-stack-arg-probe -fno-stack-protector -e DllEntry -Wl,--image-base=0x10000000   -o bin/lena38.dll src/lena38dll.c src/lena38dll.def -luser32 -lkernel32 -lntdll || exit 1
@@ -77,6 +80,7 @@ python -I lena_protect.py bin/vconv64.exe imports steal crc   # lesson 39: our "
 python -I lena_compact.py bin/reg64.dll                       # ...and our "PECompact" on the DLL
 python -I hm_seal.py bin/hideme64.exe                         # lesson 40: .text writable, checksum balanced
 python -I seal_guard64.py bin/guard64.exe   # after noaslr: fills the guard table (mission "Guards guarding guards")
+python -I seal_anchor64.py bin/anchor64.exe # same for the mission "Denuvo-style: bound to the machine"
 python -I crc_seal.py bin/spyguard64.exe   # last: any later change to the file breaks its seal (lesson 33)
 ls -l bin
 # .NET practice programs (lessons 09-10), built with the C# compiler that ships with Windows

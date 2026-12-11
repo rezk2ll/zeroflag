@@ -2,7 +2,8 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { ALL, PLAYABLE, findMission } from '@/content/curriculum'
-import { checkKeyfile, checkReversemePatch, keygenmeSerial, vaToOffset, checkGuardPatch, checkOpaquePatch, checkRsaPatch, guardSum, flatSerial, mbaSerial, rsaLicence, opaqueSerial, vmcrackSerial, vmlockSerial } from '@/lib/checks'
+import { ANCHOR_SOURCES } from '@/content/missions/anchor'
+import { anchorExport, checkKeyfile, checkReversemePatch, keygenmeSerial, vaToOffset, checkGuardPatch, checkOpaquePatch, checkRsaPatch, guardSum, flatSerial, mbaSerial, rsaLicence, opaqueSerial, vmcrackSerial, vmlockSerial } from '@/lib/checks'
 import { OPAQUE_BRANCHES } from '@/content/missions/opaque'
 import { FLAT_BLOCKS } from '@/content/missions/flat'
 import { MBA_CALLS } from '@/content/missions/mba'
@@ -483,5 +484,46 @@ describe('Guards guarding guards (guard64.exe)', () => {
     const cc = crack([0, 1, 2, 3], false)
     expect(checkGuardPatch(cc)).toMatch(/still Blinksoft/)
     expect(checkGuardPatch(new Uint8Array(readFileSync('public/bin/rsalic64.exe')))).toMatch(/not guard64/)
+  })
+})
+
+describe('Denuvo-style: bound to the machine (anchor64.exe)', () => {
+  const f = new Uint8Array(readFileSync('public/bin/anchor64.exe'))
+  const at = (va: number) => va - 0x140001000 + 0x400
+  const bytes = (va: number, n: number) => [...f.subarray(at(va), at(va) + n)].map((b) => b.toString(16).padStart(2, '0')).join(' ')
+
+  it('export codes match the real program (targets/solutions/test_anchor64.py)', () => {
+    expect(anchorExport('hello')).toBe('DCA2EA74-67A1335D')
+    expect(anchorExport('kestrel')).toBe('A3ACCB41-4F34EF5B')
+  })
+
+  it('the code the lesson quotes is in the file', () => {
+    expect(bytes(0x140001829, 2)).toBe('0f a2')
+    expect(bytes(0x14000183b, 2)).toBe('0f a2')
+    expect(bytes(0x1400022a7, 2)).toBe('0f a2')
+    expect(bytes(0x140001b55, 9)).toBe('65 48 8b 04 25 60 00 00 00')
+    expect(bytes(0x140001a85, 7)).toBe('8b 14 25 60 02 fe 7f')
+    expect(bytes(0x140002294, 12)).toBe('44 69 0c 25 60 02 fe 7f b1 79 37 9e')
+    expect(bytes(0x1400022a0, 9)).toBe('b8 01 00 00 00 31 c9 0f a2')
+    expect(bytes(0x140001964, 5)).toBe('35 79 5b 3d 1f')
+    for (const va of [0x14000191a, 0x14000199f, 0x140001a74, 0x140001b4d, 0x140001bc4]) expect(bytes(va, 1)).toBe('c3')
+    let hits = 0
+    for (let i = 0x400; i < 0x400 + 0xe986 - 1; i++) if (f[i] === 0x0f && f[i + 1] === 0xa2) hits++
+    expect(hits).toBe(3)
+  })
+
+  it('the guard table is where the lesson says', () => {
+    const dv = new DataView(f.buffer, f.byteOffset, f.byteLength)
+    expect(dv.getUint32(0x13800, true)).toBe(0x10120)
+    expect(dv.getUint32(0x13800 + 12 + 4, true)).toBe(0x158d)
+  })
+
+  it('the licence and the box file are served', () => {
+    expect(readFileSync('public/bin/blinknote.lic').length).toBe(128)
+    expect(readFileSync('public/bin/kestrel_box.txt', 'utf8')).toMatch(/KESTREL-PC/)
+  })
+
+  it('the source table matches the collectors', () => {
+    expect(ANCHOR_SOURCES.map((r) => r[0])).toEqual(['140001820', '140001920', '1400019A0', '140001A80', '140001B50'])
   })
 })

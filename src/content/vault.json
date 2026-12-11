@@ -1,5 +1,10 @@
 [
   {
+    "file": "anchor64.exe",
+    "size": 82432,
+    "sha256": "ac7c9f70492274d051dd5737deedf8925da896e75d58960c284b1dafef077e91"
+  },
+  {
     "file": "antidebug64.exe",
     "size": 74752,
     "sha256": "edbe2a70fbd95fe689b2e71cc6cdaaa294138408b9f1693cc0fdf768ecae531f"
@@ -33,6 +38,11 @@
     "file": "flat64.exe",
     "size": 74240,
     "sha256": "655fb2f0f9ec164b7f9b6abe53643215a9774955d8af25f1fd4146517c0f8c0a"
+  },
+  {
+    "file": "fpdump64.exe",
+    "size": 73728,
+    "sha256": "93404c8912d0c361494c0d186ee7240ee6df04224014df864784d2fec3451cdb"
   },
   {
     "file": "gameboost64.exe",

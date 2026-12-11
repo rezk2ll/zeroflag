@@ -1,0 +1,32 @@
+// anchor64.exe: one run with kestrel's numbers, set from the debugger. Start it with init, run to the entry point, then scriptexec this file.
+// Only hardware breakpoints (the guards read the code), and never more than one at a time: there are four debug registers.
+// cpu collector returns: give it kestrel's hash
+bph 14000191A, x
+run
+eax = 58AD8FBD
+bphc 14000191A
+// volume collector returns: give it kestrel's hash
+bph 14000199F, x
+run
+eax = 4EFE6B41
+bphc 14000199F
+// computer collector returns: give it kestrel's hash
+bph 140001A74, x
+run
+eax = 309D753
+bphc 140001A74
+// kusd collector returns: give it kestrel's hash
+bph 140001B4D, x
+run
+eax = 435D1883
+bphc 140001B4D
+// peb collector returns: give it kestrel's hash
+bph 140001BC4, x
+run
+eax = F875A652
+bphc 140001BC4
+// end of the export function: first half is stored at [RSI], second half is in ECX
+bph 1400022D5, x
+run
+log "export code: {x:dword:[rsi]}-{x:ecx}"
+bphc 1400022D5

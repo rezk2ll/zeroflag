@@ -9,6 +9,7 @@ import vault from '@/content/vault.json'
 const EXTRA: Record<string, string> = {
   'loader64.exe': 'The crew’s loader, used in the run-time patching missions',
   'lena38.dll': 'Part of starfield64.exe',
+  'fpdump64.exe': 'The crew’s fingerprint dump, used with anchor64.exe',
   'reg64.dll': 'Part of vconv64.exe',
 }
 
