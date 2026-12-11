@@ -1,6 +1,9 @@
 // Act 1: real programs, a real debugger. The app serves the targets and checks the result.
 import { checkKeyfile, checkReversemePatch, keygenmeSerial } from '@/lib/checks'
-import type { Mission } from '../types'
+import type { Mission, Run64 } from '../types'
+
+const goodboy = (r: Run64) => r.boxes.some((b) => b.startsWith('You really did it'))
+const WINMAIN: [number, number] = [0x140001000, 0x140001103]
 
 export const classic: Mission[] = [
   {
@@ -168,11 +171,32 @@ Between the first check and the goodboy are three more checks. You don't need to
 `,
       },
       {
+        kind: 'debug64',
+        title: 'Rehearse it here',
+        intro: `
+Below is the **real** \`reverseme64.exe\`, the same bytes you downloaded, running in a small CPU inside this page. Windows functions like \`CreateFileA\` are played by stand-ins, and the **Windows calls** tab shows what each one answered.
+
+Use it to try your idea before you do it for real. It is a rehearsal: the hand-in at the end has to come from x64dbg on your own machine.
+`,
+        task: 'There is no keyfile. Patch the program so that it shows **You really did it! Congratz !!!** anyway. Select a line, press **Space**, type the new instruction.',
+        binary: 'reverseme64.exe',
+        start: 0x140001000,
+        view: WINMAIN,
+        canPatch: true,
+        goal: (r) => goodboy(r) && !r.hasFiles,
+        hints: [
+          'Run it once with **F9** and open the **Windows calls** tab: `CreateFileA` did not find the file.',
+          'The goodboy text is loaded at `1400010DF`. You want to get there right after the `call` to CreateFileA returns.',
+          'Select the `cmp rax, ...` line at `140001040`, press **Space** and type `jmp 0x1400010DF`.',
+        ],
+        win: 'It works here. The bytes you just wrote are `E9 9A 00 00 00`: a near jump, 5 bytes, over the `cmp` and into the first byte of the `jne`. Now do the same on your machine.',
+      },
+      {
         kind: 'read',
         title: 'Patch and save',
-        tldr: 'Assemble `jmp 0x1400010DF` at 140001040, then Ctrl+P → Patch File.',
+        tldr: 'In x64dbg: assemble `jmp 0x1400010DF` at 140001040, then Ctrl+P → Patch File.',
         body: `
-Restart with **Ctrl+F2** and press **F9** to get back to the entry point.
+Now for real, in x64dbg on your own machine. Restart with **Ctrl+F2** and press **F9** to get back to the entry point.
 
 - Press **Ctrl+G**, type \`140001040\`, Enter.
 - Press **Space** and type \`jmp 0x1400010DF\`. Leave **Fill with NOPs** ticked. OK.
@@ -273,6 +297,27 @@ Put a breakpoint on \`1400010AA\`, run with **F9**, and press F9 again and again
 
 Which character is \`0x47\`? Find out, then build the keyfile.
 `,
+      },
+      {
+        kind: 'debug64',
+        title: 'Try keyfiles here',
+        intro: `
+The real program again, in the page. This time you may not patch anything.
+
+Open the **Files** tab under the code and create a \`Keyfile.dat\`. Then put a breakpoint on \`1400010AA\` (click the dot left of the address), press **F9** a few times and watch **RCX**: it holds the character the loop is looking at.
+`,
+        task: 'Without patching, make the program show **You really did it! Congratz !!!** by giving it a keyfile it accepts.',
+        binary: 'reverseme64.exe',
+        start: 0x140001000,
+        view: WINMAIN,
+        canFiles: true,
+        goal: (r) => goodboy(r) && !r.patched,
+        hints: [
+          'Start with a file containing `ABCDEFGH`. Which message do you get, and what does the **Windows calls** tab say ReadFile read?',
+          'Rule one is the size: 16 bytes or more. Rule two is the count in `eax` when the loop ends.',
+          'The loop adds 1 to eax each time the character is `0x47`. Put the alphabet in the file and see at which letter the `je` is taken.',
+        ],
+        win: 'The untouched program accepts your keyfile. Now make the same file on your disk, next to the real reverseme64.exe, and run it there.',
       },
       {
         kind: 'upload',
