@@ -80,6 +80,11 @@
     "sha256": "d5857dc3e1131c4d51daa0a35191ecbf280a046453e54176cf34a4c507a3514a"
   },
   {
+    "file": "mbacheck64.exe",
+    "size": 74752,
+    "sha256": "85d02c371f0e87621f72a58bd58b17cc999fdeeb9162d20db68653fd5c6baad1"
+  },
+  {
     "file": "menustudio64.exe",
     "size": 76800,
     "sha256": "ba6464aad16cbb98808f0440ee328ec179b903f56607e6dfc69a940aff6a5c8f"

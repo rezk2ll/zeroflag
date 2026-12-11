@@ -1,0 +1,44 @@
+// mbacheck64: ask each of the four hidden functions for five values.
+// Run while stopped anywhere inside the check, for example at 1400011E7.
+// The functions only read ECX and EDX and only write EAX, so calling them again and again is safe.
+// A breakpoint on one of the calls would make the step over it stop early, so all breakpoints go first.
+bc
+$site = 1400011E7
+call probe
+$site = 1400011F3
+call probe
+$site = 140001204
+call probe
+$site = 14000120D
+call probe
+log "done. Restart the program before you go on: the registers changed and your breakpoints are gone."
+ret
+
+probe:
+log "call at {p:$site}"
+cip = $site
+rcx = 0
+rdx = 0
+sto
+log "  f(0, 0) = {x:eax}"
+cip = $site
+rcx = 0
+rdx = 1
+sto
+log "  f(0, 1) = {x:eax}"
+cip = $site
+rcx = 1
+rdx = 0
+sto
+log "  f(1, 0) = {x:eax}"
+cip = $site
+rcx = 1
+rdx = 1
+sto
+log "  f(1, 1) = {x:eax}"
+cip = $site
+rcx = 12345678
+rdx = 9ABCDEF0
+sto
+log "  f(12345678, 9ABCDEF0) = {x:eax}"
+ret
