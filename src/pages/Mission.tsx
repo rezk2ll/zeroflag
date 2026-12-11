@@ -84,8 +84,8 @@ export default function Mission() {
         <Trophy className="mx-auto size-10 text-primary" />
         <h1 className="text-2xl font-semibold tracking-tight">Released: {m.title}</h1>
         <p className="text-muted-foreground">
-          {wasDone ? 'Done again. Repeating is how it sticks.' : `+${m.xp} XP`}
-          {hints > 0 && ` · ${hints} hint${hints > 1 ? 's' : ''} used, which is what they are for`}
+          {wasDone ? 'Done again. Reps are how it sticks.' : `+${m.xp} XP`}
+          {hints > 0 && ` · ${hints} hint${hints > 1 ? 's' : ''} used. that is what they are for`}
         </p>
         <div className="text-left">
           <Nfo m={m} handle={p.handle || 'recruit'} />

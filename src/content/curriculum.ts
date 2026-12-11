@@ -26,7 +26,7 @@ export const ACTS: Act[] = [
     no: 0,
     title: 'Boot camp',
     era: 'In your browser',
-    blurb: 'From “what is a byte” to your first crack, in a debugger that runs on this page. Nothing to install.',
+    blurb: 'From “what is a byte” to your first crack, in a debugger that runs on this page. Nothing to install, no excuses.',
     missions: bootcamp,
   },
   {
@@ -34,7 +34,7 @@ export const ACTS: Act[] = [
     no: 1,
     title: 'The classic era',
     era: '2000s · x64dbg',
-    blurb: 'Real programs and a real debugger. Patches, nags, trials, keyfiles, serials and keygens: the craft Lena151 taught, on 64-bit targets.',
+    blurb: 'Real exes, real debugger. Patches, nags, trials, keyfiles, serials and keygens: the craft Lena151 taught, on 64-bit targets.',
     missions: [
       ...classic,
       soon('c05', 'Kill the nag', 'A nag screen at start and at exit, and a PE header that fights back.', ['nag removal', 'PE header'], 'registerme64.exe'),
@@ -76,7 +76,7 @@ export const ACTS: Act[] = [
     no: 3,
     title: 'The decompiler changes everything',
     era: '2019 → today · Ghidra, scripting, automation',
-    blurb: 'For decades crackers read assembly line by line. Then a free decompiler arrived. Work the modern way: read C, script the tools, and let solvers and emulators do what used to take days.',
+    blurb: 'For decades you read assembly line by line, or you paid for IDA. Then Ghidra dropped, free. Work the way people work now: read C, script the tools, and let solvers and emulators eat what used to take days.',
     missions: [
       soon('d01', 'Ghidra, first contact', 'Load KeygenMe again and get its algorithm as C in five minutes.', ['Ghidra', 'decompiler'], 'keygenme64.exe', 20, 250),
       soon('d02', 'Name things', 'Rename, retype, add structs: turn decompiler noise into readable code.', ['types', 'structs', 'x64 calling convention'], 'weekplanner64.exe'),
@@ -95,7 +95,7 @@ export const ACTS: Act[] = [
     no: 4,
     title: 'Modern protections',
     era: '2010s → today · obfuscators, VMs, anti-tamper',
-    blurb: 'How today’s protections work, and how they are beaten: public-key licences, white-box crypto, obfuscating compilers, code virtualisation, anti-tamper. On our own protectors, built on the same ideas as the commercial ones.',
+    blurb: 'What ships today and how it falls: public-key licences, white-box crypto, obfuscating compilers, code virtualisation, anti-tamper. On protectors the crew wrote, built on the same ideas as the commercial ones.',
     missions: [
       rsalic,
       soon('m02', 'The key is in the tables', 'White-box AES: the key is dissolved into lookup tables. Get it back with fault injection.', ['white-box crypto', 'DFA'], undefined, 90, 900),
@@ -116,11 +116,11 @@ export const ACTS: Act[] = [
     no: 5,
     title: 'Hero',
     era: 'Capstone',
-    blurb: 'Everything together, and what the skills are for outside the crew.',
+    blurb: 'Everything at once. Then the other jobs these skills get you.',
     missions: [
-      soon('h01', 'Operation Glasshouse', 'The capstone: our own Denuvo-style protection around a small game. Packed, virtualised, hardware-bound, guarded, with triggers.', ['everything'], undefined, 240, 2500),
+      soon('h01', 'Operation Glasshouse', 'The capstone: the crew’s own Denuvo-style protection around a small game. Packed, virtualised, hardware-bound, guarded, with triggers.', ['everything'], undefined, 240, 2500),
       soon('h02', 'Write the protector', 'Switch sides. Build a protector and let the crew attack it.', ['protector design'], undefined, 180, 1500),
-      soon('h03', 'The same skills, for good', 'Unpack a (harmless, home-made) malware sample and write the report.', ['malware analysis'], undefined, 90, 900),
+      soon('h03', 'Sample from the wild', 'A packed dropper lands in the channel. Unpack it, pull its config, write the report.', ['malware analysis'], undefined, 90, 900),
       soon('h04', 'Find the bug', 'Reverse a file parser, find the memory bug, prove it.', ['vulnerability research'], undefined, 90, 900),
     ],
   },

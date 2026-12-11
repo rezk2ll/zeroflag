@@ -2,35 +2,39 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 
 const RULES = [
   {
-    t: 'The crew is a story',
-    b: 'OFFBY1, kestrel, mov_eax and patchwork are made up. So are the vendors and their programs. The story is there because a mission with a deadline is more fun than a chapter with a number.',
+    t: 'Who is who',
+    b: 'kestrel runs OFFBY1 and picks the targets. mov_eax reads code faster than you read this and explains it once. patchwork tests every release on a clean box before it leaves the channel. You are the new one.',
   },
   {
     t: 'Every target is ours',
-    b: 'All programs in the Vault were written for this academy. Take them apart, patch them, keygen them, share your solutions. Nothing here belongs to anyone else.',
+    b: 'Every exe in the Vault was coded by the crew for this, and the source of each one is in the repo. Rip them apart, patch them, keygen them, post your solutions, write your own tutorials about them.',
   },
   {
-    t: 'Outside the academy',
-    b: 'The same skills are used every day for malware analysis, vulnerability research, making software work together, modding and preserving old programs. Breaking the protection of software you have no right to break is illegal in most countries. Keep the two apart.',
+    t: 'Nothing ships untested',
+    b: 'Every address, byte, serial and command in a mission was run against the real exe before it went in, and a test pins it. If a mission tells you RAX holds a value, somebody stopped a debugger there and read it.',
   },
   {
-    t: 'Your machine, not only your browser',
-    b: 'The debugger in the page is for the first steps and for rehearsing. From Act 1 on, every mission is finished on your own PC with the real tools (x64dbg, Ghidra, your own scripts), and what you hand in comes from there.',
+    t: 'Your box, not your browser',
+    b: 'The debugger in the page is for boot camp and for rehearsing. From Act 1 on, a mission is finished on your own machine with the real tools (x64dbg, Ghidra, your own scripts), and what you hand in comes from there.',
   },
   {
-    t: 'About the modern protections',
-    b: 'The last acts cover how current protections work: code virtualisation, hardware-bound licences, integrity checks, the ideas behind products like Denuvo and VMProtect. You practise on our own protectors built on the same ideas, not on the commercial products or on games.',
+    t: 'A release is a release',
+    b: 'A patch has to survive a clean run. A keygen has to work for any name, not for the one you fished. Hints cost nothing, use them. Skipping the hand-in gets you nowhere, the next mission assumes you did it.',
   },
   {
-    t: 'Where this comes from',
-    b: "The idea of learning by cracking small targets step by step comes from Lena151's tutorials from 2006. The lessons and programs here are new, and they go on to 64-bit code, decompilers and today's protections.",
+    t: 'The modern stuff',
+    b: 'The last acts take apart how current protections work: code virtualisation, obfuscating compilers, public-key licences, anti-tamper, hardware binding. You train on protectors the crew wrote on the same ideas as VMProtect, Themida and Denuvo, small enough to finish in an evening.',
+  },
+  {
+    t: 'Respect',
+    b: "Learning by cracking small targets, one trick per lesson, is how Lena151 taught a generation in 2006. This is the same road, rebuilt for 64-bit code, decompilers and today's protections. Greetz to everyone who ever wrote a crackme and a tutorial for it.",
   },
 ]
 
 export default function About() {
   return (
     <div className="mx-auto max-w-2xl space-y-4">
-      <h1 className="text-2xl font-semibold tracking-tight">House rules</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">Crew rules</h1>
       {RULES.map((r) => (
         <Card key={r.t}>
           <CardHeader>

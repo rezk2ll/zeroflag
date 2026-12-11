@@ -89,10 +89,11 @@ export const bootcamp: Mission[] = [
         kind: 'chat',
         title: 'You got an invite',
         lines: [
-          { who: 'kestrel', text: 'so you are @handle. mov_eax says you want in.' },
-          { who: 'you', text: 'I do. I have never cracked anything though.' },
-          { who: 'kestrel', text: 'nobody had, once. we train on our own programs, so nobody gets hurt and nobody gets sued.' },
-          { who: 'mov_eax', text: 'first thing: a program is just a long row of numbers. learn to read the numbers and nothing can hide from you.' },
+          { who: 'kestrel', text: 'so you are @handle. mov_eax vouched for you. that buys you a trial, not a seat.' },
+          { who: 'you', text: 'never cracked anything.' },
+          { who: 'kestrel', text: 'everybody starts at zero. six trainers. clear them and you get real targets.' },
+          { who: 'mov_eax', text: 'rule one. a program is a row of numbers. read the numbers and nothing in it can hide from you.' },
+          { who: 'patchwork', text: 'i test whatever you hand in. on a clean box. if it breaks there, it gets nuked.' },
         ],
       },
       {
@@ -110,6 +111,8 @@ We don't write bytes in decimal. We write them in **hexadecimal** (hex): sixteen
 Two hex digits make one byte. The left digit counts sixteens, the right digit counts ones. So \`2A\` is 2 × 16 + 10 = **42**.
 
 To show that a number is hex, people write \`0x2A\` or \`2Ah\`. Same thing.
+
+Why hex and not decimal? One hex digit is exactly four bits, so two digits are exactly one byte. Every tool you will touch (debugger, hex editor, disassembler) talks hex. Give it a week and you stop translating.
 `,
       },
       {
@@ -126,6 +129,36 @@ To show that a number is hex, people write \`0x2A\` or \`2Ah\`. Same thing.
             answer: '12345678',
             hint: 'Read the bytes from right to left.',
           },
+        ],
+      },
+      {
+        kind: 'read',
+        title: 'Bytes are also text, and bigger numbers',
+        tldr: 'A letter is one byte. A bigger number is 2, 4 or 8 bytes, lowest byte first.',
+        body: `
+The same byte means different things depending on who reads it.
+
+**As text.** Each character has a number, its **ASCII** code. \`41\` is \`A\`, \`61\` is \`a\`, \`30\` is the digit \`0\`, \`20\` is a space. A text in a program is a row of such bytes with a \`00\` at the end. That is how a string search finds “Wrong serial” inside an exe, and it is how you will find most checks.
+
+**As a bigger number.** One byte stops at 255, so numbers get more bytes:
+
+- **word**: 2 bytes
+- **dword**: 4 bytes (“double word”)
+- **qword**: 8 bytes (“quad word”)
+
+You will read those three words in every debugger listing: \`dword ptr\`, \`qword ptr\`.
+
+Intel CPUs store them **lowest byte first**. That is called **little-endian**. The dword \`12345678\` sits in memory as \`78 56 34 12\`. It looks backwards the first hundred times.
+`,
+      },
+      {
+        kind: 'hex',
+        title: 'Second drill',
+        intro: 'Three more. Hex in, hex out.',
+        rounds: [
+          { ask: 'The ASCII code of `A` is `41`. What is the code of `G`? (hex)', answer: '47', hint: 'A B C D E F G: six further. 41 + 6.' },
+          { ask: 'How many bytes is a qword? (decimal)', answer: '8', hint: 'word 2, dword 4, qword…' },
+          { ask: 'Memory shows `DE C0 AD 0B`. Which dword is that?', answer: '0BADC0DE', hint: 'Lowest byte first: read the four bytes from right to left.' },
         ],
       },
       {
@@ -150,7 +183,7 @@ Writing instructions as words like \`mov eax, 5\` is called **assembly**. A tool
         question: 'You change one byte in a program from `74` to `90`. What did you do?',
         options: ['Deleted the byte, so the file is one byte shorter', 'Replaced an instruction byte with a “do nothing”', 'Nothing: bytes can’t be changed'],
         answer: 1,
-        explain: 'Right. The file keeps its size. One byte now says “do nothing”. This is the most used patch in cracking, and you will do it yourself in a few minutes.',
+        explain: 'The file keeps its size. One byte now says “do nothing”. `74` is a jump, by the way. You just killed your first check without knowing it.',
       },
     ],
   },
@@ -173,6 +206,25 @@ The CPU has a handful of built-in variables called **registers**. In this traine
 A real 64-bit CPU has sixteen of them, and they are called \`rax\`, \`rcx\`... The lower half of \`rax\` is still called \`eax\`, so nothing you learn here is wasted.
 
 One more register is special: \`eip\`, the **instruction pointer**. It holds the address of the instruction that runs next.
+`,
+      },
+      {
+        kind: 'read',
+        title: 'The ten instructions that matter',
+        tldr: 'Most code is moving, adding and comparing. Learn these and you can read most of a check.',
+        body: `
+x86 has hundreds of instructions. A licence check uses about ten. The first operand is the one that gets changed.
+
+- \`mov a, b\`: a = b. Copies, does not move. The most common instruction there is.
+- \`add a, b\` / \`sub a, b\`: a = a + b / a = a - b
+- \`inc a\` / \`dec a\`: a plus one / a minus one
+- \`xor a, b\`: bit by bit, 1 where the two differ. **\`xor eax, eax\` sets eax to 0**, and compilers love it because it is shorter than \`mov eax, 0\`. You will see it at the top of half the functions you open.
+- \`cmp a, b\` / \`test a, b\`: compare, change nothing, set the flags. Next mission.
+- \`jmp\`, \`je\`, \`jne\`…: go somewhere else. Next mission.
+- \`call\` / \`ret\`: run a function / come back from it.
+- \`nop\`: do nothing. Your favourite, soon.
+
+Real code adds a few you will meet in Act 1 (\`lea\`, \`movzx\`, \`imul\`, \`shr\`). Same idea every time: read the name, read what changes.
 `,
       },
       {
@@ -204,7 +256,7 @@ It works like **x64dbg**, the debugger you will use on real programs, with the s
         question: 'What does `eip` hold?',
         options: ['The result of the last calculation', 'The address of the next instruction', 'The number of instructions run so far'],
         answer: 1,
-        explain: 'Yes. And if you can change where `eip` goes, you decide what the program does. That is the whole trick behind patching.',
+        explain: 'Whoever controls where `eip` goes controls the program. Patching is nothing else.',
       },
     ],
   },
@@ -221,8 +273,8 @@ It works like **x64dbg**, the debugger you will use on real programs, with the s
         kind: 'chat',
         title: 'Good boy, bad boy',
         lines: [
-          { who: 'mov_eax', text: 'every protection ends in a decision. serial right or wrong. registered or not.' },
-          { who: 'mov_eax', text: 'we call the message you want the **goodboy** and the one you don’t want the **badboy**.' },
+          { who: 'mov_eax', text: 'every protection ends in a decision. serial right or wrong. registered or not. ten thousand lines of scheme, and at the bottom one jump.' },
+          { who: 'mov_eax', text: 'scene words: the message you want is the **goodboy**. the one you don’t want is the **badboy**.' },
           { who: 'you', text: 'and the decision is one instruction?' },
           { who: 'mov_eax', text: 'two. a compare, then a jump that depends on it. watch.' },
         ],
@@ -244,7 +296,16 @@ Right after the compare comes a **conditional jump**:
 - \`je\` = jump if equal (ZF = 1)
 - \`jne\` = jump if not equal (ZF = 0)
 
-If the condition is false, the CPU doesn't jump and simply goes on with the next line.
+If the condition is false, the CPU doesn't jump and goes on with the next line.
+
+**The rest of the family.** Same idea, other conditions. You don't need them by heart today, you need to know where to look:
+
+- \`je\` and \`jz\` are one instruction with two names. Same for \`jne\` and \`jnz\`. Tools pick one.
+- For **signed** numbers (can be negative): \`jl\` less, \`jle\` less or equal, \`jg\` greater, \`jge\` greater or equal.
+- For **unsigned** numbers (sizes, addresses, counts): \`jb\` below, \`jbe\`, \`ja\` above, \`jae\`.
+- \`jmp\` asks nothing. It always jumps.
+
+One more instruction sets flags: \`test a, a\`. It asks “is a zero?” and sets ZF = 1 if so. After a function call you will see \`test eax, eax\` far more often than \`cmp eax, 0\`.
 `,
       },
       {
@@ -272,13 +333,13 @@ If the condition is false, the CPU doesn't jump and simply goes on with the next
         intro: `
 A debugger lets you change things while the program is paused. Including the flags.
 
-This is how crackers test an idea before they patch anything: stop on the jump, flip the flag, see what happens.
+This is how you test an idea before you patch anything: stop on the jump, flip the flag, see where it goes. Costs nothing, breaks nothing.
 `,
         task: 'Get **Access granted!** without knowing the password. Step to the `je` line, **double-click ZF** to make it 1, and go on.',
         program: decision,
         goal: (s) => shown(s, 'Access granted') && !shown(s, 'Wrong'),
         hints: ['Press F8 three times: the ► must be on the `je` line.', 'Now double-click the ZF row on the right. The line under the code changes to “Jump is taken”.', 'Press F8 until the program is finished.'],
-        win: 'The program thinks the passwords matched. You never touched the password: you changed the *decision*. That works on this run only, though. Next mission: make it stick.',
+        win: 'The program thinks the passwords matched. You never touched the password. You changed the **decision**. It only holds for this run, though. Next mission: make it stick.',
       },
       {
         kind: 'quiz',
@@ -304,9 +365,9 @@ This is how crackers test an idea before they patch anything: stop on the jump, 
         kind: 'chat',
         title: 'The job',
         lines: [
-          { who: 'kestrel', text: 'first real job, @handle. **BlinkNote 1.0** by Blinksoft. it nags on every start.' },
-          { who: 'kestrel', text: 'I want a patched copy that says it is registered. every time, not only in your debugger.' },
-          { who: 'patchwork', text: 'and I will test it on a clean run. flipping a flag by hand does not count.' },
+          { who: 'kestrel', text: 'first job, @handle. **BlinkNote 1.0** by Blinksoft. nags on every start.' },
+          { who: 'kestrel', text: 'i want it registered. every run, on any box. not only while you sit in the debugger.' },
+          { who: 'patchwork', text: 'i run it clean. a flag flipped by hand is not a crack.' },
         ],
       },
       {
@@ -316,15 +377,23 @@ This is how crackers test an idea before they patch anything: stop on the jump, 
         body: `
 A patch **changes the bytes of the program**, so the change is there on every run.
 
-For a decision like \`cmp\` + \`jne\`, crackers have three classic moves:
+For a decision like \`cmp\` + \`jne\` there are three classic moves:
 
 - **NOP it.** Replace the jump with \`nop\`. The program can never jump to the badboy.
 - **Flip it.** Change \`jne\` into \`je\`. Now it jumps in the opposite case.
-- **Force it.** Change a conditional jump into \`jmp\`, which always jumps. Useful when the jump leads *to* the goodboy.
+- **Force it.** Change a conditional jump into \`jmp\`, which always jumps. Useful when the jump leads **to** the goodboy.
 
 Which one is right depends on where the jump goes. Read first, then patch.
 
 In the debugger: select a line and press **Space** to type a new instruction. Changed bytes turn **red**.
+
+**The bytes behind the moves.** Old cracks were done in a hex editor, one byte at a time, and people still talk in these bytes:
+
+- \`74\` is \`je\`, \`75\` is \`jne\` (the short forms: one opcode byte, one distance byte)
+- \`EB\` is the short \`jmp\`
+- \`90\` is \`nop\`
+
+So “flip it” is **74 → 75**. “Force it” is **74 → EB**. “NOP it” is **74 xx → 90 90**. One byte changed, the distance byte stays where it is, and the check is dead.
 `,
       },
       {
@@ -348,7 +417,7 @@ In the debugger: select a line and press **Space** to type a new instruction. Ch
           'It jumps to the nag. So it must never jump. Select that line and press **Space**.',
           'Type `nop` and press Enter. Then Restart (Ctrl+F2) and Run (F9).',
         ],
-        win: 'Cracked. Two bytes changed and BlinkNote is registered on every run. There were other ways too: `je` instead of `jne`, or `mov eax, 1` on the first line. Try them with **Undo patches** if you like.',
+        win: 'Cracked. Two bytes and BlinkNote is registered on every run. There were other ways in: `je` instead of `jne`, or `mov eax, 1` on the first line. **Undo patches** and try them.',
       },
       {
         kind: 'quiz',
@@ -356,7 +425,18 @@ In the debugger: select a line and press **Space** to type a new instruction. Ch
         question: 'A program has `je GOODBOY` and the jump is normally not taken. Which patch fits best?',
         options: ['Replace it with `nop`', 'Change it to `jmp GOODBOY`', 'Leave it and hope'],
         answer: 1,
-        explain: 'Here the jump leads *to* the goodboy, so you want it always taken: `jmp`. A `nop` would make sure you never get there.',
+        explain: 'Here the jump leads **to** the goodboy, so you want it always taken: `jmp`. A `nop` would make sure you never get there.',
+      },
+      {
+        kind: 'hex',
+        title: 'In bytes',
+        intro: 'Same thing, the way a hex editor sees it.',
+        win: '74, 75, EB, 90. Four bytes that cracked more software than any tool.',
+        rounds: [
+          { ask: 'The file has `74 0C` (a `je`). Which byte do you write over the `74` to make it a `jne`?', answer: '75', hint: 'je is 74, jne is the next one.' },
+          { ask: 'And to make that `je` jump always?', answer: 'EB', hint: 'The short `jmp`.' },
+          { ask: 'You NOP out `75 0C`. How many `90` bytes do you write? (decimal)', answer: '2', hint: 'The jump is two bytes long: opcode and distance.' },
+        ],
       },
     ],
   },
@@ -374,9 +454,9 @@ In the debugger: select a line and press **Space** to type a new instruction. Ch
         kind: 'chat',
         title: 'They updated',
         lines: [
-          { who: 'kestrel', text: 'Blinksoft shipped 1.1. the check is a function now: IsRegistered.' },
-          { who: 'mov_eax', text: 'good for us. a function that answers yes or no is the best place to patch.' },
-          { who: 'mov_eax', text: 'programs ask that function from many places. fix the answer once and every place is happy.' },
+          { who: 'kestrel', text: 'Blinksoft shipped 1.1. the check moved into a function: IsRegistered.' },
+          { who: 'mov_eax', text: 'they think that is tidier. it is. for us.' },
+          { who: 'mov_eax', text: 'a program asks that function from ten places. patch ten jumps and you miss one. patch the answer and you are done.' },
         ],
       },
       {
@@ -395,7 +475,9 @@ So after \`call IsRegistered\` you almost always see a test of eax:
 
 You could patch that jump. But a real program asks \`IsRegistered\` in ten places, each with its own jump. It is smarter to make the answer itself **1**.
 
-\`call IsRegistered\` is 5 bytes. \`mov eax, 1\` is also 5 bytes. That is not a coincidence you can always count on, but when it fits, it is the cleanest patch there is.
+\`call IsRegistered\` is 5 bytes (\`E8\` and a 4-byte distance). \`mov eax, 1\` is also 5 bytes (\`B8 01 00 00 00\`). It doesn't always fit that well. When it does, it is the cleanest patch there is.
+
+**How a call finds its way back.** \`call\` does two things: it writes the address of the next instruction on the **stack**, then jumps to the function. \`ret\` takes that address off the stack again and jumps to it. The stack is a pile of 8-byte values (4 in this trainer) that the program uses for return addresses, saved registers and local variables. The register \`rsp\` points to the top of it. You will have the stack on screen in x64dbg from the next act on, and the return address on top of it tells you **who called** the function you are standing in.
 `,
       },
       {
@@ -414,7 +496,7 @@ You could patch that jump. But a real program asks \`IsRegistered\` in ten place
         ShowBuyNow();
 }`,
         hints: ['Select the first line, `call IsRegistered`, and press **Space**.', 'Type `mov eax, 1`. It has the same length as the call, so nothing else moves.', 'If you changed the `je`, press **Undo patches** first: patchwork checks that it is untouched.'],
-        win: 'The program never asks any more: the answer is always yes. In a real program you would put `mov eax, 1` + `ret` at the start of IsRegistered itself, and fix all callers at once.',
+        win: 'The program stopped asking. The answer is always yes. On a real target you put `mov eax, 1` + `ret` (bytes `B8 01 00 00 00 C3`) at the first line of IsRegistered itself, and every caller is fixed at once.',
       },
       {
         kind: 'quiz',
@@ -422,7 +504,7 @@ You could patch that jump. But a real program asks \`IsRegistered\` in ten place
         question: 'Why is patching the check function often better than patching the jump after it?',
         options: ['Functions are easier to find', 'The function is called from many places, and one patch fixes them all', 'Jumps can’t be patched'],
         answer: 1,
-        explain: 'Exactly. One patch at the source beats ten patches at the symptoms. Lena151 taught this in 2006 and it still holds.',
+        explain: 'One patch at the source beats ten at the symptoms. Lena151 taught that in 2006. Still true.',
       },
     ],
   },
@@ -475,15 +557,15 @@ You are going to switch that protection off once, on purpose.
     StartProgram();
 }`,
         hints: ['Same as before, but leave “Fill with NOPs” ticked.', 'You should get five `nop` lines where the call was.'],
-        win: 'Five `nop`s, no nag, program starts. That is a complete nag removal, and it is byte for byte what you will do to a real program in Act 1.',
+        win: 'Five `nop`s, no nag, program starts. A full nag removal. You will do the same thing, byte for byte, to a real exe in Act 1.',
       },
       {
         kind: 'chat',
         title: 'Trial over',
         lines: [
-          { who: 'patchwork', text: 'tested all three BlinkNote releases on a clean run. they work.' },
-          { who: 'kestrel', text: 'boot camp done, @handle. next you get real programs: real .exe files, a real debugger.' },
-          { who: 'mov_eax', text: 'same moves. compare, jump, patch. the code around it just gets bigger.' },
+          { who: 'patchwork', text: 'ran all three BlinkNote cracks on a clean box. no nags, no crashes. passed.' },
+          { who: 'kestrel', text: 'trial over, @handle. you are in. from here it is real .exe files and a real debugger.' },
+          { who: 'mov_eax', text: 'same moves. compare, jump, patch. there is just more code standing around them.' },
         ],
       },
     ],

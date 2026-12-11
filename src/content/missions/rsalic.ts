@@ -218,7 +218,7 @@ The third one was the answer of the scene: a patch that swaps the key, and a key
         'Because N is the private key',
       ],
       answer: 1,
-      explain: 'You change what the program believes, not what it does. All its checks keep running and all of them pass. A program can still notice the change, by checksumming its own key. That is the subject of a later mission.',
+      explain: 'The program does what it always did. It just trusts a different key now. All its checks keep running and all of them pass. A program can still notice the change, by checksumming its own key. That is the subject of a later mission.',
     },
     {
       kind: 'read',

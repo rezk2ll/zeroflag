@@ -51,6 +51,21 @@ describe('boot camp', () => {
     while (st.status !== 'done' && st.status !== 'crashed') st = step(s.program, st)
     expect(s.goal(st, s.program)).toBe(true)
   })
+  it('b04/b05: the bytes the lessons quote are the bytes the trainer writes', () => {
+    const s = debug('b04', 0)
+    const at = (line: string, addr = 0x401008) => [...asmAt(s.program, addr, line).bytes.slice(addr - 0x401000, addr - 0x401000 + 6)]
+    expect(s.program.bytes[8]).toBe(0x75) // the original jne
+    expect(at('je 401011')[0]).toBe(0x74)
+    expect(at('jmp 401011')[0]).toBe(0xeb)
+    expect(at('nop').slice(0, 2)).toEqual([0x90, 0x90]) // a 2-byte jump becomes two nops
+    expect(at('mov eax, 1', 0x401000).slice(0, 5)).toEqual([0xb8, 0x01, 0x00, 0x00, 0x00])
+    expect(debug('b05', 0).program.bytes[0]).toBe(0xe8) // call
+    // ASCII and little-endian examples of b01
+    expect('G'.charCodeAt(0)).toBe(0x47)
+    expect(new DataView(new Uint8Array([0xde, 0xc0, 0xad, 0x0b]).buffer).getUint32(0, true)).toBe(0x0badc0de)
+    // the jump distance worked out in c02
+    expect(0x1400010df - (0x140001040 + 5)).toBe(0x9a)
+  })
   it('b04: nop, je and mov eax,1 all crack it; the original does not', () => {
     const s = debug('b04', 0)
     expect(s.goal(run(s.program), s.program)).toBe(false)

@@ -47,7 +47,7 @@ export const modern: Mission[] = [
           { who: 'patchwork', text: 'i looked for the serial compare for an hour. there is none. no `cmp` on the serial, no string compare, nothing.' },
           { who: 'mov_eax', text: 'there is one. it is just not x64 code. the check is a program for a **virtual CPU** that ships inside the exe. the x64 code you see is only the machine that runs it.' },
           { who: 'kestrel', text: 'patching the last jump would take five minutes. i do not want a patch. i want a **keygen**, so we need the algorithm.' },
-          { who: 'mov_eax', text: 'then you take the machine apart, write a disassembler for its language, and read the real check. this one is small and clean: one VM, sixteen instructions. the method is the same on the big ones.' },
+          { who: 'mov_eax', text: 'then you take the machine apart, write a disassembler for its language, and read the real check. this one is small and clean: one VM, sixteen instructions. VMProtect and Themida are this with more armour. same method.' },
         ],
       },
       {
@@ -219,7 +219,7 @@ We call this one \`XOR a, b\`. The names are ours: the VM's author never has to 
         title: 'Name all sixteen',
         label: 'opcode',
         intro: `
-Go through the table at \`14000F110\` in your debugger, entry by entry, and decide what each handler does. This is the real work of the mission. It took the crew about twenty minutes.
+Go through the table at \`14000F110\` in your debugger, entry by entry, and decide what each handler does. This is the grind of the mission. mov_eax did it in twenty minutes. Take forty.
 
 The instruction set, in our names:
 
@@ -275,7 +275,7 @@ You can already read things from this without a disassembler:
 - the instruction lengths show: the one at 0 is 3 bytes, the ones at 3, 9 and F are 6 bytes
 - **the number of lines tells you how far the check got**
 
-That last point is worth a look. For \`kestrel\` with the serial \`11111111-22222222\` the log has **81** lines. For \`abc\` with the same serial it has **45**.
+Look at that last point. For \`kestrel\` with the serial \`11111111-22222222\` the log has **81** lines. For \`abc\` with the same serial it has **45**.
 `,
       },
       {
@@ -407,7 +407,7 @@ To test your hash before you go on: stop at \`140001290\` and read r2 at \`[rsi+
           'In Python, 32-bit rotate left: `rol = lambda v, n: ((v << n) | (v >> (32 - n))) & 0xFFFFFFFF`. Rotate right by n is rotate left by 32 - n. Put `& 0xFFFFFFFF` after every multiply, add and subtract.',
           'Second half: `s1 = ((0x7A69F00D ^ rol(h, 11)) + s0) & 0xFFFFFFFF`. Print both with `%08X`.',
         ],
-        win: 'All three accepted by the real program. You took a protection apart at the level it was built on, and nothing in the exe had to be patched.',
+        win: 'The real exe takes all three. You went through the VM instead of around it, and not one byte of the file was patched.',
       },
       {
         kind: 'read',
@@ -417,7 +417,7 @@ To test your hash before you go on: stop at \`140001290\` and read r2 at \`[rsi+
 This VM was built to be read. Commercial protectors use the same four parts and then work hard to hide each of them. From published analyses:
 
 - **No tidy register machine.** The analysis of VMProtect 2 by back.engineering describes it as turning x86 code into a RISC, stack-machine instruction set, with a different encrypted set of virtual instructions in every protected file. Your opcode table from one target is worth nothing on the next.
-- **No central dispatcher.** Research on virtualisation obfuscators (the survey by Kochberger and others, "SoK: Automatic Deobfuscation of Virtualization-Protected Applications") describes the *threaded* design: every handler works out the address of the next handler itself. There is no single \`call [table]\` line to put your logging breakpoint on.
+- **No central dispatcher.** Research on virtualisation obfuscators (the survey by Kochberger and others, "SoK: Automatic Deobfuscation of Virtualization-Protected Applications") describes the **threaded** design: every handler works out the address of the next handler itself. There is no single \`call [table]\` line to put your logging breakpoint on.
 - **Encrypted operands** and handlers buried in junk code, so that reading a handler by eye takes hours where it took you a minute today.
 
 The answers are the ones you used, scaled up. When handlers are too many to read, you **trace** and let tools simplify the trace: taint the input, run the handlers symbolically, and throw away everything that does not depend on your serial. That is the approach of "Symbolic Deobfuscation: From Virtualized Code Back to the Original" by Salwan, Bardin and Potet, built on the Triton framework.

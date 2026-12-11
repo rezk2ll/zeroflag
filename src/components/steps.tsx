@@ -183,7 +183,7 @@ export function HexStep({ step, onDone, onHint, done }: { step: StepOf<'hex'> } 
           <Hints key={round} hints={[r.hint]} onHint={onHint} />
         </div>
       ) : (
-        <Win text={step.win ?? 'All of them right. You read hex now.'} />
+        <Win text={step.win ?? 'All right. You read hex now.'} />
       )}
     </div>
   )
@@ -216,7 +216,7 @@ export function DebugStep({ step, onDone, onHint, done }: { step: StepOf<'debug'
           })
         return setMsg({
           ok: false,
-          text: s.status === 'crashed' ? 'Crashed. Look at the red line, press **Undo patches** and try another way.' : 'The program ran, but not the way we want yet. **Restart** and look again.',
+          text: s.status === 'crashed' ? 'Crashed. Look at the red line, press **Undo patches** and try another way.' : 'It ran, but not where we want it. **Restart** and look again.',
         })
       }
       if (step.goal(s, p)) {
@@ -283,7 +283,7 @@ export function Debug64Step({ step, onDone, onHint, done }: { step: StepOf<'debu
           ? 'It worked this once, because you changed something by hand while it ran. That proves the spot. Now make it work on a fresh run.'
           : live.status === 'crashed'
             ? 'Crashed. Read the line under the code, then **Restart** (or **Undo patches**) and try another way.'
-            : 'The program ran to its end, but not the way we want yet. **Restart** and look again.',
+            : 'It ran to the end, but not where we want it. **Restart** and look again.',
       )
     },
     [step, onDone],
@@ -337,7 +337,7 @@ export function UploadStep({ step, onDone, onHint, done }: { step: StepOf<'uploa
   const take = async (f: File | undefined) => {
     if (!f) return
     setName(f.name)
-    if (f.size > 8 << 20) return setMsg('That file is far too big to be the one we want.')
+    if (f.size > 8 << 20) return setMsg('Way too big. That is not the file.')
     const err = step.check(new Uint8Array(await f.arrayBuffer()))
     setMsg(err)
     if (!err) onDone()

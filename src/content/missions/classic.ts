@@ -20,9 +20,9 @@ export const classic: Mission[] = [
         kind: 'chat',
         title: 'Real tools now',
         lines: [
-          { who: 'kestrel', text: 'boot camp is over. from here the targets are real Windows programs.' },
-          { who: 'mov_eax', text: 'you need one tool today: **x64dbg**. free, open source, and it looks like the trainer you just used.' },
-          { who: 'patchwork', text: 'our targets are not signed, so Windows will ask if you are sure. they are ours. the source is in the repo if you want to read it first.' },
+          { who: 'kestrel', text: 'trainers are over. from here the targets are real Windows exes.' },
+          { who: 'mov_eax', text: 'one tool today: **x64dbg**. free, open source. the trainer you just used was built to look like it.' },
+          { who: 'patchwork', text: 'the targets are unsigned, so Windows will whine. ignore it. the source of every one is in the repo if you want to see what you are running.' },
         ],
       },
       {
@@ -37,13 +37,13 @@ The **targets** come from this app: the download link at the top of each mission
 Two things that will happen, so they don't worry you:
 
 - Windows SmartScreen says “unrecognised app” the first time. Click **More info → Run anyway**.
-- Later in the course, packed and patched files can make antivirus programs nervous, because packers are also used by malware. A separate work folder (or a virtual machine) keeps things tidy.
+- Later on, packed and patched files will make your antivirus twitchy, because malware uses the same packers. Keep everything in one work folder and exclude it, or do what most reversers do: work in a virtual machine.
 `,
       },
       {
         kind: 'checklist',
         title: 'Ready check',
-        intro: 'Tick each one when it is done. Take your time: this is the only setup in the whole act.',
+        intro: 'Tick each one when it is done. This is the only setup in the whole act.',
         items: [
           'I unzipped x64dbg and can start `release\\x64\\x64dbg.exe`',
           'I made a work folder, like `C:\\ra`',
@@ -57,7 +57,7 @@ Two things that will happen, so they don't worry you:
         question: 'Which message did reverseme64.exe show you?',
         options: ['“Wrong serial number”', '“Evaluation period out of date. Purchase new license”', '“You really did it! Congratz !!!”'],
         answer: 1,
-        explain: 'That is the badboy. Always run a target first and write down exactly what it says: those words are your first way in.',
+        explain: 'That is the badboy. Always run a target first and note the exact words it throws at you. Those words are your way in.',
       },
       {
         kind: 'read',
@@ -76,6 +76,10 @@ What you see is the trainer, grown up:
 - bottom left is the **dump** (memory as hex), bottom right the **stack**
 
 The keys you know still work: **F8** step, **F9** run, **F2** breakpoint, **Space** assemble, **Ctrl+F2** restart.
+
+Two new ones: **F7** steps **into** a call (F8 steps over it), and **Ctrl+G** jumps to an address you type.
+
+**What a breakpoint is.** Press F2 on a line and x64dbg writes the byte \`CC\` over the first byte of that instruction, in the memory of the running program. \`CC\` is \`int3\`: “stop and call the debugger”. When it hits, x64dbg puts the old byte back and shows you the code as if nothing happened. Remember that it is a changed byte. Later targets look for exactly that.
 
 Close x64dbg when you have looked around. The next mission is the job.
 `,
@@ -97,9 +101,9 @@ Close x64dbg when you have looked around. The next mission is the job.
         kind: 'chat',
         title: 'The job',
         lines: [
-          { who: 'kestrel', text: 'target: **Key File ReverseMe 64**. it refuses to run without a licence file.' },
-          { who: 'kestrel', text: 'I want a patched .exe that shows the goodboy on a machine with no keyfile at all.' },
-          { who: 'patchwork', text: 'drop the patched file on the last step and I check it. the file stays in your browser.' },
+          { who: 'kestrel', text: 'target: **Key File ReverseMe 64**. won’t run without a licence file.' },
+          { who: 'kestrel', text: 'i want a patched exe that shows the goodboy on a box with no keyfile at all.' },
+          { who: 'patchwork', text: 'drop it on the last step. i walk your code from the file check on. it never leaves your browser.' },
         ],
       },
       {
@@ -109,7 +113,7 @@ Close x64dbg when you have looked around. The next mission is the job.
         body: `
 Open \`reverseme64.exe\` in x64dbg and press **F9** to reach the entry point.
 
-The code you land in is start-up code that the compiler adds. The interesting part is elsewhere, and the program's own texts will take you there.
+The code you land in is start-up code the compiler adds. Nobody reads that. The check is somewhere else, and the program's own texts will walk you to it.
 
 Right-click in the code → **Search for → Current Module → String references**. Among the results:
 
@@ -134,7 +138,9 @@ You land at \`140001025\`. This is what is there:
 - \`140001044\` is \`jne 14000104F\`
 - \`140001046\` loads the “Evaluation period out of date” text: **the badboy**
 
-On 64-bit Windows the first four arguments of a function go in **rcx, rdx, r8, r9**, and the answer comes back in **rax**.
+On 64-bit Windows the first four arguments of a function go in **rcx, rdx, r8, r9**, and the answer comes back in **rax**. Burn that order in. At any \`call\` you can read what the function is about to get, straight from the registers.
+
+Loading an address is done with \`lea\` (“load effective address”): \`lea rcx, [somewhere]\` puts the **address** in rcx, not what is stored there. Square brackets everywhere else mean memory: \`mov eax, [rbp-4]\` reads the 4 bytes at address rbp minus 4.
 
 \`CreateFileA\` answers with a handle to the file, or with **-1** (\`FFFFFFFFFFFFFFFF\`) when it can't open it.
 
@@ -158,7 +164,7 @@ Try it: put a breakpoint (**F2**) on \`14000103A\`, press **F9**, then **F8** on
         title: 'Why flipping the jump is not enough',
         tldr: 'After the first check come more checks. Jump over all of them at once.',
         body: `
-In boot camp you would now flip the \`jne\`. Try it the way crackers test an idea: stop on the \`jne\`, double-click **ZF**, and step on.
+In boot camp you would flip the \`jne\` now. Test it first, the cheap way: stop on the \`jne\`, double-click **ZF**, and step on.
 
 You get past the first badboy. Then the program calls \`ReadFile\` with a file that was never opened, that fails, and you land at \`1400010B8\`: **“Keyfile is not valid. Sorry.”** A second badboy.
 
@@ -176,7 +182,7 @@ Between the first check and the goodboy are three more checks. You don't need to
         intro: `
 Below is the **real** \`reverseme64.exe\`, the same bytes you downloaded, running in a small CPU inside this page. Windows functions like \`CreateFileA\` are played by stand-ins, and the **Windows calls** tab shows what each one answered.
 
-Use it to try your idea before you do it for real. It is a rehearsal: the hand-in at the end has to come from x64dbg on your own machine.
+Try your idea here first. It is a rehearsal. The hand-in at the end comes from x64dbg on your own machine.
 `,
         task: 'There is no keyfile. Patch the program so that it shows **You really did it! Congratz !!!** anyway. Select a line, press **Space**, type the new instruction.',
         binary: 'reverseme64.exe',
@@ -202,7 +208,9 @@ Now for real, in x64dbg on your own machine. Restart with **Ctrl+F2** and press 
 - Press **Space** and type \`jmp 0x1400010DF\`. Leave **Fill with NOPs** ticked. OK.
 - The new bytes show in red: \`E9 9A 00 00 00\`.
 
-Why there, and not on the \`jne\` itself? The \`jne\` is a **short jump**: 2 bytes, and it reaches 127 bytes at most. The goodboy is further away, so you need a **near jump**, which is 5 bytes. At \`140001040\` it replaces the \`cmp\` (4 bytes) and the first byte of the \`jne\`. You counted bytes in boot camp for exactly this.
+Why there, and not on the \`jne\` itself? The \`jne\` is a **short jump**: 2 bytes, and it reaches 127 bytes forward at most. The goodboy is further away, so you need a **near jump**: \`E9\` and a 4-byte distance, 5 bytes. At \`140001040\` it replaces the \`cmp\` (4 bytes) and the first byte of the \`jne\`. You counted bytes in boot camp for this.
+
+Where does \`9A\` come from? The distance in a jump is counted **from the end of the jump instruction**. The jump sits at \`140001040\` and is 5 bytes long, so it ends at \`140001045\`. Target minus that: \`1400010DF - 140001045 = 9A\`. Stored as a dword, lowest byte first: \`9A 00 00 00\`. x64dbg did the sum for you. With a hex editor you do it yourself.
 
 Now make it permanent: press **Ctrl+P**, click **Patch File**, and save as \`reverseme64_patched.exe\`.
 
@@ -220,7 +228,7 @@ Run the patched file outside the debugger. You should see the goodboy.
           'The jump must go to `1400010DF`, the line that loads the goodboy text.',
           'Any patch that gets there counts, not only the one in the text. A jump at `140001046` works too.',
         ],
-        win: 'Verified: with no keyfile, your patched program walks straight to the goodboy. That is a real crack of a real .exe.',
+        win: 'Verified. No keyfile, and your exe walks straight to the goodboy. First real crack of a real exe.',
       },
     ],
   },
@@ -239,19 +247,19 @@ Run the patched file outside the debugger. You should see the goodboy.
         kind: 'chat',
         title: 'The clean way',
         lines: [
-          { who: 'mov_eax', text: 'patching is quick. but a patched file has changed bytes, and some programs check themselves.' },
-          { who: 'mov_eax', text: 'the clean way: give the program exactly what it wants. then the original file runs, untouched.' },
-          { who: 'kestrel', text: 'use the ORIGINAL reverseme64.exe. make me a Keyfile.dat it accepts.' },
+          { who: 'mov_eax', text: 'patching is quick and dirty. the file has changed bytes now, and some programs checksum themselves.' },
+          { who: 'mov_eax', text: 'the clean way: give the program what it wants. the original exe runs, not one byte touched.' },
+          { who: 'kestrel', text: 'ORIGINAL reverseme64.exe. make me a Keyfile.dat it eats.' },
         ],
       },
       {
         kind: 'read',
-        title: 'Get past the first check, honestly',
+        title: 'Get past the first check, no patch',
         tldr: 'Create any Keyfile.dat next to the program, and the first check passes by itself.',
         body: `
 In your work folder, make a text file called \`Keyfile.dat\` with a few letters in it, next to \`reverseme64.exe\`. (Make sure Windows doesn't secretly call it \`Keyfile.dat.txt\`.)
 
-Run the program. The message has changed: **“Keyfile is not valid. Sorry.”** The file opens now, so the first check passes. The program doesn't like what is *in* the file.
+Run the program. The message has changed: **“Keyfile is not valid. Sorry.”** The file opens now, so the first check passes. The program doesn't like what is **in** the file.
 
 Open the program in x64dbg again and go to \`14000104F\` (**Ctrl+G**), where the code continues after the first check.
 `,
@@ -264,7 +272,7 @@ Open the program in x64dbg again and go to \`14000104F\` (**Ctrl+G**), where the
 Everything that jumps to \`1400010B8\` (the second badboy) is a rule. There are three:
 
 - \`140001079\` \`call ReadFile\`, then \`test eax, eax\` and \`je 1400010B8\`: the file must be readable. It reads at most 46h = 70 bytes.
-- \`14000108C\` \`cmp dword ptr [rbp-4], 0x10\` then \`jb 1400010B8\`: \`[rbp-4]\` is where ReadFile wrote **how many bytes it read**. \`jb\` means “jump if below”.
+- \`14000108C\` \`cmp dword ptr [rbp-4], 0x10\` then \`jb 1400010B8\`: \`[rbp-4]\` is a local variable on the stack, 4 bytes (\`dword ptr\`), and it is where ReadFile wrote **how many bytes it read**. \`jb\` means “jump if below”.
 - \`1400010B3\` \`cmp eax, 8\` then \`jge 1400010DF\`: \`jge\` means “jump if greater or equal”, and it jumps **to the goodboy**. If it doesn't jump, the next line is the badboy.
 
 So eax must be at least 8 when the program gets there. Where does eax come from? From the loop just above it.
@@ -276,7 +284,7 @@ So eax must be at least 8 when the program gets there. Where does eax come from?
         question: '`cmp dword ptr [rbp-4], 0x10` + `jb badboy`. What does the keyfile need?',
         options: ['Exactly 10 bytes', 'At least 16 bytes', 'At most 16 bytes'],
         answer: 1,
-        explain: '0x10 is 16, and the badboy comes when the count is *below* it. So 16 bytes or more.',
+        explain: '0x10 is 16, and the badboy comes when the count is **below** it. So 16 bytes or more.',
       },
       {
         kind: 'read',
@@ -285,7 +293,7 @@ So eax must be at least 8 when the program gets there. Where does eax come from?
         body: `
 This is the loop, from \`1400010A0\` to \`1400010B1\`:
 
-- \`1400010A7\` \`movzx ecx, byte ptr [rsi]\`: take the next character of the file into ecx
+- \`1400010A7\` \`movzx ecx, byte ptr [rsi]\`: take the next character of the file into ecx. \`movzx\` copies a small value into a bigger register and fills the rest with zeros. rsi is the pointer that walks through the file.
 - \`1400010AA\` \`cmp ecx, 0x47\`
 - \`1400010AD\` \`je 1400010A0\`: if equal, go to the line that does \`add eax, 1\`
 - \`1400010AF\` \`test ecx, ecx\` and \`jne 1400010A3\`: if the character is not zero, move on to the next one
@@ -330,7 +338,7 @@ Open the **Files** tab under the code and create a \`Keyfile.dat\`. Then put a b
           '`0x47` is a capital letter. In x64dbg, look at ECX at the breakpoint when your file contains the alphabet.',
           'Sixteen capital G’s in a row satisfy both rules.',
         ],
-        win: 'Accepted. The untouched program now shows the goodboy, because you gave it what it asked for. You read a loop in assembly and understood it: that is the skill behind every keygen.',
+        win: 'Accepted. The untouched exe shows the goodboy because you fed it what it asked for. You read a loop in assembly and worked out its rule. Every keygen starts like that.',
       },
     ],
   },
@@ -349,9 +357,9 @@ Open the **Files** tab under the code and create a \`Keyfile.dat\`. Then put a b
         kind: 'chat',
         title: 'Top of the bill',
         lines: [
-          { who: 'kestrel', text: '**KeygenMe 64**. name and serial. a patch is not good enough this time.' },
-          { who: 'kestrel', text: 'I want working serials. first yours, then one for each of us.' },
-          { who: 'mov_eax', text: 'the program has to know the right serial to compare yours with it. so at some moment the right one sits in memory. go fishing.' },
+          { who: 'kestrel', text: '**KeygenMe 64**. name and serial. no patch this time. a patch is what you ship when you could not do the keygen.' },
+          { who: 'kestrel', text: 'working serials. yours first, then one for each of us.' },
+          { who: 'mov_eax', text: 'to compare your serial, the program has to build the right one. so for a moment the right one sits in memory, in clear. go fishing.' },
         ],
       },
       {
@@ -383,7 +391,9 @@ Type **your handle** as the name (exactly as in the next step) and any serial. C
 
 x64dbg stops on the \`call lstrcmpA\`. Look at the registers: next to **RCX** and **RDX** x64dbg shows the text each one points to. One is your wrong serial. The other is the serial the program wanted.
 
-That is **serial fishing**. You didn't understand one line of the algorithm, and you still have a valid key.
+That is **serial fishing**. You didn't read one line of the algorithm, and you have a valid key.
+
+It only works on lazy checks. This one builds the right serial and compares it with yours, so the right one has to be in memory. A smarter check never builds it: it grinds **your** serial through the maths and compares the result with a constant. Nothing to fish there. You meet those in Act 4.
 `,
       },
       {
@@ -393,7 +403,7 @@ That is **serial fishing**. You didn't understand one line of the algorithm, and
         names: ['@handle'],
         serialFor: keygenmeSerial,
         hints: ['The name must match exactly, capitals included.', 'The right serial is the text at RCX. It looks like `123456-1F4`: a decimal number, a dash, a hex number.'],
-        win: 'Valid. One name down. But the crew wants keys for everybody, and fishing each one is slow. Time to read the algorithm.',
+        win: 'Valid. One name down. The crew wants keys for everybody, and nobody fishes forty serials by hand. Time to read the algorithm.',
       },
       {
         kind: 'read',
@@ -404,7 +414,7 @@ The serial is built just above the compare. Read upwards from \`1400014BF\`.
 
 **The end of it** (\`1400014A2\` to \`1400014BF\`):
 
-- \`imul r8d, eax\`: total × eax. Check in the debugger what eax holds here: it is the **length of the name**.
+- \`imul r8d, eax\`: total × eax (\`imul\` is multiply). Check in the debugger what eax holds here: it is the **length of the name**.
 - \`xor r8d, 0x151\`
 - \`imul r9d, eax, 0x64\`: a second number, length × 64h
 - \`wsprintfA\` with the format \`"%u-%X"\`: the first number in decimal, a dash, the second in hex capitals
@@ -416,7 +426,7 @@ The serial is built just above the compare. Read upwards from \`1400014BF\`.
 - \`shr r8d, 1\`: the character shifted right by one bit, which is the same as halved
 - two \`add\`s put both into the running total
 
-Above that loop is a block full of \`xmm\` registers. That is the same loop, written by the compiler to do eight characters at a time. You can ignore it, or do what people do today: open the file in **Ghidra** and let the decompiler show the loop as four lines of C. Act 3 is about exactly that.
+Above that loop is a block full of \`xmm\` registers. That is the same loop, written by the compiler to do eight characters at a time. Skip it. Or do what people do today: open the file in **Ghidra** and let the decompiler print the loop as four lines of C. Act 3 lives there.
 
 All numbers are 32 bits. If your language has bigger numbers, cut the total back to 32 bits (\`& 0xFFFFFFFF\`).
 `,
@@ -432,7 +442,7 @@ All numbers are 32 bits. If your language has bigger numbers, cut the total back
       {
         kind: 'serial',
         title: 'Keys for the crew',
-        intro: 'Write the keygen in any language you like (PowerShell and Python are both already good enough) and make a serial for each of these names.',
+        intro: 'Write the keygen in whatever you like. Python or PowerShell will do. Then make a serial for each name.',
         names: ['kestrel', 'mov_eax', 'patchwork'],
         serialFor: keygenmeSerial,
         hints: [
@@ -440,7 +450,7 @@ All numbers are 32 bits. If your language has bigger numbers, cut the total back
           'Python: `v = sum(c*c + (c >> 1) for c in name.encode())`, then `v = (v * len(name) ^ 0x151) & 0xFFFFFFFF`.',
           'The output is `f"{v}-{len(name)*100:X}"`. And every serial here also works in the real program: try one.',
         ],
-        win: 'Three valid keys, from your own keygen. patchwork typed them into the real program and all three were accepted. This is what Lena151 called “the top of the bill”.',
+        win: 'Three valid keys from your own keygen. patchwork typed them into the real exe and it took all three. Lena151 called the keygen “the top of the bill”. You just did one.',
       },
     ],
   },

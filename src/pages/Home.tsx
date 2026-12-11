@@ -20,9 +20,9 @@ function Welcome() {
       <CardHeader>
         <CardTitle className="text-xl">OFFBY1 is recruiting.</CardTitle>
         <CardDescription className="text-[15px] leading-relaxed">
-          The crew needs one more person who can open a program and make it say yes. You come in as a lurker with a debugger and one small job: a
-          check to patch. After that come serials, keygens, packers, and the protections that ship today. Nobody here started out knowing any
-          of it. You learn it on the job.
+          The crew is one reverser short. You come in as a lurker with a debugger and one small job: a check to patch. Clear it and the jobs
+          get bigger. Serials, keygens, packers, then the protections that ship today. Nobody asks what you know. They look at what you
+          release.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -62,7 +62,7 @@ function Row({ m, open, done }: { m: Mission; open: boolean; done: boolean }) {
       </div>
       <div className="hidden shrink-0 items-center gap-2 text-xs text-muted-foreground sm:flex">
         {soon ? (
-          <Badge variant="outline">in production</Badge>
+          <Badge variant="outline">in the pipe</Badge>
         ) : (
           <>
             <span className="flex items-center gap-1">
@@ -110,7 +110,7 @@ export default function Home() {
                 </span>
               </>
             ) : (
-              <span className="text-sm text-muted-foreground">You finished every mission that exists so far. More are in production.</span>
+              <span className="text-sm text-muted-foreground">You released everything there is. More targets are in the pipe.</span>
             )}
           </CardContent>
         </Card>
