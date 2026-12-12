@@ -21,6 +21,7 @@ import { s08 } from './missions/s08'
 import { s09 } from './missions/s09'
 import { s10 } from './missions/s10'
 import { s11 } from './missions/s11'
+import { s12 } from './missions/s12'
 import { ghost } from './missions/ghost'
 import { nanomites } from './missions/nanomites'
 import { ring0 } from './missions/ring0'
@@ -92,7 +93,7 @@ export const ACTS: Act[] = [
       s09,
       s10,
       s11,
-      soon('s12', 'Layers', 'A protector inside a packer, with junk code between you and the OEP. Script your way through.', ['multi-layer unpacking', 'x64dbg scripts'], 'worldclock64.exe', 50, 550),
+      s12,
       soon('s13', 'Hide and seek', 'Junk bytes, exception handlers as jumps, and a keyfile that contains code.', ['obfuscation', 'exception handlers'], 'hideme64.exe', 45, 500),
       nanomites,
       ghost,

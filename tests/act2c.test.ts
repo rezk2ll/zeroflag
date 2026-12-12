@@ -1,8 +1,9 @@
 // Act 2, part three: code that runs before the entry point, layers, obfuscation.
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { checkStarDll, checkStarExe, sfPlain } from '@/lib/checks'
+import { checkStarDll, checkStarExe, checkWorldclockDump, sfPlain } from '@/lib/checks'
 import { s11 } from '@/content/missions/s11'
+import { s12 } from '@/content/missions/s12'
 
 const load = (n: string) => new Uint8Array(readFileSync(`public/bin/${n}`))
 const hexOf = (a: ArrayLike<number>) => Array.from(a, (b) => b.toString(16).padStart(2, '0')).join(' ')
@@ -70,5 +71,67 @@ describe('s11 Before main (starfield64.exe + lena38.dll)', () => {
     expect(checkStarExe(many(TLS, [0x1093, '909090909090']))).toMatch(/C0000005/)
     expect(checkStarExe(many(TLS, PROG))).toMatch(/hides its thread/)
     expect(checkStarExe(dll)).toMatch(/packed/)
+  })
+})
+
+describe('s12 Layers (worldclock64.exe)', () => {
+  const exe = load('worldclock64.exe')
+  const fx = (n: string) => new Uint8Array(readFileSync(`tests/fixtures/worldclock/${n}`))
+  const sec = (f: Uint8Array, name: string) => {
+    const dv = new DataView(f.buffer, f.byteOffset)
+    const pe = dv.getUint32(0x3c, true)
+    const o = pe + 24 + dv.getUint16(pe + 20, true)
+    for (let i = 0; i < dv.getUint16(pe + 6, true); i++) {
+      const nm = String.fromCharCode(...f.slice(o + 40 * i, o + 40 * i + 8)).replace(/\0+$/, '')
+      if (nm === name) return { rva: dv.getUint32(o + 40 * i + 12, true), raw: dv.getUint32(o + 40 * i + 20, true), size: dv.getUint32(o + 40 * i + 16, true) }
+    }
+    throw new Error(name)
+  }
+  const at = (f: Uint8Array, va: number, n: number) => {
+    for (const s of ['.shield', '.lcmp']) {
+      const x = sec(f, s)
+      if (va - 0x140000000 >= x.rva && va - 0x140000000 < x.rva + x.size) return hexOf(f.slice(x.raw + va - 0x140000000 - x.rva, x.raw + va - 0x140000000 - x.rva + n))
+    }
+    throw new Error('va')
+  }
+  it('has the unencrypted code the mission quotes', () => {
+    const dv = new DataView(exe.buffer)
+    const pe = dv.getUint32(0x3c, true)
+    expect(dv.getUint32(pe + 40, true)).toBe(0x1b000)
+    expect([dv.getUint32(pe + 24 + 112 + 96, true), dv.getUint32(pe + 24 + 112 + 100, true)]).toEqual([0x12d90, 0x220]) // data directory 12: the IAT
+    expect(at(exe, 0x14001b000, 12)).toBe('48 b8 23 b1 01 40 01 00 00 00 ff e0') // movabs rax, 14001B123 / jmp rax
+    expect(at(exe, 0x14001b123, 4)).toBe('53 56 57 55') // push rbx, rsi, rdi, rbp
+    expect(at(exe, 0x14001b1ea, 6)).toBe('5d 5f 5e 5b ff e0') // pops, jmp rax
+    expect(at(exe, 0x140019000, 4)).toBe('9c 50 51 52') // pushfq, push rax, rcx, rdx
+    expect(at(exe, 0x14001902b, 18)).toBe('e8 00 00 00 00 e8 01 00 00 00 e9 eb 01 c7 48 83 c4 10') // junk 1
+    expect(at(exe, 0x14001909c, 2)).toBe('0f 31') // rdtsc
+    expect(at(exe, 0x1400190bd, 2)).toBe('0f 31')
+    expect(at(exe, 0x1400190cb, 12)).toBe('48 3d ff ff ff 00 0f 87 57 02 00 00') // cmp rax, FFFFFF / ja 14001932E
+    expect(at(exe, 0x14001932e, 3)).toBe('31 e4 50') // xor esp, esp / push rax
+    expect(at(exe, 0x1400191b4, 3)).toBe('80 38 cc') // cmp byte [rax], CC
+    expect(at(exe, 0x14001928f, 5)).toBe('ba 37 de c0 5e') // mov edx, 5EC0DE37
+    expect(at(exe, 0x140019294, 2)).toBe('01 fa') // add edx, edi
+    expect(at(exe, 0x1400192c3, 4)).toBe('48 8b 42 48') // mov rax, [rdx+48]: Dr0
+    expect(at(exe, 0x14001a03a, 2)).toBe('9d ff') // popfq, push [...]
+    expect(at(exe, 0x14001a03b, 7)).toBe('ff 35 01 00 00 00 c3') // push [14001A042] / ret
+  })
+  it('does the arithmetic the mission asks for', () => {
+    expect(answers(s12)).toEqual(['10', '6', '3000', '7'])
+    expect(0xbb8).toBe(3000)
+  })
+  it('prints the junk patterns of the script that is in the repo', () => {
+    const script = readFileSync('targets/tools/deobf37.txt', 'utf8')
+    const body = (s12.steps as { body?: string }[]).map((s) => s.body ?? '').join('\n')
+    for (const p of ['E800000000E801000000E9EB01C74883C410', '9C504831C07401E8589D', 'EB020F0B', '9C4887C94887D2488D6424009D']) {
+      expect(script.includes(p), p).toBe(true)
+      expect(body.includes(p), p).toBe(true)
+    }
+  })
+  it('accepts the dump that ran as one process in the VM, and names the others', () => {
+    expect(checkWorldclockDump(fx('worldclock64_dump_SCY.exe'))).toBeNull()
+    expect(checkWorldclockDump(exe)).toMatch(/as it came/)
+    expect(checkWorldclockDump(fx('worldclock64_half_SCY.exe'))).toMatch(/halfway dump/)
+    expect(checkWorldclockDump(fx('worldclock64_badhash_SCY.exe'))).toMatch(/55 48 89 E9/)
+    expect(checkWorldclockDump(load('starfield64.exe'))).toMatch(/not worldclock64/)
   })
 })

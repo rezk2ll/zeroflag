@@ -1392,3 +1392,20 @@ export function checkStarExe(f: Uint8Array): string | null {
     return 'It runs in a debugger now. But the stub still hides its thread at 1400193B6: any breakpoint after that is never reported to you (our debugger waited 20 seconds and heard nothing). NOP that `call rax`.'
   return null
 }
+
+// ---- s12 Layers (worldclock64.exe). Proof: targets/solutions/test_worldclock64.py.
+export function checkWorldclockDump(f: Uint8Array): string | null {
+  if (!isPe(f)) return 'This is not worldclock64.exe.'
+  const stub = offOrNull(f, 0x140019000)
+  const cmp = offOrNull(f, 0x14001b000)
+  const oep = offOrNull(f, 0x140001660)
+  if (stub === null || cmp === null || oep === null || !eq(f, cmp, [0x48, 0xb8, 0x23, 0xb1, 0x01, 0x40, 0x01]) || !eq(f, stub + 1, [0x50, 0x51, 0x52])) return 'This is not worldclock64.exe (leave the sections in: the uploader looks at them).'
+  const ep = entryVa(f)
+  if (ep === 0x14001b000) return 'This is the file as it came: the entry point is the compressor’s disguise at 14001B000.'
+  if (ep === 0x140019000)
+    return 'That is the halfway dump: the compressor is gone and the entry point is the protector at 140019000. It runs, and it still starts itself a second time. Now walk the protector to the real OEP and dump there.'
+  if (ep !== 0x140001660) return `The entry point is ${hx(ep)}. The OEP is the value the stub pushes at 14001A03B: read it at 14001A042.`
+  if (!eq(f, oep, [0x55, 0x48, 0x89, 0xe5]))
+    return `The entry point is right and the code there is wrong: \`${hexList([...f.slice(oep, oep + 4)])}\` where \`55 48 89 E5\` belongs. The key for \`.text\` is a sum over the protector’s own code in memory. Something changed a byte of it before 140019A41: a software breakpoint left in, or NOPs from the script. Start again and keep the stub as it is.`
+  return importsVerdict(f, 60)
+}
