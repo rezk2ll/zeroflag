@@ -191,3 +191,52 @@ describe('s09 It checks itself (spyguard64.exe)', () => {
     expect(checkSpyguard(load('rankspy64.exe'))).toMatch(/not spyguard64/)
   })
 })
+
+import { bsCl, bsDecrypt, bsLoop1, buttonsmithKey, checkButtonsmith } from '@/lib/checks'
+import { s10 } from '@/content/missions/s10'
+
+describe('s10 Polymorphic (buttonsmith64.exe)', () => {
+  const exe = load('buttonsmith64.exe')
+  const fx = (n: string) => new Uint8Array(readFileSync(`tests/fixtures/buttonsmith/${n}`))
+  const hexOf = (a: number[]) => a.map((b) => b.toString(16).padStart(2, '0')).join(' ')
+  const enc = (va: number, plain: string) => (plain.match(/../g) ?? []).map((h, i) => Array.from({ length: 256 }, (_, x) => x).find((x) => bsLoop1(x, bsCl(va + i)) === parseInt(h, 16))!)
+  const withBytes = (f: Uint8Array, va: number, bytes: number[]) => { const g = f.slice(); g.set(bytes, 0x12c00 + va - 0x140019000); return g }
+  const INLINE = 'c6058b81feff01c605dd7ffeffebe9a587feff'
+  it('reads the loop the mission shows out of the real file', () => {
+    expect(exe.length).toBe(82436)
+    expect(hexOf([...exe.slice(0x12c00, 0x12c2b)])).toBe('fc 48 8d 35 23 00 00 00 48 89 f7 b9 81 15 00 00 ac 34 c1 90 2c c0 f9 34 de 2c 4a f5 30 c8 f8 c0 c0 03 c0 c8 01 f5 f6 d0 aa e2 e5')
+    expect(hexOf(bsDecrypt(exe, 0x14001902b, 13))).toBe('48 83 ec 28 e8 bc 00 00 00 48 83 c4 28') // what the VM read after loop 1
+    expect(hexOf(bsDecrypt(exe, 0x140019038, 11))).toBe('48 8d 35 21 00 00 00 48 89 f7 b9')
+    expect(hexOf(bsDecrypt(exe, 0x140019706, 9))).toBe('83 fa ff 0f 84 c9 00 00 00') // cmp edx, -1 / je
+  })
+  it('encrypts the way the VM run did', () => {
+    expect(hexOf(enc(0x140019038, INLINE)).toUpperCase()).toBe('DB 48 E6 67 A5 E6 44 B2 43 72 CB AC ED F3 72 62 1B B2 F3')
+    expect(hexOf(enc(0x140019709, '90e9c9000000')).toUpperCase()).toBe('1D AE A9 F6 F5 F4')
+    expect(bsCl(0x140019038)).toBe(0x74)
+    expect(answers(s10)).toEqual(['74', '39', '72', '4e', 'db'])
+  })
+  it('prints the tool that was run, and real keys', () => {
+    const py = readFileSync('targets/tools/buttonsmith_inline.py', 'utf8').trim()
+    expect((s10.steps as { body?: string }[]).some((s) => s.body?.includes(py))).toBe(true)
+    expect(buttonsmithKey('Lena')).toBe('BS64-55277257-76A1')
+    expect(buttonsmithKey('kestrel')).toBe('BS64-E76DAB91-1389')
+    expect(buttonsmithKey('mov_eax')).toBe('BS64-52BA282C-159C')
+    expect(buttonsmithKey('patchwork')).toBe('BS64-23254364-FEA4')
+  })
+  it('accepts what ran registered in the VM', () => {
+    expect(checkButtonsmith(fx('buttonsmith64_inline.exe'))).toBeNull() // inline + new CRC
+    expect(checkButtonsmith(fx('buttonsmith64_inline25.exe'))).toBeNull() // inline + CRC jump
+    expect(checkButtonsmith(text('[Key]\nName=Lena\nCode=BS64-55277257-76A1\n'))).toBeNull()
+  })
+  it('names what goes wrong the way the program showed it', () => {
+    expect(checkButtonsmith(exe)).toMatch(/second loop is still there/)
+    expect(checkButtonsmith(withBytes(exe, 0x140019038, enc(0x140019038, INLINE)))).toMatch(/Protection error/)
+    expect(checkButtonsmith(withBytes(exe, 0x140019038, (INLINE.match(/../g) ?? []).map((h) => parseInt(h, 16))))).toMatch(/plain opcodes/)
+    expect(checkButtonsmith(withBytes(exe, 0x140019038, enc(0x140019038, 'c6058b81feff01e9ac87feff')))).toMatch(/double check/)
+    expect(checkButtonsmith(withBytes(exe, 0x140019038, enc(0x140019038, 'c6058b81feff01c605dd7ffeffebe9a687feff')))).toMatch(/jumps to 1400017F1/)
+    expect(checkButtonsmith(withBytes(exe, 0x1400190a6, [0, 0, 0, 0, 0]))).toMatch(/decrypted twice/)
+    expect(checkButtonsmith(text('[Key]\nName=Lena\nCode=BS64-55277257-0000\n'))).toMatch(/without a word/)
+    expect(checkButtonsmith(text('[Key]\nName=Lena\nCode=BS64-00000000-76A1\n'))).toMatch(/stays a trial/)
+    expect(checkButtonsmith(load('spyguard64.exe'))).toMatch(/not buttonsmith64/)
+  })
+})

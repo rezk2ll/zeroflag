@@ -1214,7 +1214,7 @@ const CRC_TABLE = (() => {
 })()
 export function crc32(f: Uint8Array, zeroFrom = -1): number {
   let c = 0xffffffff
-  for (let i = 0; i < f.length; i++) c = CRC_TABLE[(c ^ (i >= zeroFrom && i < zeroFrom + 4 ? 0 : f[i])) & 255] ^ (c >>> 8)
+  for (let i = 0; i < f.length; i++) c = CRC_TABLE[(c ^ (zeroFrom >= 0 && i >= zeroFrom && i < zeroFrom + 4 ? 0 : f[i])) & 255] ^ (c >>> 8)
   return (c ^ 0xffffffff) >>> 0
 }
 const SG = { days1: 0x140001049, days2: 0x140001079, nag: 0x14000118f, loud: 0x1400014cc, silent: 0x1400016f7 }
@@ -1275,5 +1275,84 @@ export function checkSpyguard(f: Uint8Array): string | null {
   for (let i = 0; i < 0xe000; i++) sum = (sum + f[text + i]) >>> 0
   if (sum !== u32(f, seal + 12) && silent[0] !== 0xeb)
     return 'It starts clean now. Wait a second and a half: all three buttons go grey, with no message. A second check adds up the bytes of `.text` in the file, on a timer. Patch the `jne` at 1400016F7, or make the sum come out right.'
+  return null
+}
+
+// ---- s10 Polymorphic (buttonsmith64.exe). Proof: targets/solutions/test_buttonsmith64.py.
+const BS = { start: 0x14001902b, count: 0x1581, lena: 0x140019000, raw: 0x12c00, inline: 0x140019038, crcJe: 0x140019709, oep: 0x1400017f0, flag: 0x1400011ca, dbl: 0x140001023 }
+/** the first decryption loop of this build (seed 35), one byte */
+export function bsLoop1(x: number, cl: number): number {
+  x ^= 0xc1
+  x = (x - 0xc0) & 255
+  x ^= 0xde
+  x = (x - 0x4a) & 255
+  x ^= cl
+  x = ((x << 3) | (x >> 5)) & 255
+  x = ((x >> 1) | (x << 7)) & 255
+  return x ^ 255
+}
+export const bsCl = (va: number) => (BS.count - (va - BS.start)) & 255
+export function bsDecrypt(f: Uint8Array, va: number, n: number): number[] {
+  const o = BS.raw + (va - BS.lena)
+  return Array.from({ length: n }, (_, i) => bsLoop1(f[o + i], bsCl(va + i)))
+}
+export function buttonsmithKey(name: string): string {
+  let a = 0x811c9dc5
+  let b = 0x35
+  for (const ch of name.toUpperCase()) {
+    const c = ch.charCodeAt(0) & 255
+    a = Math.imul(a ^ c, 0x01000193) >>> 0
+    b = (Math.imul(b, 31) + c) >>> 0
+  }
+  return `BS64-${a.toString(16).toUpperCase().padStart(8, '0')}-${(b & 0xffff).toString(16).toUpperCase().padStart(4, '0')}`
+}
+
+export function checkButtonsmith(f: Uint8Array): string | null {
+  if (!isPe(f)) {
+    if (f.length > 4096 || f.some((b) => b === 0)) return 'Upload the inlined `buttonsmith64.exe`, or a `buttonsmith.key`.'
+    const txt = new TextDecoder().decode(f)
+    const get = (k: string) => (txt.match(new RegExp(`^\\s*${k}\\s*=\\s*(.*?)\\s*$`, 'im')) ?? [])[1] ?? ''
+    if (!/^\s*\[Key\]\s*$/im.test(txt)) return 'A key file needs a `[Key]` section with `Name=` and `Code=`.'
+    const name = get('Name')
+    const code = get('Code').toUpperCase()
+    if (!name) return '`Name=` is empty: the program does not even look at the code then.'
+    const want = buttonsmithKey(name)
+    if (code === want) return null
+    if (code.slice(0, 13) === want.slice(0, 13)) return 'The first part is right, so the program believes it is registered. The second check compares the last four characters, finds them wrong and ends the program without a word. We ran exactly that: no window.'
+    return 'That code does not match the name. The program stays a trial.'
+  }
+  if (f.length < BS.raw + 0x1600 || !eq(f, BS.raw, [0xfc, 0x48, 0x8d, 0x35]) || f[BS.raw + 0x10] !== 0xac) return 'This is not buttonsmith64.exe (or the first loop was changed in the file: change it in the debugger only).'
+  const first = bsDecrypt(f, BS.inline, 0x28)
+  const rawAt = BS.raw + (BS.inline - BS.lena)
+  if (first[0] === 0x48 && first[1] === 0x8d && first[2] === 0x35 && first[3] === 0x21) {
+    const tail = BS.raw + (0x1400190a6 - BS.lena)
+    if (!eq(f, tail, [0xc9, 0x80, 0x0a, 0xe9, 0xc8]))
+      return 'You changed the jump at 1400190A6. That byte is decrypted twice, by two different loops, and then the stub wipes itself anyway. Put the inline where the second loop starts: 140019038.'
+    return 'At 140019038 the second loop is still there after decryption, so this is the trial. Your inline has to appear there once the first loop has run.'
+  }
+  if (f[rawAt] === 0xc6 && f[rawAt + 1] === 0x05)
+    return 'You wrote the plain opcodes into the file. The first loop “decrypts” them into garbage and the program crashes. Run them through the loop backwards first: at 140019038 the file must hold `DB 48 E6 …` for `C6 05 8B …`.'
+  const writes = new Map<number, number>()
+  let p = 0
+  let dest = -1
+  while (p < 0x28) {
+    const va = BS.inline + p
+    if (first[p] === 0xc6 && first[p + 1] === 0x05 && p + 7 <= 0x28) {
+      writes.set(va + 7 + (((first[p + 2] | (first[p + 3] << 8) | (first[p + 4] << 16) | (first[p + 5] << 24)) | 0)), first[p + 6])
+      p += 7
+    } else if (first[p] === 0xe9 && p + 5 <= 0x28) {
+      dest = va + 5 + ((first[p + 1] | (first[p + 2] << 8) | (first[p + 3] << 16) | (first[p + 4] << 24)) | 0)
+      break
+    } else if (first[p] === 0x90) p++
+    else return `After the first loop, the bytes at ${hx(va)} come out as \`${hexList(first.slice(p, p + 6))}\`. I can follow \`mov byte [address], value\` (\`C6 05\`) and a final \`jmp\` (\`E9\`), nothing else.`
+  }
+  if (dest !== BS.oep) return dest < 0 ? 'Your inline never jumps to the OEP.' : `Your inline jumps to ${hx(dest)}. The OEP is 1400017F0, and the distance counts from the end of the \`jmp\`.`
+  if (!writes.get(BS.flag)) return 'The inline has to write `01` to 1400011CA: the flag that starts at 0 (“always start unregistered”).'
+  if (writes.get(BS.dbl) !== 0xeb) return 'Registered, and then the program ends without a window: the double check at 140001025 sees there is no key. The `je` at 140001023 must become `EB`.'
+  const stored = u32(f, f.length - 4)
+  const je = bsDecrypt(f, BS.crcJe, 6)
+  const jePatched = (je[0] === 0x90 && je[1] === 0xe9 && je[2] === 0xc9) || (je[0] === 0xe9 && je[1] === 0xca)
+  if (crc32(f.subarray(0, f.length - 4)) !== stored && !jePatched)
+    return 'The inline is right. And the stub says “Protection error: this file has been changed or damaged.”: it compares the CRC32 of the file with the file’s last four bytes. Write the new CRC there, or turn the `je` at 140019709 into a `jmp` (encrypted like the rest).'
   return null
 }
