@@ -1133,3 +1133,71 @@ export function checkRegcleanLoader(f: Uint8Array): string | null {
   if (v === 'unknown') return `After the stub’s XOR, memory at 1400013F5 holds \`${hexList([plain(RC_JE), plain(RC_JE + 1)])}\`. That is not a patch I follow. Each file byte must be your byte XOR the key byte for that address (\`AC\` and \`BB\` here).`
   return v
 }
+
+// ---- s08 Phone home (rankspy64.exe). Proof: targets/solutions/test_rankspy64.py.
+function loaderIni(text: string): Map<string, string> {
+  const kv = new Map<string, string>()
+  let section = ''
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim()
+    if (!line || line.startsWith(';') || line.startsWith('#')) continue
+    const s = line.match(/^\[(.+)\]$/)
+    if (s) section = s[1].toLowerCase()
+    else if (section === 'loader' && line.includes('=')) kv.set(line.slice(0, line.indexOf('=')).trim().toLowerCase(), line.slice(line.indexOf('=') + 1).trim())
+  }
+  return kv
+}
+const iniBytes = (s: string | undefined) => ((s ?? '').match(/[0-9a-fA-F]{1,2}/g) ?? []).map((h) => parseInt(h, 16))
+const iniAddr = (s: string | undefined) => parseInt((s ?? '').replace(/^0x/i, ''), 16)
+const RS_KILL = 0x1400012c6
+const killed = (a: number, b: number) => (a === 0x90 && b === 0x90) || ((a === 0x75 || a === 0xeb) && b === 0x00)
+
+export function checkRankspyKill(f: Uint8Array): string | null {
+  if (!isPe(f)) {
+    if (f.length > 4096 || f.some((b) => b === 0)) return 'Upload a patched `rankspy64.exe` (unpacked or still packed) or a `loader.ini`.'
+    const kv = loaderIni(new TextDecoder().decode(f))
+    if ((kv.get('target') ?? '').toLowerCase() !== 'rankspy64.exe') return '`Target=` must be `rankspy64.exe`, in a `[Loader]` section.'
+    let hit = false
+    for (let i = 1; i <= 9 && kv.has(`address${i}`); i++) {
+      if (iniAddr(kv.get(`address${i}`)) !== RS_KILL) continue
+      const e = iniBytes(kv.get(`expect${i}`))
+      const p = iniBytes(kv.get(`patch${i}`))
+      if (e.length !== p.length) return 'The loader refuses this: “Expect and Patch must have the same number of bytes.”'
+      if (e[0] !== 0x75 || e[1] !== 0x0c) return 'The bytes at 1400012C6 after unpacking are `75 0C`. With another `Expect` the loader waits five seconds and gives up.'
+      if (!killed(p[0], p[1])) return 'The patch at 1400012C6 must take the `jne` out: `90 90`.'
+      hit = true
+    }
+    if (!hit) return 'The kill is one patch at 1400012C6 (`75 0C` → `90 90`). Your ini does not patch that address.'
+    if (!kv.has('hold'))
+      return 'Right patch, and it arrives too late. This check runs at start-up, a moment after the stub hands over. We started this loader five times: five times “Not licensed”, with the patch sitting in memory behind a check that had already run. Hold the target at the stub’s last jump: `Hold=140019622`, `HoldBytes=48 FF E1`.'
+    if (iniAddr(kv.get('hold')) !== 0x140019622 || iniBytes(kv.get('holdbytes')).join() !== [0x48, 0xff, 0xe1].join()) return 'The stub’s jump to the OEP is at 140019622, bytes `48 FF E1`. Use those for `Hold` and `HoldBytes`.'
+    return null
+  }
+  const cfg = find(f, [...'LENACFG!'].map((c) => c.charCodeAt(0)))
+  if (cfg < 0 || u32(f, cfg + 8) !== 0x16b0 || offOrNull(f, RS_KILL) === null) return 'This is not rankspy64.exe.'
+  const ep = entryVa(f)
+  const packed = ep === 0x140019000
+  const key = f[cfg + 24]
+  const step = f[cfg + 25]
+  const start = 0x140000000 + u32(f, cfg + 16)
+  const at = (va: number, n: number) => Array.from({ length: n }, (_, i) => (packed ? f[vaToOffset(f, va + i)] ^ ((key + step * (va + i - start)) & 0xff) : f[vaToOffset(f, va + i)]))
+  if (!packed) {
+    if (ep !== 0x1400016b0) return `The entry point is ${hx(ep)}. The OEP of this one is 1400016B0.`
+    if (!eq(f, vaToOffset(f, 0x1400016b0), [0x55, 0x48, 0x89, 0xe5])) return 'The entry point says “unpacked”, and the code at 1400016B0 is still encrypted in this file.'
+    const v = importsVerdict(f, 66)
+    if (v) return v
+  } else if (f[vaToOffset(f, RS_KILL)] === 0x90 && f[vaToOffset(f, RS_KILL) + 1] === 0x90) {
+    return `You wrote \`90 90\` into the packed file. The stub XORs it and memory gets \`${hexList(at(RS_KILL, 2))}\`. Write the bytes that decrypt to \`90 90\`: each one is 90 XOR the key byte for its address, and the key byte is file byte XOR memory byte.`
+  }
+  const k = at(RS_KILL, 2)
+  if (killed(k[0], k[1])) return null
+  const b1 = at(0x1400013ae, 6)
+  const b2 = at(0x140001408, 6)
+  const jmp1 = b1[0] === 0xe9 || (b1[0] === 0x90 && b1[1] === 0xe9)
+  const jmp2 = b2[0] === 0xe9 || (b2[0] === 0x90 && b2[1] === 0xe9)
+  if (jmp1 && jmp2) return 'That is the bypass, both halves: it works, and the program still calls the server every time somebody clicks Verify (our listener saw the request). The job is the kill. Find the place where the program decides whether it needs to ask at all.'
+  if (jmp1) return 'The first half of the bypass: the title says Licensed, and Check rankings answers “Your licence could not be confirmed.” There is a second check at 1400013F8. Better: skip the bypass and kill the check at start-up.'
+  if (returnsNonZero(at(0x140001550, 6))) return 'You made the server routine return without asking. Verify now says Licensed, and Check rankings says “Your licence could not be confirmed.”: the routine also sets a flag at 1400150B4 when the server says OK, and your shortcut skips that. Go for the start-up check instead.'
+  if (k[0] === 0x75 && k[1] === 0x0c) return packed ? 'This is the protected file as it came (or your patch is somewhere I do not look). The kill is at 1400012C6.' : 'Unpacked, and not patched yet. The kill is at 1400012C6.'
+  return `At 1400012C6 your file has \`${hexList(k)}\`${packed ? ' once the stub has decrypted it' : ''}. I do not follow that. \`90 90\` there is the whole job.`
+}

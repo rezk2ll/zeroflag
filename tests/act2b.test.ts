@@ -74,3 +74,62 @@ describe('s07 Patch it while it runs (regclean64.exe)', () => {
     expect(checkRegcleanLoader(load('importme64.exe'))).toMatch(/not regclean64/)
   })
 })
+
+import { checkRankspyKill, peImports } from '@/lib/checks'
+import { s08 } from '@/content/missions/s08'
+
+describe('s08 Phone home (rankspy64.exe)', () => {
+  const exe = load('rankspy64.exe')
+  const dump = new Uint8Array(readFileSync('tests/fixtures/rankspy/rankspy64_dump_SCY.exe')) // written by Scylla in the VM; it runs
+  const ini = (more: string, p = '90 90', e = '75 0C') => text(`[Loader]\nTarget=rankspy64.exe\n${more}Address1=1400012C6\nExpect1=${e}\nPatch1=${p}\n`)
+  const HOLD = 'Hold=140019622\nHoldBytes=48 FF E1\n'
+  const hexAt = (f: Uint8Array, va: number, n: number) => [...f.slice(vaToOffset(f, va), vaToOffset(f, va) + n)].map((b) => b.toString(16).padStart(2, '0')).join(' ')
+  it('has the code the mission prints, in the unpacked dump', () => {
+    expect(hexAt(dump, 0x1400015a8, 4)).toBe('66 b9 18 3b') // mov cx, 3B18
+    expect(0x3b18).toBe(15128)
+    expect(hexAt(dump, 0x1400015b9, 5)).toBe('b9 01 00 00 7f') // mov ecx, 7F000001
+    expect(hexAt(dump, 0x140001676, 7)).toBe('80 bd e0 01 00 00 4f') // cmp byte [reply], 'O'
+    expect(hexAt(dump, 0x140001688, 7)).toBe('80 bd e1 01 00 00 4b') // cmp byte [reply+1], 'K'
+    expect(0x140001695 + 7 + 0x13a18).toBe(0x1400150b4)
+    expect(hexAt(dump, 0x1400013ae, 6)).toBe('0f 84 8a 00 00 00')
+    expect(hexAt(dump, 0x140001408, 6)).toBe('0f 85 c7 00 00 00')
+    expect(hexAt(dump, 0x1400012c6, 2)).toBe('75 0c')
+    expect(hexAt(dump, 0x1400012cf, 5)).toBe('e8 1c 02 00 00') // call 1400014F0
+    expect(hexAt(exe, 0x140019622, 3)).toBe('48 ff e1')
+    expect(String.fromCharCode(0x4f, 0x4b)).toBe('OK')
+    const imp = peImports(dump)!
+    expect(imp.reduce((n, d) => n + d.names.length, 0)).toBe(66)
+    expect(imp.some((d) => d.dll === 'ws2_32.dll' && d.names.includes('connect') && d.names.includes('recv'))).toBe(true)
+    expect(vaToOffset(exe, 0x1400012c6)).toBe(0x6c6)
+  })
+  it('works out the encrypted kill patch the way the mission does', () => {
+    const o = vaToOffset(exe, 0x1400012c6)
+    const key = [exe[o] ^ 0x75, exe[o + 1] ^ 0x0c]
+    expect([0x90 ^ key[0], 0x90 ^ key[1]]).toEqual([0x7b, 0x6a]) // the proof wrote 7B 6A: licensed at start, server never asked
+    const h = (n: number) => n.toString(16).toUpperCase().padStart(2, '0')
+    expect(answers(s08)).toEqual(['15128', '127.0.0.1', 'OK', h(exe[o]) + ' ' + h(exe[o + 1]), h(key[0]) + ' ' + h(key[1]), '7B 6A'])
+  })
+  it('prints the fake server that was run', () => {
+    const py = readFileSync('targets/tools/fake_license_server.py', 'utf8').trim()
+    expect((s08.steps as { body?: string }[]).some((s) => s.body?.includes(py))).toBe(true)
+  })
+  it('accepts the kill in all three forms the proof ran', () => {
+    expect(checkRankspyKill(put(dump, 0x1400012c6, '9090'))).toBeNull()
+    expect(checkRankspyKill(put(dump, 0x1400012c6, 'eb00'))).toBeNull()
+    expect(checkRankspyKill(put(exe, 0x1400012c6, '7b6a'))).toBeNull()
+    expect(checkRankspyKill(ini(HOLD))).toBeNull()
+  })
+  it('explains everything short of the kill', () => {
+    expect(checkRankspyKill(ini(''))).toMatch(/five times “Not licensed”/) // 5 of 5 starts too late
+    expect(checkRankspyKill(ini(HOLD, '90 90', '75 0D'))).toMatch(/gives up/)
+    expect(checkRankspyKill(ini('Hold=140019000\nHoldBytes=55 41\n'))).toMatch(/140019622/)
+    expect(checkRankspyKill(text('[Loader]\nTarget=rankspy64.exe\nAddress1=1400013AE\nExpect1=0F 84\nPatch1=90 E9\n'))).toMatch(/does not patch that address/)
+    expect(checkRankspyKill(exe)).toMatch(/as it came/)
+    expect(checkRankspyKill(dump)).toMatch(/not patched yet/)
+    expect(checkRankspyKill(put(exe, 0x1400012c6, '9090'))).toMatch(/decrypt to `90 90`/)
+    expect(checkRankspyKill(put(dump, 0x1400013ae, 'e98b00000090'))).toMatch(/first half of the bypass/) // licensed, rankings refused
+    expect(checkRankspyKill(put(put(dump, 0x1400013ae, 'e98b00000090'), 0x140001408, 'e9c800000090'))).toMatch(/still calls the server/) // asked once
+    expect(checkRankspyKill(put(dump, 0x140001550, 'b802000000c3'))).toMatch(/1400150B4/) // licensed, rankings refused
+    expect(checkRankspyKill(load('regclean64.exe'))).toMatch(/not rankspy64/)
+  })
+})
