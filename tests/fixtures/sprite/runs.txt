@@ -1,0 +1,64 @@
+## sprite64.exe hero.bspr
+Sprite 64 - Blinksoft asset viewer
+16x16, 4 colours
+
+      ####
+    ########
+   ##########
+  ### #### ###
+  ############
+  ############
+   ## #### ##
+    ########
+     ##  ##
+    ##    ##
+   ##      ##
+
+  @@@@@: @@@@
+
+
+## the same sprite with mode 1
+Sprite 64 - Blinksoft asset viewer
+16x16, 4 colours
+................
+......####......
+....########....
+...##########...
+..###.####.###..
+..############..
+..############..
+...##.####.##...
+....########....
+.....##..##.....
+....##....##....
+...##......##...
+................
+..######.####...
+................
+................
+## files it should refuse, and the biggest it should take
+first byte changed: exit code 1, Not a sprite file.
+17 colours: exit code 1, Too many colours.
+33 x 32 = 1056 pixels: exit code 1, Sprite too large.
+32 x 32 = 1024 pixels: exit code 0, drawn, 32 lines
+## python sprite_fuzz.py sprite64.exe hero.bspr 1500 1
+1500 runs, 47 crashes, 2 kinds
+C0000005 access violation: 46 of the runs, first in run 25, kept as crash_C0000005.bspr
+    offset 05: 00 -> 80
+    offset 0D: 3A -> 13
+    offset FC: 00 -> 80
+C0000094 division by zero: 1 of the runs, first in run 293, kept as crash_C0000094.bspr
+    offset 09: 04 -> 00
+## the header of the access violation
+crash_C0000005.bspr: width 32784, height 16, product 524544, low 16 bits 256
+## 16 x 16 with 0 colours
+exit code C0000094
+## sprite64.exe poc.bspr
+exit code 0
+Sprite 64 - Blinksoft asset viewer
+4112x16, 4 colours
+[dev overlay] 4112x16, asset server token: BSPR-TKN-4471-OFFBY1
+## three files that miss
+1024 filler bytes, then the address: exit code C0000005, no overlay
+1027 filler bytes, then 41 41 41 41 41 41 41 41: exit code C0000005, no overlay
+1027 filler bytes, then the address, width 20h height 20h: exit code 0, no overlay

@@ -1741,3 +1741,33 @@ export function checkDropperConfig(f: Uint8Array): string | null {
   if (lines.length !== DROPPER_CONFIG.length) return 'There are lines in there that are not in the config.'
   return null
 }
+
+/* ---- Sprite 64 (h04): a file that makes the viewer call its hidden overlay ---- */
+export const SPRITE_DEBUG = '1400012E0'
+/** what sprite64.exe does with these bytes, as far as the proof needs it: refusal text, or the function it would call */
+export function spriteRun(f: Uint8Array): { refuse?: string; crash?: string; pixels?: number; call?: string } {
+  if (f.length < 10 || String.fromCharCode(...f.slice(0, 4)) !== 'BSPR') return { refuse: 'Not a sprite file.' }
+  const w = f[4] | (f[5] << 8)
+  const h = f[6] | (f[7] << 8)
+  const colours = f[9]
+  if (colours > 16) return { refuse: 'Too many colours.' }
+  if (f.length < 10 + colours) return { refuse: 'The file ends too early.' }
+  if (((w * h) & 0xffff) > 1024) return { refuse: 'Sprite too large.' }
+  const pixels = Math.min(w * h, f.length - 10 - colours)
+  // the pointer sits 1027 bytes after the first pixel (1024 pixels, 3 bytes of padding); the file may overwrite part of it
+  const ptr = [f[8] === 1 ? 0x50 : 0xd0, f[8] === 1 ? 0x12 : 0x11, 0x00, 0x40, 0x01, 0, 0, 0]
+  for (let i = 0; i < 8; i++) if (1027 + i < pixels) ptr[i] = f[10 + colours + 1027 + i]
+  const call = ptr.reduceRight((a, b) => (a << 8n) | BigInt(b), 0n).toString(16).toUpperCase()
+  if (colours === 0 && call !== SPRITE_DEBUG && w * h > 0) return { crash: 'division by zero', pixels, call }
+  return { pixels, call }
+}
+/** null when the file makes the viewer print its debug overlay, else why it does not */
+export function checkSpritePoc(f: Uint8Array): string | null {
+  const r = spriteRun(f)
+  if (r.refuse) return `The viewer says: “${r.refuse}”`
+  if (r.pixels! > 1035) return `Your file writes ${r.pixels! - 1035} bytes past the pointer, into things you have not looked at. Stop after the pointer.`
+  if (r.call === SPRITE_DEBUG) return null
+  if (r.crash) return 'No colours: that is the other bug. It makes the viewer divide by zero. It crashes, it does not obey.'
+  if (r.pixels! <= 1027) return 'The viewer loads it and draws it. Nothing after the pixel buffer was touched.'
+  return `The viewer would call ${r.call} and crash. The overlay is at 1400012E0, and the pointer starts 1027 bytes after the first pixel.`
+}

@@ -1,4 +1,4 @@
-// The whole road, zero to hero. Missions marked 'soon' are planned and already have their target in the Vault where one is named.
+// The whole road, zero to hero. Every mission is playable and has its target in the Vault.
 import { bootcamp } from './missions/bootcamp'
 import { classic } from './missions/classic'
 import { modern } from './missions/modern'
@@ -36,6 +36,7 @@ import { d10 } from './missions/d10'
 import { h01 } from './missions/h01'
 import { h02 } from './missions/h02'
 import { h03 } from './missions/h03'
+import { h04 } from './missions/h04'
 import { ghost } from './missions/ghost'
 import { nanomites } from './missions/nanomites'
 import { ring0 } from './missions/ring0'
@@ -50,17 +51,6 @@ import { c10 } from './missions/c10'
 import { c11 } from './missions/c11'
 import { c12 } from './missions/c12'
 import type { Act, Mission } from './types'
-
-const soon = (id: string, title: string, brief: string, skills: string[], binary?: string, minutes = 25, xp = 250): Mission => ({
-  id,
-  title,
-  brief,
-  skills,
-  binary,
-  minutes,
-  xp,
-  status: 'soon',
-})
 
 export const ACTS: Act[] = [
   {
@@ -163,7 +153,7 @@ export const ACTS: Act[] = [
       h01,
       h02,
       h03,
-      soon('h04', 'Find the bug', 'Reverse a file parser, find the memory bug, prove it.', ['vulnerability research'], undefined, 90, 900),
+      h04,
     ],
   },
 ]

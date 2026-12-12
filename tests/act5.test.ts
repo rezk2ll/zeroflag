@@ -1,11 +1,12 @@
 // Act 5: the capstone and the other jobs. What the missions quote from a tool must be that tool's real output.
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { DROPPER_CONFIG, GLASSHOUSE_PHRASE, checkDropperConfig, checkGlasshouseDump, checkProtected } from '@/lib/checks'
+import { DROPPER_CONFIG, GLASSHOUSE_PHRASE, SPRITE_DEBUG, checkDropperConfig, checkGlasshouseDump, checkProtected, checkSpritePoc, spriteRun } from '@/lib/checks'
 import { createHash } from 'node:crypto'
 import { h01 } from '@/content/missions/h01'
 import { h02 } from '@/content/missions/h02'
 import { h03 } from '@/content/missions/h03'
+import { h04 } from '@/content/missions/h04'
 
 type Step = { kind: string; body?: string; rounds?: { answer: string }[] }
 const answers = (m: { steps: unknown[] }) => (m.steps as Step[]).filter((s) => s.kind === 'hex').flatMap((s) => s.rounds!.map((r) => r.answer))
@@ -248,5 +249,83 @@ describe('h03 Sample from the wild (dropper64.exe)', () => {
     expect(checkDropperConfig(enc(DROPPER_CONFIG.slice(0, 5).join('\n')))).toContain('sleep=')
     expect(checkDropperConfig(exe.slice(0xd210, 0xd210 + 0x8a))).toContain('noise')
     expect(checkDropperConfig(dump)).toContain('Too big')
+  })
+})
+
+describe('h04 Find the bug (sprite64.exe)', () => {
+  const exe = new Uint8Array(readFileSync('public/bin/sprite64.exe'))
+  const hero = new Uint8Array(readFileSync('public/bin/hero.bspr'))
+  const fx = (n: string) => new Uint8Array(readFileSync(`tests/fixtures/sprite/${n}`))
+  const runs = fixture('sprite/runs.txt').split('\n').map((l) => l.trim())
+  const body = bodyOf(h04)
+  const sprite = (w: number, h: number, mode: number, pal: string, pixels: number[]) =>
+    new Uint8Array([0x42, 0x53, 0x50, 0x52, w & 255, w >> 8, h & 255, h >> 8, mode, pal.length, ...[...pal].map((c) => c.charCodeAt(0)), ...pixels])
+  const A = (n: number) => new Array(n).fill(0x41)
+  const ADDR = [0xe0, 0x12, 0x00, 0x40, 0x01, 0, 0, 0]
+  it('prints the fuzzer that ran, and serves the same file', () => {
+    expect(body).toContain(text('targets/tools/sprite_fuzz.py'))
+    expect(text('public/bin/sprite_fuzz.py')).toBe(text('targets/tools/sprite_fuzz.py'))
+  })
+  it('quotes only output the proof run really gave', () => {
+    const q = quoted(h04, '').filter((l) => !l.startsWith('14000'))
+    expect(q.length).toBeGreaterThan(30)
+    for (const l of q) expect(runs.includes(l), l).toBe(true)
+  })
+  it('has the instructions and addresses it talks about', () => {
+    const at = (va: number, n: number) => hexOf(exe, va - 0x140001000 + 0x400, n)
+    expect(at(0x140001160, 7)).toBe('0f b7 0d c1 2e 01 00')
+    expect(0x140001167 + 0x12ec1).toBe(0x140014028)
+    expect(at(0x140001167, 8)).toBe('44 0f b7 05 bb 2e 01 00')
+    expect(0x14000116f + 0x12ebb).toBe(0x14001402a)
+    expect(at(0x140001172, 3)).toBe('0f af c1')
+    expect(at(0x140001175, 3)).toBe('0f b7 d0') // movzx edx, ax: the truncation
+    expect(at(0x14000117d, 8)).toBe('81 fa 00 04 00 00 77 3a')
+    expect(0x140001185 + 0x3a).toBe(0x1400011bf)
+    expect(at(0x140001185, 11)).toBe('0f b6 45 06 31 d2 3c 02 0f 43 c2')
+    expect(at(0x140001193, 7)).toBe('48 8d 15 46 cf 00 00')
+    expect(0x14000119a + 0xcf46).toBe(0x14000e0e0)
+    expect(at(0x14000119e, 7)).toBe('48 89 05 9b 32 01 00')
+    expect(0x1400011a5 + 0x1329b).toBe(0x140014440)
+    expect(at(0x1400011a5, 11)).toBe('4c 0f af c1 48 8d 0d 8d 2e 01 00')
+    expect(0x1400011b0 + 0x12e8d).toBe(0x14001403d)
+    expect(0x140014440 - 0x14001403d).toBe(1027)
+    expect(at(0x1400010c0, 6)).toBe('ff 15 7a 33 01 00')
+    expect(0x1400010c6 + 0x1337a).toBe(0x140014440)
+    expect(hexOf(exe, 0xd4e0, 24)).toBe('d0 11 00 40 01 00 00 00 50 12 00 40 01 00 00 00 e0 12 00 40 01 00 00 00')
+    const dv = new DataView(exe.buffer, exe.byteOffset)
+    expect(dv.getUint16(dv.getUint32(0x3c, true) + 24 + 70, true) & 0x40).toBe(0) // ASLR off
+    expect(Buffer.from(exe).includes(Buffer.from('BSPR-TKN'))).toBe(false)
+    expect(0x1010 * 0x10).toBe(0x10100)
+    expect(answers(h04)).toEqual(['10100', '100', '0', '1027'])
+  })
+  it('models the loader the way the real program behaved on the same files', () => {
+    expect(spriteRun(hero)).toEqual({ pixels: 256, call: '1400011D0' })
+    expect(spriteRun(fx('poc.bspr')).call).toBe(SPRITE_DEBUG)
+    expect(checkSpritePoc(fx('poc.bspr'))).toBeNull()
+    expect(runs).toContain('[dev overlay] 4112x16, asset server token: BSPR-TKN-4471-OFFBY1')
+    // the fuzzer's two finds
+    expect(spriteRun(fx('crash_C0000094.bspr')).crash).toBe('division by zero')
+    const av = fx('crash_C0000005.bspr')
+    expect((av[4] | (av[5] << 8)) * (av[6] | (av[7] << 8))).toBe(524544)
+    expect(spriteRun(av).pixels).toBeLessThan(1027) // nothing overwritten: it died drawing
+    expect(runs).toContain('crash_C0000005.bspr: width 32784, height 16, product 524544, low 16 bits 256')
+    // refusals, as run
+    expect(spriteRun(sprite(33, 32, 0, ' #@:', A(1056))).refuse).toBe('Sprite too large.')
+    expect(spriteRun(sprite(16, 16, 0, '0123456789abcdefg', A(256))).refuse).toBe('Too many colours.')
+    expect(spriteRun(new Uint8Array([0x58, ...hero.slice(1)])).refuse).toBe('Not a sprite file.')
+    for (const l of ['33 x 32 = 1056 pixels: exit code 1, Sprite too large.', '17 colours: exit code 1, Too many colours.', 'first byte changed: exit code 1, Not a sprite file.']) expect(runs).toContain(l)
+    // the proofs that worked in the VM
+    expect(checkSpritePoc(sprite(0x1010, 0x10, 0, ' #@:', [...A(1027), 0xe0, 0x12]))).toBeNull() // two bytes are enough
+    expect(checkSpritePoc(sprite(0x100, 0x100, 1, '#', [...A(1027), ...ADDR]))).toBeNull()
+    // and the three that missed there
+    expect(checkSpritePoc(sprite(0x1010, 0x10, 0, ' #@:', [...A(1024), ...ADDR]))).toContain('would call 140 and crash')
+    expect(checkSpritePoc(sprite(0x1010, 0x10, 0, ' #@:', A(1035)))).toContain('would call 4141414141414141')
+    expect(checkSpritePoc(sprite(0x20, 0x20, 1, ' #@:', [...A(1027), ...ADDR]))).toContain('Nothing after the pixel buffer')
+    expect(runs.filter((l) => l.endsWith('C0000005, no overlay')).length).toBe(2)
+    // the hint's one-liner
+    expect(checkSpritePoc(sprite(0x1010, 0x10, 0, '#', [...A(1027), ...ADDR]))).toBeNull()
+    expect(checkSpritePoc(sprite(0x1010, 0x10, 0, '', [...A(1027), 0x41]))).toContain('other bug')
+    expect(checkSpritePoc(sprite(0x1010, 0x10, 0, '#', [...A(1027), ...ADDR, ...A(40)]))).toContain('past the pointer')
+    expect(checkSpritePoc(hero)).toContain('draws it')
   })
 })
