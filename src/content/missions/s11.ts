@@ -58,7 +58,7 @@ A debugger that sees an entry point of 0 may treat it as “none” and set no e
       title: 'The stub hides',
       tldr: 'One call makes the thread invisible to the debugger: `NtSetInformationThread` with `ThreadHideFromDebugger`. After it, your breakpoints kill or freeze the program and you are never told.',
       body: `
-The stub is the one from **Fix the imports**, with a new piece near the start:
+The stub is the one from **Rebuild the imports**, with a new piece near the start:
 
 \`\`\`
 140019397  lea rdx, ["NtSetInformationThread"]

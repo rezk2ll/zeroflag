@@ -85,7 +85,7 @@ Now try a normal breakpoint (\`F2\`) at \`14001902B\`, the first address after t
       title: 'The second loop, the wipe, the crash',
       tldr: 'A second loop decrypts the end of the stub. That end installs an exception handler, zeroes the whole stub and jumps into the zeros. The handler turns the crash into the jump to the OEP.',
       body: `
-The \`call 1400190F0\` does the work you know from **Fix the imports**: decrypt \`.text\`, fill the import table, check the file. Then, from \`140019038\`:
+The \`call 1400190F0\` does the work you know from **Rebuild the imports**: decrypt \`.text\`, fill the import table, check the file. Then, from \`140019038\`:
 
 - \`140019038\` \`lea rsi, [140019060]\`
 - \`140019042\` \`mov ecx, 8D\`
