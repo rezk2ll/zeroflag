@@ -1,6 +1,7 @@
 // Act 3: the decompiler and the tools around it. What the missions quote from a tool must be that tool's real output.
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { COURIER_NOTE, checkCourier, courierOpen } from '@/lib/checks'
 import { LOCKBOX, lockboxPinOk, lockboxVault, mazeCode, relaySerial, tumblerCheck, tumblerKey } from '@/lib/checks'
 import { WHISPER_STRINGS, checkWhisperStrings, keygenmeSerial, timeclockSerial, weekplannerSerial, whisperDecrypt } from '@/lib/checks'
 import { d01 } from '@/content/missions/d01'
@@ -11,6 +12,7 @@ import { d05 } from '@/content/missions/d05'
 import { d06 } from '@/content/missions/d06'
 import { d07 } from '@/content/missions/d07'
 import { d08 } from '@/content/missions/d08'
+import { d09 } from '@/content/missions/d09'
 
 type Step = { kind: string; body?: string; rounds?: { answer: string }[] }
 const answers = (m: { steps: unknown[] }) => (m.steps as Step[]).filter((s) => s.kind === 'hex').flatMap((s) => s.rounds!.map((r) => r.answer))
@@ -384,5 +386,51 @@ describe('d08 Follow the data (maze64.exe)', () => {
     expect([handlers[11], handlers[29], handlers[47]]).toEqual([0x1400017f0, 0x1400021f0, 0x140002ba0])
     expect(answers(d08)).toEqual(['1d', '47', '3f', '48', '22', '9', 'gh0stw1re'])
     expect((0x41 ^ 0x5a) + 7).toBe(0x22)
+  })
+})
+
+describe('d09 Go back in time (courier64.exe)', () => {
+  const exe = new Uint8Array(readFileSync('public/bin/courier64.exe'))
+  const w1 = fixture('courier/ttd_walk1.txt')
+  const w2 = fixture('courier/ttd_walk2.txt')
+  const SEALED = '28ed872531fda1f4a0690ff02349c2fabb46349391318cdc551188d2e541ae1da92270f797ac0703ce5997c9f531'
+  const KEY = '1b cd 47 89 e8 e8 b1 89-5d 19 c4 bc 32 73 60 57'
+  const enc = (s: string) => new TextEncoder().encode(s)
+  it('quotes the recorder and the debugger as they answered', () => {
+    const real = linesOf(w1, w2, fixture('courier/record.txt'))
+    const q = quoted(d09, '').filter((l) => !l.startsWith('tttracer.exe'))
+    expect(q.length).toBeGreaterThan(60)
+    for (const l of q) expect(real.has(l), l).toBe(true)
+  })
+  it('the key read out of the trace opens the line that run printed', () => {
+    expect(w1).toContain('00000000`013ffe10  "28ed872531fda1f4a0690ff02349c2fa"')
+    expect(w1).toContain('00000000`013ffe30  "bb46349391318cdc551188d2e541ae1d"')
+    expect(w1).toContain('00000000`013ffe50  "a92270f797ac0703ce5997c9f531"')
+    expect(w1).toContain(`00000000\`1e0b06c0  ${KEY}`)
+    expect(courierOpen(KEY.replace(/[ -]/g, ''), SEALED)).toBe(COURIER_NOTE)
+    expect(w1).toContain('00000000`1e0ac6f0  "drop: locker 44, north station. "')
+    expect(w1).toContain('00000000`1e0ac710  "burn this note"')
+    // the wipe's own record gives the key back: the Was column of rows 10..1F
+    const was = [...w1.matchAll(/- 0x140001160 +- 0x0 +- 0x([0-9a-f]+) +- 0x1/g)].map((m) => m[1].padStart(2, '0')).join('')
+    expect(was).toBe(KEY.replace(/[ -]/g, ''))
+    expect(w2).toContain('00000000`1e0b06c0  00 00 00 00 00 00 00 00-00 00 00 00 00 00 00 00')
+  })
+  it('checks a hand-in the same way', () => {
+    expect(checkCourier(enc(`${SEALED}\r\n${KEY}\r\n`))).toBeNull()
+    expect(checkCourier(enc(`key: nothing\n${KEY.replace(/[ -]/g, '').toUpperCase()}\n\n${SEALED.toUpperCase()}`))).toBeNull()
+    expect(checkCourier(enc(SEALED))).toMatch(/No key/)
+    expect(checkCourier(enc(KEY))).toMatch(/No sealed line/)
+    expect(checkCourier(enc(`${SEALED}\n${'00 '.repeat(16)}`))).toMatch(/after the wipe/)
+    expect(checkCourier(enc(`${SEALED}\n${KEY.replace('1b', '1c')}`))).toMatch(/does not open/)
+    // a line from another run (printed on the host while building) does not open with this key
+    expect(checkCourier(enc(`340ff8a0adc53b8aaac59aee20052de57b8201fe0a956859ad89f78cc0f14c05379957c8b1d66b3f077374a1f269\n${KEY}`))).toMatch(/does not open/)
+  })
+  it('has the code it names', () => {
+    expect(hexOf(exe, 0x5b3, 5)).toBe('e8 48 ff ff ff') // 1400011B3 call 140001100
+    expect(0x1400011b8 - 0xb8).toBe(0x140001100)
+    expect(hexOf(exe, 0x532, 4)).toBe('46 30 14 09') // 140001132 xor [rcx+r9], r10b
+    for (const at of [0x400, 0x4a0, 0x500, 0x550, 0x570]) expect(exe[at]).toBe(0x55) // the five functions start with push rbp
+    expect(answers(d09)).toEqual(['1b', '1400011b3', '46', '92'])
+    expect(COURIER_NOTE.length).toBe(46)
   })
 })

@@ -41,6 +41,7 @@ zig cc -target x86_64-windows-gnu -O1 -s -fno-unroll-loops -fno-vectorize -fno-s
 zig cc -target x86_64-windows-gnu -O1 -s -fno-unroll-loops -fno-vectorize -fno-slp-vectorize -o bin/tumbler64.exe src/tumbler64.c || exit 1   # mission "Let the solver do it": a console program
 python -I maze_gen.py > /dev/null    # writes src/maze64_data.h (61 noise handlers, their order, the code table)
 zig cc -target x86_64-windows-gnu -O1 -s -fno-unroll-loops -fno-vectorize -fno-slp-vectorize -o bin/maze64.exe src/maze64.c || exit 1   # mission "Follow the data": a console program
+zig cc -target x86_64-windows-gnu -O1 -s -fno-unroll-loops -fno-vectorize -fno-slp-vectorize -o bin/courier64.exe src/courier64.c || exit 1   # mission "Go back in time": a console program (note in src/courier64_note.h)
 # mission "Ring 0 is watching": a kernel driver (zig ships the DDK headers and ntoskrnl.def) and its two user programs.
 # -shared is needed: linked as a plain executable, Windows refuses to start the driver (error 487).
 ZW="$(cygpath -m "$(dirname "$(which zig)")")/lib/libc/include/any-windows-any"

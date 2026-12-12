@@ -1,0 +1,61 @@
+Opened log file 'C:\Users\analyst\ttd_c\walk.txt'
+0:000> dx -g @$cursession.TTD.Calls("ucrtbase!puts").Select(c => new { When = c.TimeStart, Text = c.Parameters[0] })
+=========================================
+=          = When      = Text           =
+=========================================
+= [0x0]    - 64:43     - 0x14000e02e    =
+= [0x1]    - 76:D69    - 0x13ffe10      =
+= [0x2]    - 80:42     - 0x14000e04a    =
+=========================================
+0:000> !tt 76:D69
+Setting position: 76:D69
+gt 0
+(16b8.8d4): Break instruction exception - code 80000003 (first/second chance not available)
+Time Travel Position: 76:D69 [Unindexed] Index
+*** WARNING: Unable to verify checksum for courier64.exe
+ucrtbase!puts:
+00007ff9`dc593d50 48894c2408      mov     qword ptr [rsp+8],rcx ss:00000000`013ffdf0=000000014000e02e
+0:000> da @rcx
+00000000`013ffe10  "28ed872531fda1f4a0690ff02349c2fa"
+00000000`013ffe30  "bb46349391318cdc551188d2e541ae1d"
+00000000`013ffe50  "a92270f797ac0703ce5997c9f531"
+0:000> ba w1 @rsi
+0:000> g-
+Breakpoint 0 hit
+Time Travel Position: 72:1F8 [Unindexed] Index
+courier64+0x1136:
+00000001`40001136 4931c0          xor     r8,rax
+0:000> ub @rip L2
+courier64+0x112e:
+00000001`4000112e 41c1ea18        shr     r10d,18h
+00000001`40001132 46301409        xor     byte ptr [rcx+r9],r10b
+0:000> r r8
+r8=995e620caeabb039
+0:000> db @r8 L10
+995e620c`aeabb039  ?? ?? ?? ?? ?? ?? ?? ??-?? ?? ?? ?? ?? ?? ?? ??  ????????????????
+0:000> bc *
+0:000> !tt 100
+Setting position to the end of the trace
+Setting position: 524:E2
+gt 0
+ModLoad: 00007ff9`dd6d0000 00007ff9`dd76e000   C:\Windows\System32\msvcrt.dll
+ModLoad: 00007ff9`dcd50000 00007ff9`dce76000   C:\Windows\System32\RPCRT4.dll
+ModLoad: 00007ff9`d9eb0000 00007ff9`d9ec2000   C:\Windows\SYSTEM32\kernel.appcore.dll
+(16b8.8d4): Break instruction exception - code 80000003 (first/second chance not available)
+Time Travel Position: 524:E2 [Unindexed] Index
+ntdll!NtTerminateProcess+0x12:
+00007ff9`de98d5e2 0f05            syscall
+0:000> db 1e0b06c0 L10
+00000000`1e0b06c0  00 00 00 00 00 00 00 00-00 00 00 00 00 00 00 00  ................
+0:000> !tt 0
+Setting position to the beginning of the trace
+Setting position: D:0
+gt 0
+(16b8.8d4): Break instruction exception - code 80000003 (first/second chance not available)
+Time Travel Position: D:0 [Unindexed] Index
+ntdll!LdrInitializeThunk:
+00007ff9`de964c10 4053            push    rbx
+0:000> db 1e0b06c0 L10
+00000000`1e0b06c0  00 00 00 00 00 00 00 00-00 00 00 00 00 00 00 00  ................
+0:000> .logclose
+Closing open log file C:\Users\analyst\ttd_c\walk.txt

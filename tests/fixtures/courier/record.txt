@@ -1,0 +1,3 @@
+Launching 'C:\zf\public\bin\courier64.exe  '
+courier64.exe(x64) (PID:5816): Process exited with exit code 0 after 32ms
+  Full trace dumped to C:\Users\analyst\ttd_c\courier6401.run

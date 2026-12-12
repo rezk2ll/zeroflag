@@ -1603,3 +1603,32 @@ export function mazeCode(f: Uint8Array, at: number): string {
   for (let i = 0; i < 9; i++) s += String.fromCharCode(((f[at + i] - 3 * i - 7) & 0xff) ^ ((0x5a + 0x1d * i) & 0xff))
   return s
 }
+
+// ---- Go back in time (courier64.exe). The recorded run: tests/fixtures/courier
+export const COURIER_NOTE = 'drop: locker 44, north station. burn this note'
+/** undo courier64.exe's seal(): the stream comes out of the two 64-bit halves of the key */
+export function courierOpen(keyHex: string, sealedHex: string): string {
+  const M = (1n << 64n) - 1n
+  const rol = (v: bigint, n: bigint) => ((v << n) | (v >> (64n - n))) & M
+  const le = (h: string) => BigInt('0x' + (h.match(/../g) as string[]).reverse().join(''))
+  let a = le(keyHex.slice(0, 16))
+  let b = le(keyHex.slice(16, 32))
+  let out = ''
+  for (let i = 0; i < sealedHex.length / 2; i++) {
+    a = (rol(a, 9n) + b) & M
+    b = rol(b, 23n) ^ a
+    out += String.fromCharCode(parseInt(sealedHex.substr(2 * i, 2), 16) ^ Number((a >> 24n) & 0xffn))
+  }
+  return out
+}
+/** a text file with the sealed line of one run and the 16 key bytes recovered from its trace */
+export function checkCourier(bytes: Uint8Array): string | null {
+  const lines = new TextDecoder().decode(bytes).split(/\r?\n/).map((l) => l.replace(/[\s-]/g, '').toLowerCase())
+  const sealed = lines.find((l) => /^[0-9a-f]{92}$/.test(l))
+  const key = lines.find((l) => /^[0-9a-f]{32}$/.test(l))
+  if (!sealed) return 'No sealed line in there. It is the 92 hex characters the program printed, on a line of their own.'
+  if (!key) return 'No key in there. 16 bytes as hex on a line of their own, e.g. the way db shows them.'
+  if (/^0+$/.test(key)) return 'All zeros: that is the key after the wipe. Go further back.'
+  if (courierOpen(key, sealed) !== COURIER_NOTE) return 'That key does not open that line. Both must come from the same run: the one you recorded.'
+  return null
+}

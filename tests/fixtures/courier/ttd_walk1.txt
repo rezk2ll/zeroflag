@@ -1,0 +1,127 @@
+Opened log file 'C:\Users\analyst\ttd_c\walk.txt'
+0:000> !tt 100
+Setting position to the end of the trace
+Setting position: 524:E2
+gt 0
+ModLoad: 00007ff9`dd6d0000 00007ff9`dd76e000   C:\Windows\System32\msvcrt.dll
+ModLoad: 00007ff9`dcd50000 00007ff9`dce76000   C:\Windows\System32\RPCRT4.dll
+ModLoad: 00007ff9`d9eb0000 00007ff9`d9ec2000   C:\Windows\SYSTEM32\kernel.appcore.dll
+(16b8.8d4): Break instruction exception - code 80000003 (first/second chance not available)
+Time Travel Position: 524:E2 [Unindexed] Index
+ntdll!NtTerminateProcess+0x12:
+00007ff9`de98d5e2 0f05            syscall
+0:000> bp ucrtbase!puts
+0:000> g-
+Breakpoint 0 hit
+Time Travel Position: 80:42 [Unindexed] Index
+*** WARNING: Unable to verify checksum for courier64.exe
+ucrtbase!puts:
+00007ff9`dc593d50 48894c2408      mov     qword ptr [rsp+8],rcx ss:00000000`013ffdf0={KERNEL32!GetProcessHeap (00007ff9`dd186190)}
+0:000> da @rcx
+00000001`4000e04a  "Sealed. Key destroyed."
+0:000> g-
+Breakpoint 0 hit
+Time Travel Position: 76:D69 [Unindexed] Index
+ucrtbase!puts:
+00007ff9`dc593d50 48894c2408      mov     qword ptr [rsp+8],rcx ss:00000000`013ffdf0=000000014000e02e
+0:000> da @rcx
+00000000`013ffe10  "28ed872531fda1f4a0690ff02349c2fa"
+00000000`013ffe30  "bb46349391318cdc551188d2e541ae1d"
+00000000`013ffe50  "a92270f797ac0703ce5997c9f531"
+0:000> r rsi, rdi, rbx, r12, r13, r14, r15
+rsi=000000001e0ac6f0 rdi=000000001e0b06c0 rbx=00000000013ffe6c r12=000000001e0accb0 r13=0000000000000001 r14=000000014000e045 r15=000000000000002e
+0:000> k 2
+Child-SP          RetAddr               Call Site
+00000000`013ffde8 00000001`400011f7     ucrtbase!puts
+00000000`013ffdf0 00000001`40001358     courier64+0x11f7
+0:000> ub 1400011f7 L18
+courier64+0x118c:
+00000001`4000118c 488d0d9bce0000  lea     rcx,[courier64+0xe02e (00000001`4000e02e)]
+00000001`40001193 e8a8ca0000      call    courier64+0xdc40 (00000001`4000dc40)
+00000001`40001198 e863feffff      call    courier64+0x1000 (00000001`40001000)
+00000001`4000119d 4889c7          mov     rdi,rax
+00000001`400011a0 e8fbfeffff      call    courier64+0x10a0 (00000001`400010a0)
+00000001`400011a5 4889c6          mov     rsi,rax
+00000001`400011a8 4889c1          mov     rcx,rax
+00000001`400011ab ba2e000000      mov     edx,2Eh
+00000001`400011b0 4989f8          mov     r8,rdi
+00000001`400011b3 e848ffffff      call    courier64+0x1100 (00000001`40001100)
+00000001`400011b8 488d5da0        lea     rbx,[rbp-60h]
+00000001`400011bc 4531ff          xor     r15d,r15d
+00000001`400011bf 4c8d357fce0000  lea     r14,[courier64+0xe045 (00000001`4000e045)]
+00000001`400011c6 662e0f1f840000000000 nop word ptr cs:[rax+rax]
+00000001`400011d0 460fb6043e      movzx   r8d,byte ptr [rsi+r15]
+00000001`400011d5 4889d9          mov     rcx,rbx
+00000001`400011d8 4c89f2          mov     rdx,r14
+00000001`400011db e8200d0000      call    courier64+0x1f00 (00000001`40001f00)
+00000001`400011e0 4983c701        add     r15,1
+00000001`400011e4 4883c302        add     rbx,2
+00000001`400011e8 4983ff2e        cmp     r15,2Eh
+00000001`400011ec 75e2            jne     courier64+0x11d0 (00000001`400011d0)
+00000001`400011ee 488d4da0        lea     rcx,[rbp-60h]
+00000001`400011f2 e849ca0000      call    courier64+0xdc40 (00000001`4000dc40)
+0:000> bc *
+0:000> bp 140001100
+0:000> g-
+Breakpoint 0 hit
+Time Travel Position: 72:1E8 [Unindexed] Index
+courier64+0x1100:
+00000001`40001100 55              push    rbp
+0:000> r rcx, rdx, r8
+rcx=000000001e0ac6f0 rdx=000000000000002e r8=000000001e0b06c0
+0:000> da @rcx
+00000000`1e0ac6f0  "drop: locker 44, north station. "
+00000000`1e0ac710  "burn this note"
+0:000> db @r8 L10
+00000000`1e0b06c0  1b cd 47 89 e8 e8 b1 89-5d 19 c4 bc 32 73 60 57  ..G.....]...2s`W
+0:000> dx -g @$cursession.TTD.Memory(@r8, @r8 + 0x10, "w").Select(m => new { When = m.TimeStart, By = m.IP, Wrote = m.Value, Was = m.OverwrittenValue, Size = m.Size })
+================================================================================
+=           = When      = By                = Wrote         = Was     = Size   =
+================================================================================
+= [0x0]     - 71:A5     - 0x140001085       - 0x1b          - 0x0     - 0x1    =
+= [0x1]     - 71:B4     - 0x140001085       - 0xcd          - 0x0     - 0x1    =
+= [0x2]     - 71:C3     - 0x140001085       - 0x47          - 0x0     - 0x1    =
+= [0x3]     - 71:D2     - 0x140001085       - 0x89          - 0x0     - 0x1    =
+= [0x4]     - 71:E1     - 0x140001085       - 0xe8          - 0x0     - 0x1    =
+= [0x5]     - 71:F0     - 0x140001085       - 0xe8          - 0x0     - 0x1    =
+= [0x6]     - 71:FF     - 0x140001085       - 0xb1          - 0x0     - 0x1    =
+= [0x7]     - 71:10E    - 0x140001085       - 0x89          - 0x0     - 0x1    =
+= [0x8]     - 71:11D    - 0x140001085       - 0x5d          - 0x0     - 0x1    =
+= [0x9]     - 71:12C    - 0x140001085       - 0x19          - 0x0     - 0x1    =
+= [0xa]     - 71:13B    - 0x140001085       - 0xc4          - 0x0     - 0x1    =
+= [0xb]     - 71:14A    - 0x140001085       - 0xbc          - 0x0     - 0x1    =
+= [0xc]     - 71:159    - 0x140001085       - 0x32          - 0x0     - 0x1    =
+= [0xd]     - 71:168    - 0x140001085       - 0x73          - 0x0     - 0x1    =
+= [0xe]     - 71:177    - 0x140001085       - 0x60          - 0x0     - 0x1    =
+= [0xf]     - 71:186    - 0x140001085       - 0x57          - 0x0     - 0x1    =
+= [0x10]    - 7E:1B     - 0x140001160       - 0x0           - 0x1b    - 0x1    =
+= [0x11]    - 7E:1F     - 0x140001160       - 0x0           - 0xcd    - 0x1    =
+= [0x12]    - 7E:23     - 0x140001160       - 0x0           - 0x47    - 0x1    =
+= [0x13]    - 7E:27     - 0x140001160       - 0x0           - 0x89    - 0x1    =
+= [0x14]    - 7E:2B     - 0x140001160       - 0x0           - 0xe8    - 0x1    =
+= [0x15]    - 7E:2F     - 0x140001160       - 0x0           - 0xe8    - 0x1    =
+= [0x16]    - 7E:33     - 0x140001160       - 0x0           - 0xb1    - 0x1    =
+= [0x17]    - 7E:37     - 0x140001160       - 0x0           - 0x89    - 0x1    =
+= [0x18]    - 7E:3B     - 0x140001160       - 0x0           - 0x5d    - 0x1    =
+= [0x19]    - 7E:3F     - 0x140001160       - 0x0           - 0x19    - 0x1    =
+= [0x1a]    - 7E:43     - 0x140001160       - 0x0           - 0xc4    - 0x1    =
+= [0x1b]    - 7E:47     - 0x140001160       - 0x0           - 0xbc    - 0x1    =
+= [0x1c]    - 7E:4B     - 0x140001160       - 0x0           - 0x32    - 0x1    =
+= [0x1d]    - 7E:4F     - 0x140001160       - 0x0           - 0x73    - 0x1    =
+= [0x1e]    - 7E:53     - 0x140001160       - 0x0           - 0x60    - 0x1    =
+= [0x1f]    - 7E:57     - 0x140001160       - 0x0           - 0x57    - 0x1    =
+= [0x20]    - 309:A2    - 0x7ff9de937f15    - 0x1e0b06c0    - 0x0     - 0x8    =
+================================================================================
+0:000> !tt 100
+Setting position to the end of the trace
+Setting position: 524:E2
+gt 0
+ModLoad: 00007ff9`dd6d0000 00007ff9`dd76e000   C:\Windows\System32\msvcrt.dll
+ModLoad: 00007ff9`dcd50000 00007ff9`dce76000   C:\Windows\System32\RPCRT4.dll
+ModLoad: 00007ff9`d9eb0000 00007ff9`d9ec2000   C:\Windows\SYSTEM32\kernel.appcore.dll
+(16b8.8d4): Break instruction exception - code 80000003 (first/second chance not available)
+Time Travel Position: 524:E2 [Unindexed] Index
+ntdll!NtTerminateProcess+0x12:
+00007ff9`de98d5e2 0f05            syscall
+0:000> .logclose
+Closing open log file C:\Users\analyst\ttd_c\walk.txt
