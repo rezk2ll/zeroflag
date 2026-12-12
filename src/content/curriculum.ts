@@ -18,6 +18,7 @@ import { s05 } from './missions/s05'
 import { s06 } from './missions/s06'
 import { s07 } from './missions/s07'
 import { s08 } from './missions/s08'
+import { s09 } from './missions/s09'
 import { ghost } from './missions/ghost'
 import { nanomites } from './missions/nanomites'
 import { ring0 } from './missions/ring0'
@@ -86,7 +87,7 @@ export const ACTS: Act[] = [
       s06,
       s07,
       s08,
-      soon('s09', 'It checks itself', 'Change one byte and the program knows. Find the checksum, then the checksum of the checksum.', ['CRC', 'integrity checks'], 'spyguard64.exe', 35, 400),
+      s09,
       soon('s10', 'Polymorphic', 'The decryptor is different in every copy. Patch code that doesn’t exist yet.', ['polymorphism', 'inline patching'], 'buttonsmith64.exe', 40, 450),
       soon('s11', 'Before main', 'Code that runs before the entry point: TLS callbacks and DLL tricks.', ['TLS callbacks', 'DLLs'], 'starfield64.exe', 35, 400),
       soon('s12', 'Layers', 'A protector inside a packer, with junk code between you and the OEP. Script your way through.', ['multi-layer unpacking', 'x64dbg scripts'], 'worldclock64.exe', 50, 550),

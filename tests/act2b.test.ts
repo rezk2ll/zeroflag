@@ -133,3 +133,61 @@ describe('s08 Phone home (rankspy64.exe)', () => {
     expect(checkRankspyKill(load('regclean64.exe'))).toMatch(/not rankspy64/)
   })
 })
+
+import { checkSpyguard, crc32 } from '@/lib/checks'
+import { s09 } from '@/content/missions/s09'
+
+describe('s09 It checks itself (spyguard64.exe)', () => {
+  const exe = load('spyguard64.exe')
+  const fx = (n: string) => new Uint8Array(readFileSync(`tests/fixtures/spyguard/${n}`))
+  const many = (f: Uint8Array, ...ps: [number, string][]) => ps.reduce((g, [va, h]) => put(g, va, h), f)
+  const FPU: [number, string][] = [[0x140001049, 'ddd9'], [0x140001079, 'ddd9']]
+  const NAG: [number, string] = [0x14000118f, 'eb2f']
+  const CRC: [number, string] = [0x1400014cc, '9090']
+  const SUM: [number, string] = [0x1400016f7, 'eb62']
+  const hexAt = (f: Uint8Array, va: number, n: number) => [...f.slice(vaToOffset(f, va), vaToOffset(f, va) + n)].map((b) => b.toString(16).padStart(2, '0')).join(' ')
+  const dv = new DataView(exe.buffer)
+  it('has the seal and the bytes the mission quotes', () => {
+    expect(exe.length).toBe(82944)
+    expect(String.fromCharCode(...exe.slice(0x13408, 0x13410))).toBe('LENACRC1')
+    expect(vaToOffset(exe, 0x140015010)).toBe(0x13410)
+    expect(dv.getUint32(0x13410, true)).toBe(0x7f99c1d2)
+    expect(dv.getUint32(0x13414, true)).toBe(0x005a8e1f)
+    expect(crc32(exe, 0x13410)).toBe(0x7f99c1d2)
+    expect(exe.slice(0x400, 0x400 + 0xe000).reduce((a, b) => a + b, 0)).toBe(0x005a8e1f)
+    for (const [va, h] of [[0x140001049, 'de e1'], [0x140001079, 'de e1'], [0x14000118f, '75 2f'], [0x1400014cc, '75 1f'], [0x1400016f7, '75 62'], [0x140002470, '55 48 89 e5 48']] as [number, string][]) expect(hexAt(exe, va, (h.length + 1) / 3)).toBe(h)
+    expect(hexAt(exe, 0x140001054, 7)).toBe('c3 66 2e 0f 1f 84 00') // ret, then padding: 140001059 is the 84
+    expect(hexAt(exe, 0x14000225b, 2)).toBe('ff 15') // call [IsDebuggerPresent]
+    expect(hexAt(exe, 0x140002270, 5)).toBe('b9 64 00 00 00') // Sleep(100)...
+  })
+  it('does the sums the mission asks for', () => {
+    const delta = 0xdd - 0xde + (0xd9 - 0xe1) + (0xdd - 0xde) + (0xd9 - 0xe1) + (0xeb - 0x75)
+    expect(delta).toBe(100)
+    expect(answers(s09)).toEqual(['12', '19', '-9', '118', '100', '20'])
+    expect(0x84 - 100).toBe(0x20)
+  })
+  it('prints the two tools that were run', () => {
+    for (const t of ['spyguard_reseal.py', 'crcforge.py']) {
+      const py = readFileSync(`targets/tools/${t}`, 'utf8').trim()
+      expect((s09.steps as { body?: string }[]).some((s) => s.body?.includes(py)), t).toBe(true)
+    }
+  })
+  it('accepts the four ways the proof ran', () => {
+    expect(checkSpyguard(many(exe, ...FPU, NAG, CRC, SUM))).toBeNull() // five patches
+    expect(checkSpyguard(fx('spyguard64_resealed.exe'))).toBeNull() // three patches + new seal
+    expect(checkSpyguard(fx('spyguard64_forged.exe'))).toBeNull() // three patches, one balancing byte, four forged bytes
+    expect(checkSpyguard(text('[Loader]\nTarget=spyguard64.exe\nHold=140002470\nHoldBytes=55 48 89 E5 48\nAddress1=140001049\nExpect1=DE E1\nPatch1=DD D9\nAddress2=140001079\nExpect2=DE E1\nPatch2=DD D9\nAddress3=14000118F\nExpect3=75 2F\nPatch3=EB 2F\n'))).toBeNull()
+    expect(checkSpyguard(many(exe, [0x140001049, 'dec1'], [0x140001079, 'dec1'], NAG, CRC, SUM))).toBeNull() // faddp: 19 days with 5 used
+  })
+  it('describes each layer the way the real program showed it', () => {
+    expect(checkSpyguard(exe)).toMatch(/still counts down/)
+    expect(checkSpyguard(many(exe, FPU[0], CRC, SUM))).toMatch(/Error 0x2A/)
+    expect(checkSpyguard(many(exe, ...FPU, CRC, SUM))).toMatch(/nag still comes up/)
+    expect(checkSpyguard(many(exe, ...FPU, NAG))).toMatch(/Error 0x1F/)
+    expect(checkSpyguard(many(exe, ...FPU, NAG, CRC))).toMatch(/buttons go grey/)
+    expect(checkSpyguard(many(exe, ...FPU, NAG, [0x140001059, '20']))).toMatch(/Error 0x1F/) // sum balanced, CRC wrong
+    expect(checkSpyguard(text('[Loader]\nTarget=spyguard64.exe\nAddress1=140001049\nExpect1=DE E1\nPatch1=DD D9\nAddress2=14000118F\nExpect2=75 2F\nPatch2=EB 2F\n'))).toMatch(/Error 0x2A/)
+    expect(checkSpyguard(text('[Loader]\nTarget=spyguard64.exe\nAddress1=140001049\nExpect1=DE E0\nPatch1=DD D9\n'))).toMatch(/give up after five seconds/)
+    expect(checkSpyguard(load('rankspy64.exe'))).toMatch(/not spyguard64/)
+  })
+})

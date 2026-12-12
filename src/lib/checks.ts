@@ -1201,3 +1201,79 @@ export function checkRankspyKill(f: Uint8Array): string | null {
   if (k[0] === 0x75 && k[1] === 0x0c) return packed ? 'This is the protected file as it came (or your patch is somewhere I do not look). The kill is at 1400012C6.' : 'Unpacked, and not patched yet. The kill is at 1400012C6.'
   return `At 1400012C6 your file has \`${hexList(k)}\`${packed ? ' once the stub has decrypted it' : ''}. I do not follow that. \`90 90\` there is the whole job.`
 }
+
+// ---- s09 It checks itself (spyguard64.exe). Proof: targets/solutions/test_spyguard64.py.
+const CRC_TABLE = (() => {
+  const t = new Uint32Array(256)
+  for (let n = 0; n < 256; n++) {
+    let c = n
+    for (let k = 0; k < 8; k++) c = c & 1 ? (c >>> 1) ^ 0xedb88320 : c >>> 1
+    t[n] = c >>> 0
+  }
+  return t
+})()
+export function crc32(f: Uint8Array, zeroFrom = -1): number {
+  let c = 0xffffffff
+  for (let i = 0; i < f.length; i++) c = CRC_TABLE[(c ^ (i >= zeroFrom && i < zeroFrom + 4 ? 0 : f[i])) & 255] ^ (c >>> 8)
+  return (c ^ 0xffffffff) >>> 0
+}
+const SG = { days1: 0x140001049, days2: 0x140001079, nag: 0x14000118f, loud: 0x1400014cc, silent: 0x1400016f7 }
+const SG_ORIG: [number, number[]][] = [
+  [SG.days1, [0xde, 0xe1]],
+  [SG.days2, [0xde, 0xe1]],
+  [SG.nag, [0x75, 0x2f]],
+  [SG.loud, [0x75, 0x1f]],
+  [SG.silent, [0x75, 0x62]],
+]
+const sgDays = (a: number[]) => (a[0] === 0xdd && a[1] === 0xd9 ? 'fstp' : a[0] === 0xde && a[1] === 0xc1 ? 'faddp' : a[0] === 0xde && a[1] === 0xe1 ? 'orig' : 'other')
+
+function spyguardCode(at: (va: number) => number[]): string | null {
+  const d1 = sgDays(at(SG.days1))
+  const d2 = sgDays(at(SG.days2))
+  if (d1 === 'orig' && d2 === 'orig') return 'The trial still counts down: `fsubrp` at 140001049 and at 140001079 are untouched. After 14 days it says “expired” and quits.'
+  if (d1 === 'other' || d2 === 'other') return 'I do not follow your change to the days routine. The two-byte swaps we ran: `DD D9` (`fstp st1`, always 14) or `DE C1` (`faddp`, 14 plus the days used).'
+  if (d1 !== d2)
+    return `The days are computed twice, at 140001049 and at 140001079, and the About box compares the two answers. Yours differ (${d1 === 'orig' ? 'the first' : d2 === 'orig' ? 'the second' : 'each'} routine ${d1 === 'orig' || d2 === 'orig' ? 'is untouched' : 'got a different patch'}): Help → About ends in “Error 0x2A: SpyGuard 64 is damaged.”`
+  const nag = at(SG.nag)
+  if (nag[0] === 0x75) return 'The days are fixed. The nag still comes up at every start: the `jne` at 14000118F never jumps. Make it a `jmp`.'
+  if (!(nag[0] === 0xeb && nag[1] === 0x2f)) return 'At 14000118F the jump over the nag must always be taken: `EB 2F`.'
+  return null
+}
+
+export function checkSpyguard(f: Uint8Array): string | null {
+  if (!isPe(f)) {
+    if (f.length > 4096 || f.some((b) => b === 0)) return 'Upload a patched `spyguard64.exe` or a `loader.ini`.'
+    const kv = loaderIni(new TextDecoder().decode(f))
+    if ((kv.get('target') ?? '').toLowerCase() !== 'spyguard64.exe') return '`Target=` must be `spyguard64.exe`, in a `[Loader]` section.'
+    const mem = new Map<number, number>()
+    for (const [va, b] of SG_ORIG) b.forEach((x, i) => mem.set(va + i, x))
+    for (let i = 1; i <= 9 && kv.has(`address${i}`); i++) {
+      const va = iniAddr(kv.get(`address${i}`))
+      const e = iniBytes(kv.get(`expect${i}`))
+      const p = iniBytes(kv.get(`patch${i}`))
+      if (e.length !== p.length || !p.length) return `Patch ${i}: the loader wants \`Expect\` and \`Patch\` with the same number of bytes.`
+      if (p.some((_, k) => !mem.has(va + k))) return `Patch ${i} at ${hx(va)}: I only know the five places this mission names (140001049, 140001079, 14000118F, 1400014CC, 1400016F7).`
+      if (e.some((x, k) => x !== mem.get(va + k))) return `\`Expect${i}\` is not what the program has at ${hx(va)}: that is \`${hexList(p.map((_, k) => mem.get(va + k)!))}\`. The loader would give up after five seconds.`
+      p.forEach((x, k) => mem.set(va + k, x))
+    }
+    if (kv.has('hold') && (iniAddr(kv.get('hold')) !== 0x140002470 || hexList(iniBytes(kv.get('holdbytes'))).slice(0, 5) !== '55 48'))
+      return 'This program is not packed, so hold it on its own entry point: `Hold=140002470`, `HoldBytes=55 48 89 E5 48`.'
+    return spyguardCode((va) => [mem.get(va)!, mem.get(va + 1)!])
+  }
+  const seal = find(f, [...'LENACRC1'].map((c) => c.charCodeAt(0)))
+  if (seal < 0 || offOrNull(f, SG.silent) === null || !eq(f, vaToOffset(f, 0x140002470), [0x55, 0x48, 0x89, 0xe5])) return 'This is not spyguard64.exe.'
+  const at = (va: number) => [f[vaToOffset(f, va)], f[vaToOffset(f, va) + 1]]
+  const code = spyguardCode(at)
+  if (code) return code
+  const loud = at(SG.loud)
+  const crcOk = crc32(f, seal + 8) === u32(f, seal + 8)
+  if (!crcOk && !((loud[0] === 0x90 && loud[1] === 0x90) || ((loud[0] === 0x75 || loud[0] === 0xeb) && loud[1] === 0x00)))
+    return 'Your patches are right, and the program will not run them: it computes a CRC32 over its own file at start, sees that the file changed, says “Error 0x1F: SpyGuard 64 is damaged. Please reinstall it.” and quits. Patch the compare at 1400014CC, or make the CRC come out right.'
+  const silent = at(SG.silent)
+  const text = vaToOffset(f, 0x140001000)
+  let sum = 0
+  for (let i = 0; i < 0xe000; i++) sum = (sum + f[text + i]) >>> 0
+  if (sum !== u32(f, seal + 12) && silent[0] !== 0xeb)
+    return 'It starts clean now. Wait a second and a half: all three buttons go grey, with no message. A second check adds up the bytes of `.text` in the file, on a timer. Patch the `jne` at 1400016F7, or make the sum come out right.'
+  return null
+}
