@@ -1727,3 +1727,17 @@ export function checkProtected(f: Uint8Array): string | null {
   if (h !== 0x38d0d124) return 'The stub would decrypt to something that is not the original code. Check that file and stub use the same key, step and length.'
   return null
 }
+
+/* ---- dropper64 (h03): the decrypted config of the sample ---- */
+export const DROPPER_CONFIG = ['c2=update.blinksoft-cdn.example:8443', 'uri=/api/v2/checkin', 'campaign=GLASS-0412', 'mutex=Local\\blnk-0412', 'stage2=%TEMP%\\blnk_stage2.bin', 'sleep=45']
+/** null when the text holds the six config lines in order (a "key ..." line in front is fine), else what is wrong */
+export function checkDropperConfig(f: Uint8Array): string | null {
+  if (f.length > 4096) return 'Too big for a config of six lines. The decrypted text, not the dump.'
+  let text = new TextDecoder('utf-8').decode(f)
+  if (f[0] === 0xff && f[1] === 0xfe) text = new TextDecoder('utf-16le').decode(f) // PowerShell's ">" writes UTF-16
+  const lines = text.replace(/^\ufeff/, '').split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith('key '))
+  if (!lines.some((l) => /^[a-z0-9]+=[ -~]+$/.test(l))) return 'No name=value lines in there. Wrong key, wrong offset or wrong length gives noise.'
+  for (const want of DROPPER_CONFIG) if (!lines.includes(want)) return `The line that starts with “${want.split('=')[0]}=” is missing or different.`
+  if (lines.length !== DROPPER_CONFIG.length) return 'There are lines in there that are not in the config.'
+  return null
+}

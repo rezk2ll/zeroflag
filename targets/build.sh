@@ -45,6 +45,7 @@ zig cc -target x86_64-windows-gnu -O1 -s -fno-unroll-loops -fno-vectorize -fno-s
 zig cc -target x86_64-windows-gnu -O1 -s -fno-unroll-loops -fno-vectorize -fno-slp-vectorize -o bin/notes64_v10.exe src/notes64.c -lbcrypt || exit 1                # mission "What did they fix?": the build with the bug
 zig cc -target x86_64-windows-gnu -O1 -s -fno-unroll-loops -fno-vectorize -fno-slp-vectorize -DNOTES_FIXED -o bin/notes64_v11.exe src/notes64.c -lbcrypt || exit 1   # and the build with the fix (bin/welcome.bnote is the sample file)
 zig cc -target x86_64-windows-gnu -O1 -s -fno-unroll-loops -fno-vectorize -fno-slp-vectorize -o bin/greets64.exe src/greets64.c || exit 1   # mission "Write the protector": the naked target
+python -I dropper_gen.py > /dev/null && zig cc -target x86_64-windows-gnu -O1 -s -fno-unroll-loops -fno-vectorize -fno-slp-vectorize -Wl,--subsystem,windows -o bin/dropper64.exe src/dropper64.c || exit 1   # mission "Sample from the wild"
 python -I glass_gen.py > /dev/null || exit 1   # capstone "Operation Glasshouse": bytecode, triggers, bin/glasshouse.lic, bin/press_box.txt
 zig cc -target x86_64-windows-gnu -O1 -s -o bin/glasshouse64.exe src/glasshouse64.c || exit 1
 # mission "Ring 0 is watching": a kernel driver (zig ships the DDK headers and ntoskrnl.def) and its two user programs.
@@ -116,6 +117,7 @@ python -I seal_guard64.py bin/guard64.exe   # after noaslr: fills the guard tabl
 python -I seal_anchor64.py bin/anchor64.exe # same for the mission "Denuvo-style: bound to the machine"
 python -I seal_glass64.py bin/glasshouse64.exe && cp bin/glasshouse64.exe bin/glasshouse64_plain.exe   # the capstone: guards sealed, a copy kept for the proof...
 python -I lena_protect.py bin/glasshouse64.exe imports antidebug                                     # ...then packed
+cp bin/dropper64.exe bin/dropper64_plain.exe && python -I lena_protect.py bin/dropper64.exe imports   # the sample of "Sample from the wild": a copy for the proof, then packed
 python -I seal_nano64.py bin/nano64.exe     # encrypts the nanomite table (mission "Nanomites")
 python -I seal_selfmod64.py bin/selfmod64.exe   # encrypts .blink with the checksum of .stub (mission "Code that changes itself")
 python -I crc_seal.py bin/spyguard64.exe   # last: any later change to the file breaks its seal (lesson 33)

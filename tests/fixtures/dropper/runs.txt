@@ -1,0 +1,95 @@
+## dropper64.exe, four runs
+no %TEMP%\blnk_stage2.bin: exit code 3
+blnk_stage2.bin starts with BLNK: exit code 4
+blnk_stage2.bin starts with MZ: exit code 5
+mutex Local\blnk-0412 already taken: exit code 0
+## python triage.py dropper64.exe
+sha256    93899f4c310f12a4a91ee934c120911825a5d07cfd664aa08a34b729ff73b02a
+size      79360
+machine   x64
+subsystem windows (no console)
+sections  name      size  entropy  flags
+          .text     CE00  7.99     XRW
+          .rdata    4600  5.59     RW
+          .buildid   200  0.10     R
+          .data      200  0.35     RW
+          .pdata     200  3.25     R
+          .tls       200  0.00     RW
+          .reloc     200  1.17     R
+          .lena     1400  4.18     XRW   <- entry point
+imports   none: the import directory is empty
+strings   296 of 6 or more characters
+   with .dll       api-ms-win-crt-heap-l1-1-0.dll | api-ms-win-crt-locale-l1-1-0.dll | api-ms-win-crt-private-l1-1-0.dll | api-ms
+   with pack       This program is protected by lena_pack. | lena_pack
+   with debug      Debugger detected!
+## frida -f dropper64.exe -l sample_trace.js
+imports  kernel32.dll: 15
+imports  ucrtbase.dll: 29
+imports  44 names in sample_imports.txt
+dumped   106496 bytes to sample_dump.bin
+call     CreateMutexA("Local\\blnk-0412")
+call     ExpandEnvironmentStringsA("%TEMP%\\blnk_stage2.bin")
+call     CreateFileA("%TEMP%\\blnk_stage2.bin", access 80000000, disposition 3)
+## sample_imports.txt, the kernel32 line
+kernel32.dll: CloseHandle CreateFileA CreateMutexA DeleteCriticalSection EnterCriticalSection ExpandEnvironmentStringsA GetLastError InitializeCriticalSection LeaveCriticalSection ReadFile SetUnhandledExceptionFilter Sleep TlsGetValue VirtualProtect VirtualQuery
+## python dump_dis.py sample_dump.bin 140001150 48
+140001150  55                       push rbp
+140001151  53                       push rbx
+140001152  48 81 ec 08 01 00 00     sub rsp, 0x108
+140001159  48 8d ac 24 80 00 00 00  lea rbp, [rsp + 0x80]
+140001161  31 c0                    xor eax, eax
+140001163  66 2e 0f 1f 84 00 00 00 00 00 nop word ptr cs:[rax + rax]
+14000116D  0f 1f 00                 nop dword ptr [rax]
+140001170  88 44 05 80              mov byte ptr [rbp + rax - 0x80], al
+140001174  48 83 c0 01              add rax, 1
+140001178  48 3d 00 01 00 00        cmp rax, 0x100
+14000117E  75 f0                    jne 0x140001170
+140001180  31 c0                    xor eax, eax
+140001182  48 8d 0d 77 ce 00 00     lea rcx, [rip + 0xce77]
+140001189  31 d2                    xor edx, edx
+14000118B  0f 1f 44 00 00           nop dword ptr [rax + rax]
+140001190  44 0f b6 44 05 80        movzx r8d, byte ptr [rbp + rax - 0x80]
+140001196  44 00 c2                 add dl, r8b
+140001199  41 89 c1                 mov r9d, eax
+14000119C  41 83 e1 0f              and r9d, 0xf
+1400011A0  41 02 14 09              add dl, byte ptr [r9 + rcx]
+1400011A4  44 0f b6 ca              movzx r9d, dl
+1400011A8  46 0f b6 54 0d 80        movzx r10d, byte ptr [rbp + r9 - 0x80]
+1400011AE  44 88 54 05 80           mov byte ptr [rbp + rax - 0x80], r10b
+1400011B3  46 88 44 0d 80           mov byte ptr [rbp + r9 - 0x80], r8b
+1400011B8  48 83 c0 01              add rax, 1
+1400011BC  48 3d 00 01 00 00        cmp rax, 0x100
+1400011C2  75 cc                    jne 0x140001190
+1400011C4  31 c0                    xor eax, eax
+1400011C6  48 8d 0d 43 ce 00 00     lea rcx, [rip + 0xce43]
+1400011CD  48 8d 15 5c 2e 01 00     lea rdx, [rip + 0x12e5c]
+1400011D4  45 31 c0                 xor r8d, r8d
+1400011D7  45 31 c9                 xor r9d, r9d
+1400011DA  66 0f 1f 44 00 00        nop word ptr [rax + rax]
+1400011E0  83 c0 01                 add eax, 1
+1400011E3  0f b6 c0                 movzx eax, al
+1400011E6  44 0f b6 54 05 80        movzx r10d, byte ptr [rbp + rax - 0x80]
+1400011EC  45 00 d1                 add r9b, r10b
+1400011EF  45 0f b6 d9              movzx r11d, r9b
+1400011F3  42 0f b6 5c 1d 80        movzx ebx, byte ptr [rbp + r11 - 0x80]
+1400011F9  88 5c 05 80              mov byte ptr [rbp + rax - 0x80], bl
+1400011FD  46 88 54 1d 80           mov byte ptr [rbp + r11 - 0x80], r10b
+140001202  44 02 54 05 80           add r10b, byte ptr [rbp + rax - 0x80]
+140001207  45 0f b6 d2              movzx r10d, r10b
+14000120B  46 0f b6 54 15 80        movzx r10d, byte ptr [rbp + r10 - 0x80]
+140001211  45 32 14 08              xor r10b, byte ptr [r8 + rcx]
+140001215  45 88 14 10              mov byte ptr [r8 + rdx], r10b
+140001219  49 83 c0 01              add r8, 1
+14000121D  49 81 f8 8a 00 00 00     cmp r8, 0x8a
+## python sample_config.py dropper64.exe
+key 4f 46 46 42 59 31 9c 27 d0 03 5e a1 77 e2 0b c4
+c2=update.blinksoft-cdn.example:8443
+uri=/api/v2/checkin
+campaign=GLASS-0412
+mutex=Local\blnk-0412
+stage2=%TEMP%\blnk_stage2.bin
+sleep=45
+## yara64 blnk_dropper.yar FILE
+dropper64.exe (as it arrives): BLNK_Dropper_OnDisk
+sample_dump.bin (memory): BLNK_Dropper_OnDisk, BLNK_Dropper_Unpacked
+69 other programs from this site, packed ones included: no rule on any of them

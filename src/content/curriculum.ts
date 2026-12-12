@@ -35,6 +35,7 @@ import { d09 } from './missions/d09'
 import { d10 } from './missions/d10'
 import { h01 } from './missions/h01'
 import { h02 } from './missions/h02'
+import { h03 } from './missions/h03'
 import { ghost } from './missions/ghost'
 import { nanomites } from './missions/nanomites'
 import { ring0 } from './missions/ring0'
@@ -161,7 +162,7 @@ export const ACTS: Act[] = [
     missions: [
       h01,
       h02,
-      soon('h03', 'Sample from the wild', 'A packed dropper lands in the channel. Unpack it, pull its config, write the report.', ['malware analysis'], undefined, 90, 900),
+      h03,
       soon('h04', 'Find the bug', 'Reverse a file parser, find the memory bug, prove it.', ['vulnerability research'], undefined, 90, 900),
     ],
   },

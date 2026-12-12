@@ -1,9 +1,11 @@
 // Act 5: the capstone and the other jobs. What the missions quote from a tool must be that tool's real output.
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { GLASSHOUSE_PHRASE, checkGlasshouseDump, checkProtected } from '@/lib/checks'
+import { DROPPER_CONFIG, GLASSHOUSE_PHRASE, checkDropperConfig, checkGlasshouseDump, checkProtected } from '@/lib/checks'
+import { createHash } from 'node:crypto'
 import { h01 } from '@/content/missions/h01'
 import { h02 } from '@/content/missions/h02'
+import { h03 } from '@/content/missions/h03'
 
 type Step = { kind: string; body?: string; rounds?: { answer: string }[] }
 const answers = (m: { steps: unknown[] }) => (m.steps as Step[]).filter((s) => s.kind === 'hex').flatMap((s) => s.rounds!.map((r) => r.answer))
@@ -156,5 +158,95 @@ describe('h02 Write the protector (greets64.exe)', () => {
     expect(checkProtected(edit(0x78 + 24 + 16, [0x80, 0x14, 0, 0]))).toContain('still the old one')
     expect(checkProtected(edit(0x78 + 24 + 56, [0, 0x80, 1, 0]))).toContain('SizeOfImage')
     expect(checkProtected(edit(0x11e00 + 14, [0x90]))).toContain('30-byte stub')
+  })
+})
+
+describe('h03 Sample from the wild (dropper64.exe)', () => {
+  const exe = new Uint8Array(readFileSync('public/bin/dropper64.exe'))
+  const dump = new Uint8Array(readFileSync('tests/fixtures/dropper/dump.bin'))
+  const runs = fixture('dropper/runs.txt').split('\n').map((l) => l.trim())
+  const body = bodyOf(h03)
+  const enc = (s: string) => new TextEncoder().encode(s)
+  const rc4 = (key: Uint8Array, data: Uint8Array) => {
+    const s = [...Array(256).keys()]
+    let j = 0
+    for (let i = 0; i < 256; i++) {
+      j = (j + s[i] + key[i % key.length]) & 255
+      ;[s[i], s[j]] = [s[j], s[i]]
+    }
+    let i = 0
+    j = 0
+    return data.map((b) => {
+      i = (i + 1) & 255
+      j = (j + s[i]) & 255
+      ;[s[i], s[j]] = [s[j], s[i]]
+      return b ^ s[(s[i] + s[j]) & 255]
+    })
+  }
+  it('prints the tools that ran, and serves the same files', () => {
+    for (const f of ['triage.py', 'sample_trace.js', 'sample_config.py', 'blnk_dropper.yar']) {
+      expect(body, f).toContain(text(`targets/tools/${f}`))
+      expect(text(`public/bin/${f}`)).toBe(text(`targets/tools/${f}`))
+    }
+    expect(text('public/bin/dump_dis.py')).toBe(text('targets/tools/dump_dis.py'))
+  })
+  it('quotes only output the proof run really gave', () => {
+    const rule = text('targets/tools/blnk_dropper.yar').split('\n').map((l) => l.trim())
+    const q = quoted(h03, '').filter((l) => !rule.includes(l))
+    expect(q.length).toBeGreaterThan(80)
+    for (const l of q) expect(runs.includes(l), l).toBe(true)
+  })
+  it('describes the file that is served', () => {
+    expect(exe.length).toBe(79360)
+    expect(runs).toContain(`sha256    ${createHash('sha256').update(exe).digest('hex')}`)
+    const dv = new DataView(exe.buffer, exe.byteOffset)
+    const pe = dv.getUint32(0x3c, true)
+    expect(dv.getUint16(pe + 24 + 68, true)).toBe(2) // windows subsystem
+    expect(dv.getUint32(pe + 24 + 112 + 8, true)).toBe(0) // no import directory
+    // the config comes out of the file on disk with the key at D200 and the data at D210
+    const plain = new TextDecoder().decode(rc4(exe.slice(0xd200, 0xd210), exe.slice(0xd210, 0xd210 + 0x8a)))
+    expect(plain.split('\n').filter(Boolean)).toEqual(DROPPER_CONFIG)
+    // and it is in the dump in clear, at the address the lea points to; the code there is the RC4 quoted
+    expect(new TextDecoder().decode(dump.slice(0x14030, 0x14030 + 0x8a))).toBe(plain)
+    expect(Buffer.from(exe).includes(Buffer.from('blinksoft'))).toBe(false)
+    expect(hexOf(dump, 0x1182, 7)).toBe('48 8d 0d 77 ce 00 00')
+    expect(0x140001189 + 0xce77).toBe(0x14000e000)
+    expect(0x1400011cd + 0xce43).toBe(0x14000e010)
+    expect(0x1400011d4 + 0x12e5c).toBe(0x140014030)
+    expect(hexOf(dump, 0x119c, 8)).toBe('41 83 e1 0f 41 02 14 09') // the YARA rule's key schedule bytes
+    expect(Buffer.from(exe).includes(Buffer.from('LENACFG!'))).toBe(true)
+    expect(dump.length).toBe(106496)
+    // entropy: the packed code near 8, the same code unpacked near 6
+    const entropy = (b: Uint8Array) => {
+      const c = new Array(256).fill(0)
+      for (const x of b) c[x]++
+      return -c.filter(Boolean).reduce((a, n) => a + (n / b.length) * Math.log2(n / b.length), 0)
+    }
+    expect(entropy(exe.slice(0x400, 0x400 + 0xce00))).toBeGreaterThan(7.9)
+    const unpacked = entropy(dump.slice(0x1000, 0x1000 + 0xce00))
+    expect(unpacked).toBeGreaterThan(5.5)
+    expect(unpacked).toBeLessThan(6.5)
+  })
+  it('lists imports that back the capability claims', () => {
+    const k32 = runs.find((l) => l.startsWith('kernel32.dll: '))!.slice(14).split(' ')
+    expect(k32.length).toBe(15)
+    for (const n of ['CreateMutexA', 'ExpandEnvironmentStringsA', 'CreateFileA', 'ReadFile']) expect(k32).toContain(n)
+    for (const n of ['LoadLibraryA', 'GetProcAddress', 'WriteFile', 'CreateProcessA', 'WinExec']) expect(k32).not.toContain(n)
+    expect(runs).toContain('imports  ucrtbase.dll: 29')
+    expect(runs.filter((l) => l.startsWith('imports  ') && l.includes('.dll')).length).toBe(2) // two DLLs, neither a network one
+    expect(answers(h03)).toEqual(['15', '106496', '3', '0', '14000e000', '14000e010', '140014030', '138'])
+  })
+  it('accepts the decrypted config in the shapes people will save it in', () => {
+    const cfg = DROPPER_CONFIG.join('\n') + '\n'
+    expect(checkDropperConfig(enc(cfg))).toBeNull()
+    expect(checkDropperConfig(enc('key 4f 46 46 42 59 31 9c 27 d0 03 5e a1 77 e2 0b c4\r\n' + cfg.replace(/\n/g, '\r\n')))).toBeNull()
+    const utf16 = new Uint8Array(2 + cfg.length * 2)
+    utf16.set([0xff, 0xfe])
+    for (let i = 0; i < cfg.length; i++) utf16[2 + 2 * i] = cfg.charCodeAt(i)
+    expect(checkDropperConfig(utf16)).toBeNull()
+    expect(checkDropperConfig(enc(cfg.replace('8443', '443')))).toContain('c2=')
+    expect(checkDropperConfig(enc(DROPPER_CONFIG.slice(0, 5).join('\n')))).toContain('sleep=')
+    expect(checkDropperConfig(exe.slice(0xd210, 0xd210 + 0x8a))).toContain('noise')
+    expect(checkDropperConfig(dump)).toContain('Too big')
   })
 })
