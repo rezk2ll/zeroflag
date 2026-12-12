@@ -1,0 +1,25 @@
+blocks("AAAA") = 551
+blocks("AAAA") = 551
+blocks("AAAAAAAAA") = 562
+blocks("AAAAAAAAA") = 562
+blocks("GAAAAAAAA") = 564
+blocks("GHAAAAAAA") = 566
+blocks("GH0AAAAAA") = 568
+blocks("GH0STW1RA") = 578
+blocks("GH0STW1RE") = 579
+blocks("ZZZZZZZZZ") = 562
+blocks("G........") = 564
+## python maze_sidechannel.py maze64.exe
+blocks by length: 1:545 2:547 3:549 4:551 5:553 6:555 7:557 8:559 9:562 10:563 11:565 12:567 13:569 14:571 15:573 16:575
+gained per extra character: 2:+2 3:+2 4:+2 5:+2 6:+2 7:+2 8:+2 9:+3 10:+1 11:+2 12:+2 13:+2 14:+2 15:+2 16:+2
+length 9
+G          564 blocks
+GH         566 blocks
+GH0        568 blocks
+GH0S       570 blocks
+GH0ST      572 blocks
+GH0STW     574 blocks
+GH0STW1    576 blocks
+GH0STW1R   578 blocks
+GH0STW1RE  579 blocks
+code GH0STW1RE after 171 runs

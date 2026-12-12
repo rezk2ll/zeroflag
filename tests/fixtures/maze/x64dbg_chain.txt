@@ -1,0 +1,19 @@
+# Real x64dbg in the lab VM, commands entered one by one, rip read after each stop.
+init "C:\zf\public\bin\maze64.exe", "ABCDEFGHI"
+bp 140001050
+run -> 140003C40
+run -> 140003B40
+run -> 140001050
+memory at 140017030: 41 42 43 44 45 46 47 48 49 00
+bph 140017030, r, 1
+run -> 1400017FB
+bphc 140017030
+bph 140017098, r, 1
+run -> 140001817
+run -> 140002216
+bphc 140017098
+bph 1400170C0, r, 1
+run -> 14000221E
+run -> 140002BC6
+rdx = 14001125D
+r8 = 22

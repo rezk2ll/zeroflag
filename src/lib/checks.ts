@@ -1595,3 +1595,11 @@ export function tumblerKey(name: string): string {
   const h8 = (v: number) => v.toString(16).toUpperCase().padStart(8, '0')
   return `${h8(x)}-${h8(y)}`
 }
+
+// ---- Follow the data (maze64.exe). targets/solutions/test_maze64.py
+/** undo maze64.exe's h_mix and h_copy on its 9-byte table (at file offset `at`) */
+export function mazeCode(f: Uint8Array, at: number): string {
+  let s = ''
+  for (let i = 0; i < 9; i++) s += String.fromCharCode(((f[at + i] - 3 * i - 7) & 0xff) ^ ((0x5a + 0x1d * i) & 0xff))
+  return s
+}

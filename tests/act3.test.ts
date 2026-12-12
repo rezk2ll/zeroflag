@@ -1,7 +1,7 @@
 // Act 3: the decompiler and the tools around it. What the missions quote from a tool must be that tool's real output.
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { LOCKBOX, lockboxPinOk, lockboxVault, relaySerial, tumblerCheck, tumblerKey } from '@/lib/checks'
+import { LOCKBOX, lockboxPinOk, lockboxVault, mazeCode, relaySerial, tumblerCheck, tumblerKey } from '@/lib/checks'
 import { WHISPER_STRINGS, checkWhisperStrings, keygenmeSerial, timeclockSerial, weekplannerSerial, whisperDecrypt } from '@/lib/checks'
 import { d01 } from '@/content/missions/d01'
 import { d02 } from '@/content/missions/d02'
@@ -10,6 +10,7 @@ import { d04 } from '@/content/missions/d04'
 import { d05 } from '@/content/missions/d05'
 import { d06 } from '@/content/missions/d06'
 import { d07 } from '@/content/missions/d07'
+import { d08 } from '@/content/missions/d08'
 
 type Step = { kind: string; body?: string; rounds?: { answer: string }[] }
 const answers = (m: { steps: unknown[] }) => (m.steps as Step[]).filter((s) => s.kind === 'hex').flatMap((s) => s.rounds!.map((r) => r.answer))
@@ -324,5 +325,64 @@ describe('d07 Let the solver do it (tumbler64.exe)', () => {
     expect(exe[0x4e2]).toBe(0xc3) // the ret the angr script stops at
     expect((0x100000000 - 0x61c8864f).toString(16)).toBe('9e3779b1')
     expect(answers(d07)).toEqual(['243f6a88', '299f31d0', '26'])
+  })
+})
+
+describe('d08 Follow the data (maze64.exe)', () => {
+  const exe = new Uint8Array(readFileSync('public/bin/maze64.exe'))
+  const text = (n: string) => readFileSync(n, 'utf8').replace(/\r/g, '')
+  const body = (d08.steps as Step[]).map((s) => s.body ?? '').join('\n')
+  const runs = fixture('maze/runs.txt')
+  const chain = fixture('maze/x64dbg_chain.txt')
+  const find = (hex: string) => {
+    const pat = hex.split(' ').map((h) => parseInt(h, 16))
+    const hits: number[] = []
+    for (let i = 0; i + pat.length <= exe.length; i++) if (pat.every((b, j) => exe[i + j] === b)) hits.push(i)
+    return hits
+  }
+  it('prints the two tools that ran, and serves the same files', () => {
+    for (const f of ['maze_count.js', 'maze_sidechannel.py']) {
+      expect(body).toContain(text(`targets/tools/${f}`))
+      expect(text(`public/bin/${f}`)).toBe(text(`targets/tools/${f}`))
+    }
+  })
+  it('quotes the counts as they came out', () => {
+    const real = linesOf(runs)
+    const q = quoted(d08, '').filter((l) => /blocks|length|code |gained/.test(l))
+    expect(q.length).toBe(18)
+    for (const l of q) expect(real.has(l), l).toBe(true)
+    expect(runs).toContain('code GH0STW1RE after 171 runs')
+    expect(runs.match(/blocks\("AAAA"\) = 551/g)!.length).toBe(2)
+  })
+  it('tells the x64dbg chain as it went', () => {
+    for (const stop of ['1400017FB', '140001817', '140002216', '14000221E', '140002BC6']) {
+      expect(chain).toContain(`run -> ${stop}`)
+      expect(body).toContain(stop)
+    }
+    for (const cmd of ['bph 140017030, r, 1', 'bph 140017098, r, 1', 'bph 1400170C0, r, 1', 'bphc 140017030', 'bphc 140017098']) {
+      expect(chain).toContain(cmd)
+      expect(body).toContain(cmd)
+    }
+    expect(chain).toContain('rdx = 14001125D')
+    expect(chain).toContain('r8 = 22')
+  })
+  it('has the instructions and data it shows', () => {
+    expect(hexOf(exe, 0xbf4, 7)).toBe('0f b6 15 35 58 01 00') // 1400017F4 movzx edx, [140017030]
+    expect(0x1400017fb + 0x15835).toBe(0x140017030)
+    expect(hexOf(exe, 0xc10, 7)).toBe('44 30 c2 88 54 01 40') // xor dl, r8b; mov [rcx+rax+40], dl
+    expect(hexOf(exe, 0x1610, 14)).toBe('44 0f b6 44 11 40 41 00 c0 44 88 44 11 68') // 140002210
+    expect(hexOf(exe, 0x1fc0, 12)).toBe('44 0f b6 44 01 68 44 3a 04 10 75 14') // 140002BC0
+    expect(0x140017058 + 0x40).toBe(0x140017098)
+    expect(0x140017058 + 0x68).toBe(0x1400170c0)
+    expect(0x1400010af + 0x1603d).toBe(0x1400170ec) // the flag main tests
+    expect(find('c7 81 94 00 00 00 01 00 00 00').length).toBe(1) // the one write to the flag, in the checker
+    expect(hexOf(exe, 0xf85d, 9)).toBe('24 49 b1 f2 ad d2 52 93 26')
+    expect(mazeCode(exe, 0xf85d)).toBe('GH0STW1RE')
+    const table = new DataView(exe.buffer, exe.byteOffset + 0xf630, 64 * 8)
+    const handlers = Array.from({ length: 64 }, (_, i) => Number(table.getBigUint64(i * 8, true)))
+    expect(new Set(handlers).size).toBe(64)
+    expect([handlers[11], handlers[29], handlers[47]]).toEqual([0x1400017f0, 0x1400021f0, 0x140002ba0])
+    expect(answers(d08)).toEqual(['1d', '47', '3f', '48', '22', '9', 'gh0stw1re'])
+    expect((0x41 ^ 0x5a) + 7).toBe(0x22)
   })
 })
