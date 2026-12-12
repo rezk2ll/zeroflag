@@ -1,7 +1,7 @@
 // Act 3: the decompiler and the tools around it. What the missions quote from a tool must be that tool's real output.
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { COURIER_NOTE, checkCourier, courierOpen } from '@/lib/checks'
+import { COURIER_NOTE, checkCourier, checkNotesPoc, courierOpen, notesRun } from '@/lib/checks'
 import { LOCKBOX, lockboxPinOk, lockboxVault, mazeCode, relaySerial, tumblerCheck, tumblerKey } from '@/lib/checks'
 import { WHISPER_STRINGS, checkWhisperStrings, keygenmeSerial, timeclockSerial, weekplannerSerial, whisperDecrypt } from '@/lib/checks'
 import { d01 } from '@/content/missions/d01'
@@ -13,6 +13,7 @@ import { d06 } from '@/content/missions/d06'
 import { d07 } from '@/content/missions/d07'
 import { d08 } from '@/content/missions/d08'
 import { d09 } from '@/content/missions/d09'
+import { d10 } from '@/content/missions/d10'
 
 type Step = { kind: string; body?: string; rounds?: { answer: string }[] }
 const answers = (m: { steps: unknown[] }) => (m.steps as Step[]).filter((s) => s.kind === 'hex').flatMap((s) => s.rounds!.map((r) => r.answer))
@@ -432,5 +433,73 @@ describe('d09 Go back in time (courier64.exe)', () => {
     for (const at of [0x400, 0x4a0, 0x500, 0x550, 0x570]) expect(exe[at]).toBe(0x55) // the five functions start with push rbp
     expect(answers(d09)).toEqual(['1b', '1400011b3', '46', '92'])
     expect(COURIER_NOTE.length).toBe(46)
+  })
+})
+
+describe('d10 What did they fix? (notes64 v1.0 and v1.1)', () => {
+  const old = new Uint8Array(readFileSync('public/bin/notes64_v10.exe'))
+  const neu = new Uint8Array(readFileSync('public/bin/notes64_v11.exe'))
+  const text = (n: string) => readFileSync(n, 'utf8').replace(/\r/g, '')
+  const body = (d10.steps as Step[]).map((s) => s.body ?? '').join('\n')
+  const runs = fixture('notes/runs.txt')
+  const rec = (t: number, d: number[]) => [t, d.length, ...d]
+  const file = (...r: number[][]) => new Uint8Array([0x42, 0x4e, 0x30, 0x31, ...r.flat()])
+  const A = (n: number, c = 0x41) => Array(n).fill(c)
+  it('prints the diff tool that ran, and serves it with both builds and the sample', () => {
+    expect(body).toContain(text('targets/tools/ghidra_diff.py'))
+    expect(text('public/bin/ghidra_diff.py')).toBe(text('targets/tools/ghidra_diff.py'))
+    expect(d10.extras).toEqual(['notes64_v11.exe', 'welcome.bnote', 'ghidra_diff.py'])
+  })
+  it('quotes the tool and the two programs as they answered', () => {
+    const real = linesOf(runs, fixture('notes/diff.txt'))
+    const q = quoted(d10, '').filter((l) => !/^(1400|python |42 4e 30 31)/.test(l))
+    expect(q.length).toBeGreaterThan(55)
+    for (const l of q) expect(real.has(l), l).toBe(true)
+  })
+  it('counts the differing bytes like the proof did', () => {
+    let n = 0
+    for (let i = 0; i < old.length; i++) if (old[i] !== neu[i]) n++
+    expect(runs).toContain(`${old.length} bytes each, ${n} bytes differ`)
+    expect([old.length, neu.length, n]).toEqual([74752, 74752, 48595])
+    expect(d10.brief).toContain('48,595')
+  })
+  it('has the instructions it shows', () => {
+    expect(hexOf(old, 0x614, 8)).toBe('85 d2 74 2c 89 d0 31 d2') // v1.0 140001214: no limit
+    expect(hexOf(neu, 0x614, 11)).toBe('83 fa 1f b8 1f 00 00 00 0f 42 c2') // v1.1: cmp edx,1f; mov eax,1f; cmovb eax,edx
+    expect(hexOf(old, 0x61c, 7)).toBe('4c 8d 05 0d 3e 01 00') // lea r8, [140015030]
+    expect(0x140001223 + 0x13e0d).toBe(0x140015030)
+    expect(hexOf(old, 0x73a, 7)).toBe('83 3d 0f 3d 01 00 00') // 14000133A cmp dword [140015050], 0
+    expect(0x140001341 + 0x13d0f).toBe(0x140015050)
+    expect(hexOf(old, 0x717, 10)).toBe('c7 05 2f 3d 01 00 01 00 00 00') // 140001317 the one write of 1
+    expect(0x140001321 + 0x13d2f).toBe(0x140015050)
+    expect(0x140015050 - 0x140015030).toBe(32)
+    expect(0x42424243).toBe(1111638595)
+    expect(answers(d10)).toEqual(['140001210', '31', '32', '39'])
+  })
+  it('models both versions the way the real ones behaved', () => {
+    const welcome = new Uint8Array(readFileSync('public/bin/welcome.bnote'))
+    expect(hexOf(welcome, 0, 27)).toBe('42 4e 30 31 01 10 57 65 6c 63 6f 6d 65 20 74 6f 20 4e 6f 74 65 73 02 25 54 68 61')
+    expect([...welcome.slice(-2)]).toEqual([4, 0])
+    expect(notesRun(welcome, false)).toMatchObject({ ok: true, page: false, records: 4 })
+    for (const [n, opens] of [[31, false], [32, false], [33, true], [200, true]] as const) {
+      const f = file(rec(1, A(n, n === 200 ? 0x42 : 0x41)), rec(4, []))
+      expect(notesRun(f, false).page, `v1.0 ${n}`).toBe(opens)
+      expect(notesRun(f, true).page, `v1.1 ${n}`).toBe(false)
+    }
+    expect(notesRun(file(rec(1, A(200, 0x42)), rec(4, [])), false).records).toBe(1111638595)
+    expect(runs).toContain('(1111638595 records)')
+    expect(notesRun(file(rec(1, [...A(32), 0]), rec(4, [])), false).page).toBe(false) // byte 33 is zero
+  })
+  it('judges a proof file', () => {
+    expect(checkNotesPoc(file(rec(1, A(33)), rec(4, [])))).toBeNull()
+    expect(checkNotesPoc(file(rec(2, A(5)), rec(1, [...A(32), 7]), rec(2, A(3)), rec(4, [])))).toBeNull()
+    expect(checkNotesPoc(new Uint8Array([1, 2, 3]))).toMatch(/Not a Notes file/)
+    expect(checkNotesPoc(file(rec(4, [])))).toMatch(/No title/)
+    expect(checkNotesPoc(file(rec(1, A(20)), rec(4, [])))).toMatch(/fits/)
+    expect(checkNotesPoc(file(rec(1, A(32)), rec(4, [])))).toMatch(/terminating zero/)
+    expect(checkNotesPoc(file(rec(1, [...A(32), 0]), rec(4, [])))).toMatch(/must not be zero/)
+    expect(checkNotesPoc(file(rec(1, A(33))))).toMatch(/no page record/)
+    expect(checkNotesPoc(file(rec(3, A(16, 0)), rec(4, [])))).toMatch(/No title/)
+    expect(checkNotesPoc(new Uint8Array(readFileSync('public/bin/welcome.bnote')))).toMatch(/fits/)
   })
 })

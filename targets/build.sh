@@ -42,6 +42,8 @@ zig cc -target x86_64-windows-gnu -O1 -s -fno-unroll-loops -fno-vectorize -fno-s
 python -I maze_gen.py > /dev/null    # writes src/maze64_data.h (61 noise handlers, their order, the code table)
 zig cc -target x86_64-windows-gnu -O1 -s -fno-unroll-loops -fno-vectorize -fno-slp-vectorize -o bin/maze64.exe src/maze64.c || exit 1   # mission "Follow the data": a console program
 zig cc -target x86_64-windows-gnu -O1 -s -fno-unroll-loops -fno-vectorize -fno-slp-vectorize -o bin/courier64.exe src/courier64.c || exit 1   # mission "Go back in time": a console program (note in src/courier64_note.h)
+zig cc -target x86_64-windows-gnu -O1 -s -fno-unroll-loops -fno-vectorize -fno-slp-vectorize -o bin/notes64_v10.exe src/notes64.c -lbcrypt || exit 1                # mission "What did they fix?": the build with the bug
+zig cc -target x86_64-windows-gnu -O1 -s -fno-unroll-loops -fno-vectorize -fno-slp-vectorize -DNOTES_FIXED -o bin/notes64_v11.exe src/notes64.c -lbcrypt || exit 1   # and the build with the fix (bin/welcome.bnote is the sample file)
 # mission "Ring 0 is watching": a kernel driver (zig ships the DDK headers and ntoskrnl.def) and its two user programs.
 # -shared is needed: linked as a plain executable, Windows refuses to start the driver (error 487).
 ZW="$(cygpath -m "$(dirname "$(which zig)")")/lib/libc/include/any-windows-any"

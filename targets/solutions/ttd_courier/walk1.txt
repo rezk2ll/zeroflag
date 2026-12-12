@@ -1,0 +1,20 @@
+.logopen C:\Users\analyst\ttd_c\walk.txt
+!tt 100
+bp ucrtbase!puts
+g-
+da @rcx
+g-
+da @rcx
+r rsi, rdi, rbx, r12, r13, r14, r15
+k 2
+ub 1400011f7 L18
+bc *
+bp 140001100
+g-
+r rcx, rdx, r8
+da @rcx
+db @r8 L10
+dx -g @$cursession.TTD.Memory(@r8, @r8 + 0x10, "w").Select(m => new { When = m.TimeStart, By = m.IP, Wrote = m.Value, Was = m.OverwrittenValue, Size = m.Size })
+!tt 100
+.logclose
+qq

@@ -1632,3 +1632,45 @@ export function checkCourier(bytes: Uint8Array): string | null {
   if (courierOpen(key, sealed) !== COURIER_NOTE) return 'That key does not open that line. Both must come from the same run: the one you recorded.'
   return null
 }
+
+// ---- What did they fix? (notes64_v10.exe / notes64_v11.exe). targets/solutions/test_notes64_diff.py
+/** what Notes 64 does with a .bnote file. fixed = v1.1 (the title length is clamped to 31) */
+export function notesRun(f: Uint8Array, fixed: boolean): { ok: boolean; page: boolean; unlocked: number; records: number } {
+  const doc = new Uint8Array(44 + 256) // title[32], unlocked, records, sum, and room for a title that runs on
+  const view = new DataView(doc.buffer)
+  const res = () => ({ ok: true, page, unlocked: view.getInt32(32, true), records: view.getInt32(36, true) })
+  let page = false
+  if (f.length < 4 || String.fromCharCode(...f.slice(0, 4)) !== 'BN01') return { ...res(), ok: false }
+  let at = 4
+  while (at + 2 <= f.length) {
+    const type = f[at]
+    const len = f[at + 1]
+    if (at + 2 + len > f.length) return { ...res(), ok: false }
+    view.setInt32(36, view.getInt32(36, true) + 1, true)
+    if (type === 1) {
+      const n = fixed ? Math.min(len, 31) : len
+      doc.set(f.slice(at + 2, at + 2 + n), 0)
+      doc[n] = 0
+    } else if (type === 4) {
+      if (view.getInt32(32, true) !== 0) page = true
+    } else if (type !== 2 && type !== 3) return { ...res(), ok: false } // 3: a seal nobody has
+    at += 2 + len
+  }
+  return res()
+}
+/** a .bnote file that opens the locked page in v1.0 and not in v1.1 */
+export function checkNotesPoc(bytes: Uint8Array): string | null {
+  const old = notesRun(bytes, false)
+  if (!old.ok) return 'v1.0 says “Not a Notes file.” Start with BN01, then records: type, length, data. The length byte must not run past the end of the file.'
+  if (!old.page) {
+    if (old.unlocked !== 0) return 'The flag is set, but there is no page record after the title. Add a record of type 4 with length 0.'
+    const titles: number[] = []
+    for (let at = 4; at + 2 <= bytes.length; at += 2 + bytes[at + 1]) if (bytes[at] === 1) titles.push(bytes[at + 1])
+    if (!titles.length) return 'No title record in there. The bug is in the title: type 1.'
+    if (Math.max(...titles) <= 31) return 'That title fits. The buffer holds 32 bytes: go past it.'
+    if (Math.max(...titles) === 32) return '32 bytes: only the terminating zero lands on the flag, and a zero unlocks nothing. One more byte.'
+    return 'The title is long enough, but the flag is still 0. Byte 33 of the title is the one that lands on it: it must not be zero, and no later title may reset it.'
+  }
+  if (notesRun(bytes, true).page) return 'That opens the page in v1.1 as well?'
+  return null
+}

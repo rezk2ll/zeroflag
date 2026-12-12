@@ -1,0 +1,16 @@
+.logopen C:\Users\analyst\ttd_c\walk.txt
+dx -g @$cursession.TTD.Calls("ucrtbase!puts").Select(c => new { When = c.TimeStart, Text = c.Parameters[0] })
+!tt 76:D69
+da @rcx
+ba w1 @rsi
+g-
+ub @rip L2
+r r8
+db @r8 L10
+bc *
+!tt 100
+db 1e0b06c0 L10
+!tt 0
+db 1e0b06c0 L10
+.logclose
+qq

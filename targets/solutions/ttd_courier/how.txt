@@ -1,0 +1,11 @@
+Proof for mission "Go back in time" (courier64.exe), run in the lab VM, elevated prompt:
+
+  mkdir C:\Users\analyst\ttd_c
+  C:\Windows\System32\tttracer.exe -noUI -out C:\Users\analyst\ttd_c C:\zf\public\bin\courier64.exe      -> record.txt
+  robocopy "<WinDbg package>\amd64" C:\Users\analyst\ttd_c\dbg /E      (cdb.exe cannot be started from inside WindowsApps)
+  dbg\cdb.exe -z courier6401.run < walk1.txt                             -> ttd_walk1.txt  (the log it opens itself)
+  dbg\cdb.exe -z courier6401.run < walk2.txt                             -> ttd_walk2.txt
+
+Commands go in on stdin: a command file ($$<) stops at the first command that moves the target ("implicit wait").
+walk2.txt uses a position (76:D69) and a heap address (1e0b06c0) of that one recording; a new recording has its own.
+The standalone TTD.exe asks to accept its licence on first use; the tttracer.exe that ships in Windows does not.

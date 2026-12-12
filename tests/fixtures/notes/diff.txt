@@ -1,0 +1,47 @@
+40 functions in the old file, 40 in the new one
+39 have the same fingerprint in both
+36 functions start at another address in the new file
+1 left over in the old file, 1 in the new one
+
+==== changed: 140001210 (old)  ->  140001210 (new)   82% alike, 20 -> 19 instructions
+-- instructions
+--- old
++++ new
+@@ -1,10 +1,11 @@
+ PUSH RBP
+ MOV RBP RSP
++CMP EDX 0x1f
++MOV EAX 0x1f
++CMOVC EAX EDX
+ TEST EDX EDX
+ JZ ADDR
+-MOV EAX EDX
+ XOR EDX EDX
+ LEA R8 ADDR
+-NOP word ptr CS:[RAX + RAX*0x1]
+ NOP dword ptr [RAX]
+ MOVZX R9D byte ptr [RCX + RDX*0x1]
+@@ -13,6 +14,4 @@
+ CMP RAX RDX
+ JNZ ADDR
+-JMP ADDR
+-XOR EAX EAX
+ LEA RCX ADDR
+ MOV ADDR 0x0
+-- pseudo-code
+--- old
++++ new
+@@ -5,9 +5,9 @@
+   ulonglong uVar2;
+   
+-  if (param_2 == 0) {
+-    uVar1 = 0;
++  uVar1 = 0x1f;
++  if (param_2 < 0x1f) {
++    uVar1 = (ulonglong)param_2;
+   }
+-  else {
+-    uVar1 = (ulonglong)param_2;
++  if (param_2 != 0) {
+     uVar2 = 0;
+     do {

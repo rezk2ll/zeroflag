@@ -1,0 +1,80 @@
+## byte compare
+74752 bytes each, 48595 bytes differ
+## notes64_v10.exe welcome.bnote  (95 bytes)
+Blinksoft Notes 64 v1.0
+== Welcome to Notes ==
+Thank you for trying Blinksoft Notes.
+The next page needs a licence.
+[locked page: this copy of Notes is not licensed]
+(4 records)
+## notes64_v11.exe welcome.bnote  (95 bytes)
+Blinksoft Notes 64 v1.1
+== Welcome to Notes ==
+Thank you for trying Blinksoft Notes.
+The next page needs a licence.
+[locked page: this copy of Notes is not licensed]
+(4 records)
+## notes64_v10.exe poc.bnote  (42 4e 30 31 01 21 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 01 04 00)
+Blinksoft Notes 64 v1.0
+== AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA ==
+staff door code: 7731-OFFBY1
+(2 records)
+## notes64_v11.exe poc.bnote  (42 4e 30 31 01 21 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 01 04 00)
+Blinksoft Notes 64 v1.1
+== AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA ==
+[locked page: this copy of Notes is not licensed]
+(2 records)
+## notes64_v10.exe t31.bnote  (42 4e 30 31 01 1f 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 04 00)
+Blinksoft Notes 64 v1.0
+== AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA ==
+[locked page: this copy of Notes is not licensed]
+(2 records)
+## notes64_v11.exe t31.bnote  (42 4e 30 31 01 1f 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 04 00)
+Blinksoft Notes 64 v1.1
+== AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA ==
+[locked page: this copy of Notes is not licensed]
+(2 records)
+## notes64_v10.exe t32.bnote  (42 4e 30 31 01 20 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 04 00)
+Blinksoft Notes 64 v1.0
+== AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA ==
+[locked page: this copy of Notes is not licensed]
+(2 records)
+## notes64_v11.exe t32.bnote  (42 4e 30 31 01 20 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 04 00)
+Blinksoft Notes 64 v1.1
+== AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA ==
+[locked page: this copy of Notes is not licensed]
+(2 records)
+## notes64_v10.exe t33.bnote  (42 4e 30 31 01 21 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 00 04 00)
+Blinksoft Notes 64 v1.0
+== AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA ==
+[locked page: this copy of Notes is not licensed]
+(2 records)
+## notes64_v11.exe t33.bnote  (42 4e 30 31 01 21 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 00 04 00)
+Blinksoft Notes 64 v1.1
+== AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA ==
+[locked page: this copy of Notes is not licensed]
+(2 records)
+## notes64_v10.exe t33.bnote  (42 4e 30 31 01 21 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 04 00)
+Blinksoft Notes 64 v1.0
+== AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA ==
+staff door code: 7731-OFFBY1
+(2 records)
+## notes64_v11.exe t33.bnote  (42 4e 30 31 01 21 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 41 04 00)
+Blinksoft Notes 64 v1.1
+== AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA ==
+[locked page: this copy of Notes is not licensed]
+(2 records)
+## notes64_v10.exe t200.bnote  (208 bytes)
+Blinksoft Notes 64 v1.0
+== BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB ==
+staff door code: 7731-OFFBY1
+(1111638595 records)
+## notes64_v11.exe t200.bnote  (208 bytes)
+Blinksoft Notes 64 v1.1
+== BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB ==
+[locked page: this copy of Notes is not licensed]
+(2 records)
+## notes64_v10.exe seal.bnote  (42 4e 30 31 03 10 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 04 00)
+Blinksoft Notes 64 v1.0
+[locked page: this copy of Notes is not licensed]
+(2 records)

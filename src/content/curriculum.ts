@@ -32,6 +32,7 @@ import { d06 } from './missions/d06'
 import { d07 } from './missions/d07'
 import { d08 } from './missions/d08'
 import { d09 } from './missions/d09'
+import { d10 } from './missions/d10'
 import { ghost } from './missions/ghost'
 import { nanomites } from './missions/nanomites'
 import { ring0 } from './missions/ring0'
@@ -125,7 +126,7 @@ export const ACTS: Act[] = [
       d07,
       d08,
       d09,
-      soon('d10', 'What did they fix?', 'Compare two versions of a program and find the one check that changed.', ['binary diffing'], undefined, 35, 400),
+      d10,
     ],
   },
   {
