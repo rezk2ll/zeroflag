@@ -1,0 +1,165 @@
+## glasshouse64.exe, no licence, move c3
+Glasshouse 64 - Blinksoft Games
+Demo: room 1 only. (No valid glasshouse.lic.)
+Room 1
+    a b c d e
+  1 . . . . .
+  2 . . # . .
+  3 . # # # .
+  4 . . # . .
+  5 . . . . .
+Room 1 cleared in 1 moves.
+Buy Glasshouse to enter room 2.
+## glasshouse64.exe, the press licence on this machine
+Glasshouse 64 - Blinksoft Games
+Licensed to: press copy 0114
+Status: (44 characters of nonsense)
+Room 1
+Room 1 cleared in 1 moves.
+Room 2
+Room 2 cleared in 0 moves.
+Room 3
+Bye.
+## glasshouse64.exe, a vendor-made licence for this machine, all five rooms played
+Glasshouse 64 - Blinksoft Games
+Licensed to: patchwork
+Status: Press licence verified. All five rooms open.
+Room 1
+Room 1 cleared in 1 moves.
+Room 2
+Room 2 cleared in 10 moves.
+Room 3
+Room 3 cleared in 10 moves.
+Room 4
+Room 4 cleared in 9 moves.
+Room 5
+Room 5 cleared in 11 moves.
+Vault phrase: 58313126-9781EE4C
+## under a debugger, breakpoint on main
+stuck
+box: lena_pack
+text: Debugger detected! / This program is protected by lena_pack.
+## frida -f glasshouse64.exe -l glasshouse_dump.js
+named 46 import slots in glasshouse_imports.txt
+dumped 118784 bytes from 0x140000000 to glasshouse_dump.bin
+## glasshouse_imports.txt, the three the emulator needs
+140015088  KERNEL32.DLL!GetComputerNameA
+140015098  KERNEL32.DLL!GetModuleHandleA
+1400150A0  KERNEL32.DLL!GetVolumeInformationA
+(46 slots named)
+## python glasshouse_map.py glasshouse_dump.bin
+140001820    251 bytes  executes CPUID; hashes with the multiplier 01000193
+140001920    128 bytes  hashes with the multiplier 01000193
+1400019A0    213 bytes  hashes with the multiplier 01000193
+140001A80    206 bytes  reads the page shared with the kernel (7FFE0000); hashes with the multiplier 01000193
+140001B50    117 bytes  reads the PEB; hashes with the multiplier 01000193
+140002290    322 bytes  hashes with the multiplier 01000193
+140002640    329 bytes  executes CPUID; reads the page shared with the kernel (7FFE0000); multiplies by 9E3779B1; multiplies by 85EBCA6B
+140002790   1262 bytes  uses 65537, the RSA exponent
+50 functions in the exception table
+## python glasshouse_emu.py glasshouse_dump.bin glasshouse.lic press_box.txt 
+licensed to: press copy 0114
+keys: 61A55E5D 0BADC0DE 7E57AB1E 5CECAB69 D15EA5ED
+room 1  0023880   5 lights
+    . . . . .
+    . . # . .
+    . # # # .
+    . . # . .
+    . . . . .
+room 2  1BA8910  10 lights
+    . . . . #
+    . . . # .
+    . # . . .
+    # . # . #
+    # # . # #
+room 3  15B17B4  14 lights
+    . . # . #
+    # . # # #
+    # . # . .
+    . # # . #
+    # . # . #
+room 4  168C0B3  11 lights
+    # # . . #
+    # . # . .
+    . . . . #
+    # . . . #
+    . # # . #
+room 5  0AABD94  13 lights
+    . . # . #
+    . . # # .
+    # # # # .
+    # . # . #
+    . # . # .
+vault phrase: 58313126-9781EE4C
+## python glasshouse_emu.py glasshouse_dump.bin glasshouse.lic press_box.txt --forget-late
+licensed to: press copy 0114
+keys: 61A55E5D 0BADC0DE 7E57AB1E 5CECAB69 D15EA5ED
+room 1  0023880   5 lights
+    . . . . .
+    . . # . .
+    . # # # .
+    . . # . .
+    . . . . .
+room 2  1BA8910  10 lights
+    . . . . #
+    . . . # .
+    . # . . .
+    # . # . #
+    # # . # #
+room 3  15B17B4  14 lights
+    . . # . #
+    # . # # #
+    # . # . .
+    . # # . #
+    # . # . #
+room 4  168C0B3  11 lights
+    # # . . #
+    # . # . .
+    . . . . #
+    # . . . #
+    . # # . #
+room 5  0AABD94  13 lights
+    . . # . #
+    . . # # .
+    # # # # .
+    # . # . #
+    . # . # .
+vault phrase: 8EFDE476-A46861B9
+## python glasshouse_emu.py glasshouse_dump.bin glasshouse.lic press_box.txt --skip-rooms
+licensed to: press copy 0114
+keys: 61A55E5D 0BADC0DE 7E57AB1E 5CECAB69 D15EA5ED
+vault phrase: 1C923961-8016C555
+## python glasshouse_emu.py glasshouse_dump.bin glasshouse.lic one_digit_off.txt 
+licensed to: press copy 0114
+keys: 61A55E5D 2DD63564 7E57AB1E 5CECAB69 D15EA5ED
+room 1  0023880   5 lights
+    . . . . .
+    . . # . .
+    . # # # .
+    . . # . .
+    . . . . .
+room 2  1BA8910  10 lights
+    . . . . #
+    . . . # .
+    . # . . .
+    # . # . #
+    # # . # #
+room 3  15B17B4  14 lights
+    . . # . #
+    # . # # #
+    # . # . .
+    . # # . #
+    # . # . #
+room 4  168C0F3  12 lights
+    # # . . #
+    # # # . .
+    . . . . #
+    # . . . #
+    . # # . #
+room 5  0AABDD4  14 lights
+    . . # . #
+    . # # # .
+    # # # # .
+    # . # . #
+    . # . # .
+vault phrase: 398B55CD-95265CD2

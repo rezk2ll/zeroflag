@@ -1674,3 +1674,17 @@ export function checkNotesPoc(bytes: Uint8Array): string | null {
   if (notesRun(bytes, true).page) return 'That opens the page in v1.1 as well?'
   return null
 }
+
+/* ---- Glasshouse 64 (h01): a memory dump of the unpacked program ---- */
+export const GLASSHOUSE_PHRASE = '58313126-9781EE4C'
+/** null when the bytes are a dump of glasshouse64.exe taken after the stub finished, else what is wrong with them */
+export function checkGlasshouseDump(f: Uint8Array): string | null {
+  const at = (off: number, hex: string) => hex.split(' ').every((h, i) => f[off + i] === parseInt(h, 16))
+  if (f.length === 89600) return 'That is the packed file from disk. The dump comes out of memory: run the Frida script.'
+  if (f.length !== 0x1d000 || !at(0, '4d 5a')) return 'A dump of this program is 118784 bytes (its SizeOfImage) and starts with MZ.'
+  if (!at(0x2290, '55 56 48 83 ec 28 48 8d 6c 24 20 89 ce')) return 'The code at 140002290 is not decrypted in this dump. It was taken before the stub finished.'
+  if (!at(0x272d, '0f a2')) return 'The code at 14000272D is not what the unpacked program has there.'
+  const slot = f.slice(0x15098, 0x150a0)
+  if (slot.every((b) => b === 0)) return 'The import slots are still empty in this dump. It was taken before the stub filled them.'
+  return null
+}
