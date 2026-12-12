@@ -10,7 +10,10 @@ const setVal = (el, v) => {
 const btn = (t) => [...document.querySelectorAll('button')].find((b) => b.textContent.trim().startsWith(t))
 const body = () => document.querySelector('main')?.innerText || document.body.innerText
 const raw = () => {
-  const t = body()
+  // code blocks are shown as written (C has "char *p", scripts have "$x"): look at the prose only
+  const el = (document.querySelector('main') || document.body).cloneNode(true)
+  el.querySelectorAll('pre').forEach((p) => p.remove())
+  const t = el.textContent
   const m = t.match(/\*\*|(^|\s)\*\S|`|\\`|\$\{/)
   return m ? t.slice(Math.max(0, m.index - 40), m.index + 40) : null
 }

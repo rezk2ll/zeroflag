@@ -23,6 +23,7 @@ import { s10 } from './missions/s10'
 import { s11 } from './missions/s11'
 import { s12 } from './missions/s12'
 import { s13 } from './missions/s13'
+import { d01 } from './missions/d01'
 import { ghost } from './missions/ghost'
 import { nanomites } from './missions/nanomites'
 import { ring0 } from './missions/ring0'
@@ -107,7 +108,7 @@ export const ACTS: Act[] = [
     era: '2019 → today · Ghidra, scripting, automation',
     blurb: 'Assembly line by line, or a leaked IDA. Then Ghidra dropped, free. Read C, script the tools, let solvers and emulators do the grind.',
     missions: [
-      soon('d01', 'Ghidra, first contact', 'Load KeygenMe again and get its algorithm as C in five minutes.', ['Ghidra', 'decompiler'], 'keygenme64.exe', 20, 250),
+      d01,
       soon('d02', 'Name things', 'Rename, retype, add structs: turn decompiler noise into readable code.', ['types', 'structs', 'x64 calling convention'], 'weekplanner64.exe'),
       soon('d03', 'Keygen from pseudo-code', 'Lift a longer algorithm from the decompiler and port it to Python.', ['keygenning', 'Python'], 'timeclock64.exe', 35, 400),
       soon('d04', 'Script the tools', 'Ghidra scripts and x64dbg scripts: decrypt every string in a program with twenty lines.', ['Ghidra scripting', 'x64dbg scripts'], undefined, 40, 450),
