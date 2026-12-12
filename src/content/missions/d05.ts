@@ -292,7 +292,7 @@ The counter-moves exist on both sides. For most targets you will meet, nobody is
       lines: [
         { who: 'patchwork', text: 'the pin loop finished before i let go of the enter key.' },
         { who: 'mov_eax', text: 'remember the shape: a secret small enough to count, and a function that confirms it. reversing the hash would have been an evening. asking took nothing.' },
-        { who: 'kestrel', text: 'next target will not let you inject anything. then you take the function out of the program and run it somewhere it cannot look back.' },
+        { who: 'kestrel', text: 'next target lies to you the moment anything is attached. then you take the function out of the program and run it somewhere it cannot look back.' },
       ],
     },
   ],

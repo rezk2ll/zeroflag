@@ -1542,3 +1542,27 @@ export function lockboxVault(f: Uint8Array, at: number, host: string, pin: strin
   }
   return s
 }
+
+// ---- Emulate the hard part (relay64.exe). targets/solutions/test_relay64.py
+/** relay64.exe's serial for a name; debugged = the table it builds when the PEB says a debugger is attached */
+export function relaySerial(name: string, debugged = false): string {
+  const table: number[] = []
+  let s = (0x5eed1e55 ^ (debugged ? 0x01010101 : 0)) >>> 0
+  for (let i = 0; i < 256; i++) {
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0
+    table.push(s >>> 24)
+  }
+  const n = name.length
+  let a = 0x13579bdf
+  let b = 0x2468ace0
+  let c = Math.imul(n, 0x01000193) >>> 0
+  for (let r = 0; r < 4; r++)
+    for (let i = 0; i < n; i++) {
+      const ch = name.charCodeAt(i) & 0xff
+      a = (rol32((a ^ table[(ch + i + r) & 255]) >>> 0, 5) + b) >>> 0
+      b = (Math.imul(b ^ a, 0x9e3779b1) + table[(a >>> 8) & 255]) >>> 0
+      c = (rol32((c + (a ^ b)) >>> 0, 11) ^ table[(b ^ ch) & 255]) >>> 0
+    }
+  const h = (v: number) => (v & 0xffff).toString(16).toUpperCase().padStart(4, '0')
+  return `${h(a ^ (c >>> 16))}-${h(b ^ (a >>> 16))}-${h(c ^ (b >>> 16))}`
+}

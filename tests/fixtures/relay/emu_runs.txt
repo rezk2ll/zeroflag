@@ -1,0 +1,10 @@
+relay_emu.py kestrel   ->  F9C5-B2F9-C155
+relay_emu.py mov_eax   ->  A2F3-1A19-2BD0
+relay_emu.py patchwork   ->  2585-4F0D-9882
+relay_emu.py Lena   ->  069D-99AA-DA37
+relay_emu.py a   ->  7373-93EF-3C14
+relay_emu.py Off By One   ->  49E0-6F47-DDFE
+relay_emu.py kestrel --debugged  ->  8A14-9822-264E
+relay_emu.py kestrel --no-teb  ->  emulation stopped at 140001004: Invalid memory read (UC_ERR_READ_UNMAPPED)
+relay_emu.py kestrel --no-iat  ->  emulation stopped at 1205C: Invalid memory fetch (UC_ERR_FETCH_UNMAPPED)
+relay_emu.py kestrel --no-init  ->  AE19-B86B-484B

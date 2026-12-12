@@ -1,13 +1,14 @@
 // Act 3: the decompiler and the tools around it. What the missions quote from a tool must be that tool's real output.
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { LOCKBOX, lockboxPinOk, lockboxVault } from '@/lib/checks'
+import { LOCKBOX, lockboxPinOk, lockboxVault, relaySerial } from '@/lib/checks'
 import { WHISPER_STRINGS, checkWhisperStrings, keygenmeSerial, timeclockSerial, weekplannerSerial, whisperDecrypt } from '@/lib/checks'
 import { d01 } from '@/content/missions/d01'
 import { d02 } from '@/content/missions/d02'
 import { D03_ID, d03 } from '@/content/missions/d03'
 import { d04 } from '@/content/missions/d04'
 import { d05 } from '@/content/missions/d05'
+import { d06 } from '@/content/missions/d06'
 
 type Step = { kind: string; body?: string; rounds?: { answer: string }[] }
 const answers = (m: { steps: unknown[] }) => (m.steps as Step[]).filter((s) => s.kind === 'hex').flatMap((s) => s.rounds!.map((r) => r.answer))
@@ -24,6 +25,7 @@ const quoted = (m: { steps: unknown[] }, lang: string) => {
   }
   return out
 }
+const hexOf = (f: Uint8Array, at: number, n: number) => [...f.slice(at, at + n)].map((b) => b.toString(16).padStart(2, '0')).join(' ')
 const linesOf = (...texts: string[]) => new Set(texts.flatMap((t) => t.split('\n').map((l) => l.trim())))
 
 describe('d01 Ghidra, first contact (keygenme64.exe)', () => {
@@ -240,5 +242,39 @@ describe('d05 Hook it live (lockbox64.exe)', () => {
     expect(Buffer.from(exe).toString('latin1').includes('BLINK-QA-07')).toBe(false)
     expect([...exe.slice(0x400, 0x404)]).toEqual([0x55, 0x56, 0x48, 0x83]) // check_pin at 140001000
     expect(answers(d05)).toEqual(['blink-qa-07', '58213', 'k7q2-mx4d-0ff1'])
+  })
+})
+
+describe('d06 Emulate the hard part (relay64.exe)', () => {
+  const exe = new Uint8Array(readFileSync('public/bin/relay64.exe'))
+  const text = (n: string) => readFileSync(n, 'utf8').replace(/\r/g, '')
+  const body = (d06.steps as Step[]).map((s) => s.body ?? '').join('\n')
+  const runs = fixture('relay/emu_runs.txt').split('\n').filter(Boolean)
+  const got = (args: string) => runs.find((l) => l.startsWith(`relay_emu.py ${args}  ->`))!.split('->  ')[1]
+  it('prints the emulator script that ran, and serves the same file', () => {
+    expect(body).toContain(text('targets/tools/relay_emu.py'))
+    expect(text('public/bin/relay_emu.py')).toBe(text('targets/tools/relay_emu.py'))
+  })
+  it('quotes only output the script really gave', () => {
+    const q = quoted(d06, '').filter((l) => !l.startsWith('140001004'))
+    expect(q.length).toBe(7)
+    for (const l of q) expect(runs.includes(l), l).toBe(true)
+  })
+  it('agrees with the emulator, which the real program agreed with', () => {
+    for (const n of ['kestrel', 'mov_eax', 'patchwork', 'Lena', 'a', 'Off By One']) expect(relaySerial(n)).toBe(got(`${n} `))
+    expect(relaySerial('kestrel')).toBe('F9C5-B2F9-C155')
+    expect(relaySerial('kestrel', true)).toBe(got('kestrel --debugged'))
+    expect(got('kestrel --no-init')).not.toBe(relaySerial('kestrel'))
+    expect(got('kestrel --no-teb')).toBe('emulation stopped at 140001004: Invalid memory read (UC_ERR_READ_UNMAPPED)')
+    expect(got('kestrel --no-iat')).toBe('emulation stopped at 1205C: Invalid memory fetch (UC_ERR_FETCH_UNMAPPED)')
+  })
+  it('has the bytes and addresses it talks about', () => {
+    expect(hexOf(exe, 0x404, 9)).toBe('65 48 8b 04 25 60 00 00 00') // 140001004
+    expect(hexOf(exe, 0x479, 6)).toBe('ff 15 49 0d 01 00') // 140001079
+    expect(0x140001079 + 6 + 0x10d49).toBe(0x140011dc8)
+    expect(hexOf(exe, 0x10fc8, 8)).toBe('5c 20 01 00 00 00 00 00') // the slot in the file
+    expect(String.fromCharCode(...exe.slice(0x1125e, 0x11266))).toBe('lstrlenA')
+    expect([...exe.slice(0x11830, 0x11930)].every((b) => b === 0)).toBe(true) // the table, in the file
+    expect(answers(d06)).toEqual(['14000107f', '140011dc8', '1205c'])
   })
 })

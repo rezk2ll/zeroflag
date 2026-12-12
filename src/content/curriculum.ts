@@ -28,6 +28,7 @@ import { d02 } from './missions/d02'
 import { d03 } from './missions/d03'
 import { d04 } from './missions/d04'
 import { d05 } from './missions/d05'
+import { d06 } from './missions/d06'
 import { ghost } from './missions/ghost'
 import { nanomites } from './missions/nanomites'
 import { ring0 } from './missions/ring0'
@@ -117,7 +118,7 @@ export const ACTS: Act[] = [
       d03,
       d04,
       d05,
-      soon('d06', 'Emulate the hard part', 'Cut one function out of a protected program and run it in Unicorn, with your own inputs.', ['Unicorn', 'emulation'], undefined, 45, 500),
+      d06,
       soon('d07', 'Let the solver do it', 'Give the check to a symbolic execution engine and ask it for the serial.', ['angr', 'Z3', 'symbolic execution'], undefined, 50, 550),
       soon('d08', 'Follow the data', 'Taint the serial and watch which instructions ever touch it. Everything else is noise.', ['taint analysis', 'tracing'], undefined, 50, 550),
       soon('d09', 'Go back in time', 'Record a run once, then debug it backwards from the badboy to the cause.', ['time-travel debugging', 'WinDbg TTD'], undefined, 40, 450),
