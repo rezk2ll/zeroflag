@@ -1,0 +1,40 @@
+## under Frida, no script
+program: Lockbox 64 - Blinksoft
+program: Your trial ended on 31 December 2024. (Today: 2026-12-12)
+## lockbox_look.js
+program: Lockbox 64 - Blinksoft
+program: Your trial ended on 31 December 2024. (Today: 2026-12-12)
+script: IsDebuggerPresent -> 0
+script: GetLocalTime -> (today)
+## lockbox_force.js with PIN 00000
+program: Lockbox 64 - Blinksoft
+program: Vault damaged.
+## lockbox_force.js with the right PIN
+program: Lockbox 64 - Blinksoft
+program: Vault damaged.
+## lockbox_look.js plus the year set to 2024
+program: Lockbox 64 - Blinksoft
+program: This copy is licensed to another machine.
+script: IsDebuggerPresent -> 0
+script: lstrcmpiA( this machine , "BLINK-QA-07" )
+script: lstrcmpiA -> 1
+## lockbox_open.js with PIN 00000
+program: Lockbox 64 - Blinksoft
+program: Wrong PIN.
+## lockbox_pin.js
+program: Lockbox 64 - Blinksoft
+program: Your trial ended on 31 December 2024. (Today: 2026-12-12)
+script: PIN 58213 after 58214 calls, ...
+## lockbox_open.js with PIN 58213
+program: Lockbox 64 - Blinksoft
+program: VAULT: K7Q2-MX4D-0FF1 (gate code, building C)
+## GetLocalTime before and after Interceptor.attach
+program: Lockbox 64 - Blinksoft
+program: Your trial ended on 31 December 2024. (Today: 2026-12-12)
+script: the real function is in KERNELBASE.dll
+script: stub before 48 ff 25 e9 4a 06 00 cc
+script: real before 48 89 5c 24 08 55 48 8b
+script: stub after  48 ff 25 e9 4a 06 00 cc
+script: real after  e9 43 09 7a 02 55 48 8b
+script: old API: undefined undefined | new API: function function
+script: modules outside Windows: lockbox64.exe

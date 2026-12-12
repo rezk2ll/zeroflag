@@ -1518,3 +1518,27 @@ export function checkWhisperStrings(f: Uint8Array): string | null {
     return `${22 - missing.length} of 22. Missing: number ${missing.join(', ')}. Those are the ones no call site asks for with a constant. The table still has them: walk the table too.`
   return `${22 - missing.length} of 22. Missing: number ${missing.join(', ')}.`
 }
+
+// ---- Hook it live (lockbox64.exe). targets/solutions/test_lockbox64.py; the values are those of targets/lockbox_gen.py
+export const LOCKBOX = { host: 'BLINK-QA-07', pin: '58213', vault: 'VAULT: K7Q2-MX4D-0FF1 (gate code, building C)', pinHash: 0x0b4b2f27 }
+const fnv32 = (b: number[]) => b.reduce((h, c) => Math.imul(h ^ c, 0x01000193) >>> 0, 0x811c9dc5)
+/** lockbox64.exe's check_pin(): five digits, hashed, compared with a constant */
+export function lockboxPinOk(pin: string): boolean {
+  if (!/^[0-9]{5}$/.test(pin)) return false
+  let h = fnv32([...pin].map((c) => c.charCodeAt(0)))
+  for (let i = 0; i < 64; i++) h = ((rol32(h, 5) ^ Math.imul(h, 0x9e3779b1)) + i) >>> 0
+  return h === LOCKBOX.pinHash
+}
+/** what lockbox64.exe's open_vault() makes of its 45 encrypted bytes (at file offset `at`) for this machine name and PIN */
+export function lockboxVault(f: Uint8Array, at: number, host: string, pin: string): string {
+  let x = (fnv32([...host.toUpperCase()].map((c) => c.charCodeAt(0))) ^ Math.imul(Number(pin), 0x9e3779b1)) >>> 0
+  if (!x) x = 1
+  let s = ''
+  for (let i = 0; i < 45; i++) {
+    x = (x ^ (x << 13)) >>> 0
+    x = (x ^ (x >>> 17)) >>> 0
+    x = (x ^ (x << 5)) >>> 0
+    s += String.fromCharCode(f[at + i] ^ (x & 0xff))
+  }
+  return s
+}

@@ -1,11 +1,13 @@
 // Act 3: the decompiler and the tools around it. What the missions quote from a tool must be that tool's real output.
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { LOCKBOX, lockboxPinOk, lockboxVault } from '@/lib/checks'
 import { WHISPER_STRINGS, checkWhisperStrings, keygenmeSerial, timeclockSerial, weekplannerSerial, whisperDecrypt } from '@/lib/checks'
 import { d01 } from '@/content/missions/d01'
 import { d02 } from '@/content/missions/d02'
 import { D03_ID, d03 } from '@/content/missions/d03'
 import { d04 } from '@/content/missions/d04'
+import { d05 } from '@/content/missions/d05'
 
 type Step = { kind: string; body?: string; rounds?: { answer: string }[] }
 const answers = (m: { steps: unknown[] }) => (m.steps as Step[]).filter((s) => s.kind === 'hex').flatMap((s) => s.rounds!.map((r) => r.answer))
@@ -189,5 +191,54 @@ describe('d04 Script the tools (whisper64.exe)', () => {
     expect(checkWhisperStrings(enc('hello'))).toMatch(/Not one/)
     expect(checkWhisperStrings(exe)).toMatch(/That is the program/)
     expect(checkWhisperStrings(enc(WHISPER_STRINGS.slice(0, 21).join('\n')))).toMatch(/21 of 22. Missing: number 21\./)
+  })
+})
+
+describe('d05 Hook it live (lockbox64.exe)', () => {
+  const exe = new Uint8Array(readFileSync('public/bin/lockbox64.exe'))
+  const text = (n: string) => readFileSync(n, 'utf8').replace(/\r/g, '')
+  const body = (d05.steps as Step[]).map((s) => s.body ?? '').join('\n')
+  const runs = fixture('lockbox/frida_runs.txt')
+  it('prints the four scripts that were run, and serves the same files', () => {
+    for (const f of ['lockbox_look.js', 'lockbox_force.js', 'lockbox_pin.js', 'lockbox_open.js']) {
+      expect(body).toContain(text(`targets/tools/${f}`))
+      expect(text(`public/bin/${f}`)).toBe(text(`targets/tools/${f}`))
+    }
+    expect(quoted(d05, 'js').length).toBeGreaterThan(50)
+  })
+  it('quotes only what the program and the scripts really printed', () => {
+    const real = linesOf(runs.replace(/^(program|script): /gm, ''), fixture('lockbox/frida_trace.txt'))
+    const q = quoted(d05, '').filter((l) => !l.startsWith('frida'))
+    expect(q.length).toBeGreaterThan(12)
+    for (const l of q) expect(real.has(l), l).toBe(true)
+  })
+  it('tells the runs as they went', () => {
+    const run = (title: string) => runs.split('## ').find((r) => r.startsWith(title))!.split('\n').slice(1).filter(Boolean)
+    expect(run('lockbox_force.js with the right PIN')).toEqual(['program: Lockbox 64 - Blinksoft', 'program: Vault damaged.'])
+    expect(run('lockbox_open.js with PIN 00000')[1]).toBe('program: Wrong PIN.')
+    expect(run('lockbox_open.js with PIN 58213')[1]).toBe(`program: ${LOCKBOX.vault}`)
+    expect(run('lockbox_pin.js').at(-1)).toBe('script: PIN 58213 after 58214 calls, ...')
+    expect(run('lockbox_look.js plus the year')).toContain('script: lstrcmpiA( this machine , "BLINK-QA-07" )')
+    const peek = run('GetLocalTime before and after')
+    expect(peek).toContain('script: stub before 48 ff 25 e9 4a 06 00 cc')
+    expect(peek).toContain('script: stub after  48 ff 25 e9 4a 06 00 cc')
+    expect(peek).toContain('script: real before 48 89 5c 24 08 55 48 8b')
+    expect(peek.find((l) => l.startsWith('script: real after'))).toMatch(/^script: real after {2}e9 .. .. .. .. 55 48 8b$/)
+    expect(peek).toContain('script: old API: undefined undefined | new API: function function')
+    expect(peek).toContain('script: modules outside Windows: lockbox64.exe')
+    for (const s of ['48 ff 25 e9 4a 06 00 cc', '48 89 5c 24 08 55 48 8b']) expect(body).toContain(s)
+  })
+  it('has one PIN, and the vault opens only with that PIN and that machine name', () => {
+    expect(lockboxPinOk('58213')).toBe(true)
+    let hits = 0
+    for (let n = 0; n < 100000; n++) if (lockboxPinOk(String(n).padStart(5, '0'))) hits++
+    expect(hits).toBe(1)
+    expect(lockboxVault(exe, 0xd4c0, 'BLINK-QA-07', '58213')).toBe(LOCKBOX.vault)
+    expect(lockboxVault(exe, 0xd4c0, 'blink-qa-07', '58213')).toBe(LOCKBOX.vault)
+    expect(lockboxVault(exe, 0xd4c0, 'DESKTOP-1234567', '58213').startsWith('VAULT:')).toBe(false)
+    expect(lockboxVault(exe, 0xd4c0, 'BLINK-QA-07', '00000').startsWith('VAULT:')).toBe(false)
+    expect(Buffer.from(exe).toString('latin1').includes('BLINK-QA-07')).toBe(false)
+    expect([...exe.slice(0x400, 0x404)]).toEqual([0x55, 0x56, 0x48, 0x83]) // check_pin at 140001000
+    expect(answers(d05)).toEqual(['blink-qa-07', '58213', 'k7q2-mx4d-0ff1'])
   })
 })

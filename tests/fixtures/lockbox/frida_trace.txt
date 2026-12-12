@@ -1,0 +1,14 @@
+Spawning `C:\zf\public\bin\lockbox64.exe 00000`...
+Instrumenting...
+GetLocalTime: Auto-generated handler at "C:\zf\targets\tools\__handlers__\KERNEL32.DLL\GetLocalTime.js"
+GetComputerNameA: Auto-generated handler at "C:\zf\targets\tools\__handlers__\KERNEL32.DLL\GetComputerNameA.js"
+lstrcmpiA: Auto-generated handler at "C:\zf\targets\tools\__handlers__\KERNEL32.DLL\lstrcmpiA.js"
+GetLocalTime: Auto-generated handler at "C:\zf\targets\tools\__handlers__\KERNELBASE.dll\GetLocalTime.js"
+lstrcmpiA: Auto-generated handler at "C:\zf\targets\tools\__handlers__\KERNELBASE.dll\lstrcmpiA.js"
+Lockbox 64 - Blinksoft
+Your trial ended on 31 December 2024. (Today: 2026-12-12)
+Started tracing 5 functions.
+           /* TID 0x2b4 */
+    16 ms  GetLocalTime()
+    16 ms     | GetLocalTime()
+Process terminated
