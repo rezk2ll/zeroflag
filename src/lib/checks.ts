@@ -1447,3 +1447,19 @@ export function weekplannerSerial(name: string, k = 0x9c4): string {
   }
   return `WPK-${a}`
 }
+
+/**
+ * timeclock64.exe, mission "Keygen from pseudo-code": the serial for a name on the machine with that ID (8 hex digits).
+ * The same steps as targets/tools/timeclock_keygen.py (proof: targets/solutions/test_timeclock64_ghidra.py).
+ */
+export function timeclockSerial(name: string, machineId: string): string {
+  const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+  const n = weekplannerSerial(name, 0x3e9).slice(4)
+  const groups: string[] = []
+  for (let g = 0; g < 5; g++) {
+    let x = g * 0x101 + 0x1505
+    for (const ch of machineId.toUpperCase()) x = ((ch.charCodeAt(0) & 0xff) ^ Math.imul(x, 0x21)) >>> 0
+    groups.push([0, 5, 10, 15, 20].map((s) => ALPHABET[(x >>> s) & 0x1f]).join(''))
+  }
+  return `${n}-TC-${groups.join('-')}`
+}

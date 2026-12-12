@@ -11,6 +11,7 @@ export const d01: Mission = {
   title: 'Ghidra, first contact',
   target: 'KeygenMe 64',
   binary: 'keygenme64.exe',
+  extras: ['ghidra_decompile.py'],
   minutes: 30,
   xp: 300,
   skills: ['Ghidra', 'decompiler', 'function signatures', 'vectorised loops'],
@@ -43,7 +44,7 @@ Now the same way in as with a debugger: **Search → For Strings**, find “Sorr
 
 Three windows matter: the **Listing** (assembly), the **Decompiler** (C), and they move together. Click a line of C and the listing jumps to the instructions it came from.
 
-**Without the window.** Ghidra can run headless and be driven from Python (\`pip install pyghidra\`). The repo has \`targets/tools/ghidra_decompile.py\`:
+**Without the window.** Ghidra can run headless and be driven from Python (\`pip install pyghidra\`). Our script \`ghidra_decompile.py\` is in the downloads of this mission:
 
 \`\`\`
 set GHIDRA_INSTALL_DIR=C:\\Tools\\ghidra_12.2_PUBLIC

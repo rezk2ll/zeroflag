@@ -12,6 +12,7 @@ export const d02: Mission = {
   title: 'Name things',
   target: 'WeekPlanner 64',
   binary: 'weekplanner64.exe',
+  extras: ['ghidra_decompile.py'],
   minutes: 35,
   xp: 350,
   skills: ['renaming', 'types', 'structs', 'x64 calling convention'],
