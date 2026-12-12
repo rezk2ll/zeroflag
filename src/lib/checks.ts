@@ -1356,3 +1356,39 @@ export function checkButtonsmith(f: Uint8Array): string | null {
     return 'The inline is right. And the stub says “Protection error: this file has been changed or damaged.”: it compares the CRC32 of the file with the file’s last four bytes. Write the new CRC there, or turn the `je` at 140019709 into a `jmp` (encrypted like the rest).'
   return null
 }
+
+// ---- s11 Before main (starfield64.exe + lena38.dll). Proof: targets/solutions/test_starfield64.py.
+const sfKey = (va: number) => (0x51 + 0x0f * (va - 0x140001000)) & 255
+/** bytes of .text as they are after the stub decrypted them (this file has file offset = RVA) */
+export const sfPlain = (f: Uint8Array, va: number, n: number) => Array.from({ length: n }, (_, i) => f[va - 0x140000000 + i] ^ sfKey(va + i))
+
+export function checkStarDll(f: Uint8Array): string | null {
+  if (!isPe(f) || find(f, [...'Debugger detected by lena38.dll'].map((c) => c.charCodeAt(0))) < 0) return 'Upload your patched `lena38.dll`.'
+  const e = [...f.slice(0x400, 0x416)]
+  const orig = [0x55, 0x56, 0x48, 0x81, 0xec, 0xd8, 0x00, 0x00, 0x00, 0x48, 0x8d, 0xac, 0x24, 0x80, 0x00, 0x00, 0x00, 0x83, 0xfa, 0x01, 0x75, 0x6b]
+  if (eq(f, 0x400, [0xb8, 0x01, 0x00, 0x00, 0x00, 0xc3])) return null
+  const same = (to: number) => orig.slice(0, to).every((b, i) => e[i] === b)
+  if (same(20) && e[20] === 0xeb && e[21] === 0x6b) return null
+  if (same(22)) return 'The entry point at 10001000 is untouched: it still runs its three checks every time the DLL is loaded.'
+  if ((e[0] === 0x33 || e[0] === 0x31) && e[1] === 0xc0 && e[2] === 0xc3) return 'Your entry point returns 0. To Windows that means “this DLL failed to start”, and `LoadLibraryA` gives up on it. We ran it: no star window. It has to return 1: `mov eax, 1` / `ret`.'
+  if (e[0] === 0xc3) return 'A bare `ret` returns whatever happens to be in `eax`. The entry point must return 1: `B8 01 00 00 00 C3`.'
+  return 'I do not follow that change. File offset 400 is the entry point (10001000): `B8 01 00 00 00 C3` there, or `EB` over the `75` at offset 414.'
+}
+
+export function checkStarExe(f: Uint8Array): string | null {
+  if (!isPe(f) || f.length !== 110592 || !eq(f, 0, [0x4d, 0x5a, 0x41, 0x52, 0xe9]) || find(f, [...'LENACFG!'].map((c) => c.charCodeAt(0))) < 0) return 'Upload the packed `starfield64.exe` with your patches (not a dump).'
+  const tlsCall = f[0x195fd] === 0x90 && f[0x195fe] === 0x90
+  const tlsRet = sfPlain(f, 0x140001000, 1)[0] === 0xc3
+  if (!tlsCall && !tlsRet) {
+    if (f[0x1000] === 0xc3) return 'A plain `C3` at file offset 1000 is decrypted by the stub into something else. The key for that first byte is 51: write `92`.'
+    return 'With your DLL in place the next box still comes: “Starfield 64 (TLS): Debugger detected!” The stub calls the TLS callbacks at 1400195FD, and the third one (140001000) asks `CheckRemoteDebuggerPresent`.'
+  }
+  const jne = sfPlain(f, 0x140001093, 6)
+  if (!jne.every((b) => b === 0x90)) {
+    if ([...f.slice(0x1093, 0x1099)].every((b) => b === 0x90)) return 'Six plain `90` at file offset 1093: the stub decrypts them into garbage and the program dies with an access violation (C0000005, we ran it). Encrypt them: the key at 140001093 is EE and grows by 0F per byte.'
+    return 'DLL passed, TLS passed, and then the program’s own box: “Starfield 64: Debugger detected!” The `jne` at 140001093 has to go, six bytes, encrypted.'
+  }
+  if (!(f[0x193b6] === 0x90 && f[0x193b7] === 0x90))
+    return 'It runs in a debugger now. But the stub still hides its thread at 1400193B6: any breakpoint after that is never reported to you (our debugger waited 20 seconds and heard nothing). NOP that `call rax`.'
+  return null
+}
