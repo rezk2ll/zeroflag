@@ -1,9 +1,10 @@
 // Act 2, part three: code that runs before the entry point, layers, obfuscation.
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { checkStarDll, checkStarExe, checkWorldclockDump, sfPlain } from '@/lib/checks'
+import { checkHidemeKey, checkStarDll, checkStarExe, checkWorldclockDump, hidemeKeyfile, sfPlain, vaToOffset } from '@/lib/checks'
 import { s11 } from '@/content/missions/s11'
 import { s12 } from '@/content/missions/s12'
+import { s13 } from '@/content/missions/s13'
 
 const load = (n: string) => new Uint8Array(readFileSync(`public/bin/${n}`))
 const hexOf = (a: ArrayLike<number>) => Array.from(a, (b) => b.toString(16).padStart(2, '0')).join(' ')
@@ -133,5 +134,67 @@ describe('s12 Layers (worldclock64.exe)', () => {
     expect(checkWorldclockDump(fx('worldclock64_half_SCY.exe'))).toMatch(/halfway dump/)
     expect(checkWorldclockDump(fx('worldclock64_badhash_SCY.exe'))).toMatch(/55 48 89 E9/)
     expect(checkWorldclockDump(load('starfield64.exe'))).toMatch(/not worldclock64/)
+  })
+})
+
+describe('s13 Hide and seek (hideme64.exe)', () => {
+  const exe = load('hideme64.exe')
+  const at = (va: number, n: number) => hexOf(exe.slice(vaToOffset(exe, va), vaToOffset(exe, va) + n))
+  const M = [0x4c, 0x41, 0xe1, 0x6e] // the lab VM's machine bytes
+  it('has the bytes the mission quotes', () => {
+    expect(vaToOffset(exe, 0x140001799)).toBe(0xb99)
+    expect(at(0x14000161c, 12)).toBe('eb 02 81 84 53 74 04 75 02 81 84 56') // jmp +2, junk, push rbx, je/jne, junk, push rsi
+    expect(at(0x1400017b6, 4)).toBe('eb 01 e8 53') // jmp +1, a lone E8, push rbx
+    expect(at(0x1400015f0, 6)).toBe('8b 05 cd 00 00 00') // mov eax, [1400016C3]
+    expect(at(0x1400015f8, 6)).toBe('81 e9 81 84 31 c0') // sub ecx, C0318481
+    expect(at(0x140001606, 7)).toBe('44 01 05 06 00 00 00') // add [140001613], r8d
+    expect(at(0x140001612, 1)).toBe('e9') // jmp to the C runtime
+    expect(at(0x1400016c3, 4)).toBe('81 84 31 c0')
+    expect(at(0x140001799, 9)).toBe('31 c9 eb 00 e8 14 00 00 00') // xor ecx, ecx / jmp +0 / call 1400017B6
+    expect(0x14000179d + 5 + 0x14).toBe(0x1400017b6)
+    expect(at(0x140001a5f, 4)).toBe('ff e0 56 59') // jmp rax / push rsi / pop rcx
+    expect(exe.slice(vaToOffset(exe, 0x14000161c), vaToOffset(exe, 0x140001aa5)).reduce((a, b) => a + b, 0) & 255).toBe(0xaa)
+    for (const s of ['Thank you for registering!', 'license.key', 'Invalid keyfile!']) expect(Buffer.from(exe).includes(s), s).toBe(true)
+    for (const s of ['hideme64.key', 'REGISTERED to']) expect(Buffer.from(exe).includes(s), s).toBe(false) // the real ones are encrypted
+  })
+  it('counts 152 pieces of obfuscation from the entry point on, like the VM run', () => {
+    const dv = new DataView(exe.buffer)
+    const pe = dv.getUint32(0x3c, true)
+    const tsize = dv.getUint32(pe + 24 + dv.getUint16(pe + 20, true) + 16, true)
+    const t = exe.slice(0x400, 0x400 + tsize)
+    let n = 0
+    for (const [p, len] of [['740475028184', 6], ['eb028184', 4], ['eb01e8', 3]] as [string, number][]) {
+      const pat = bytes(p)
+      for (let i = 0x5f0; i + pat.length <= t.length; i++) {
+        if (pat.every((b, k) => t[i + k] === b)) { n++; t.fill(0x90, i, i + len); i += len - 1 }
+      }
+    }
+    expect(n).toBe(152)
+    const script = readFileSync('targets/tools/deobf40.txt', 'utf8')
+    for (const p of ['740475028184', 'EB028184', 'EB01E8']) expect(script.includes(p), p).toBe(true)
+  })
+  it('does the arithmetic the mission asks for', () => {
+    expect(answers(s13)).toEqual(['f1', '15', '1d', '3c1', '2', 'ebfe'])
+    expect(0xcc ^ 0x3d).toBe(0xf1)
+    expect('O'.charCodeAt(0) ^ 0x5a).toBe(0x15)
+    expect('F'.charCodeAt(0) ^ 0x5b).toBe(0x1d)
+    expect(0x66 + 0xc7 + 0x03 + 0x56 + 0x59 + 0xff + 0xe3).toBe(0x3c1)
+  })
+  it('prints the keyfile tool that was run', () => {
+    const py = readFileSync('targets/tools/hideme_keyfile.py', 'utf8').trim()
+    expect((s13.steps as { body?: string }[]).some((s) => s.body?.includes(py))).toBe(true)
+  })
+  it('accepts the keyfile shape that registered in the VM and explains the others', () => {
+    const good = hidemeKeyfile('OFFBY1', M)
+    expect(hexOf(good)).toBe('15 1d 1a 1f 07 6e f1 4c 41 e1 6e 66 c7 03 56 59 ff e3')
+    expect(checkHidemeKey(good)).toBeNull()
+    expect(checkHidemeKey(hidemeKeyfile('All Reversers Everywhere', M))).toBeNull()
+    expect(hexOf(hidemeKeyfile('All Reversers Everywhere', M).slice(0, 24))).toBe('1b 37 30 7d 0c 3a 16 04 10 10 01 17 15 47 2d 1f 0f 19 15 1a 06 0a 02 14')
+    expect(checkHidemeKey(good.slice(0, 11))).toMatch(/under 12/)
+    expect(checkHidemeKey(good.map((b) => (b === 0xf1 ? 0xf0 : b)))).toMatch(/No marker/)
+    expect(checkHidemeKey(new Uint8Array([...good.slice(0, 11), 0x0f, 0x0b, 0xff, 0xff, 0xff, 0xaa, 0x00]))).toMatch(/what do they do/)
+    expect(checkHidemeKey(new Uint8Array([...good.slice(0, 17), 0xe2]))).toMatch(/add up to 3C0/)
+    expect(checkHidemeKey(new Uint8Array([...bytes('4f46464259 31'), ...good.slice(6)]))).toMatch(/unprintable/)
+    expect(checkHidemeKey(exe)).toMatch(/not the program/)
   })
 })

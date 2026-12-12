@@ -1409,3 +1409,27 @@ export function checkWorldclockDump(f: Uint8Array): string | null {
     return `The entry point is right and the code there is wrong: \`${hexList([...f.slice(oep, oep + 4)])}\` where \`55 48 89 E5\` belongs. The key for \`.text\` is a sum over the protector’s own code in memory. Something changed a byte of it before 140019A41: a software breakpoint left in, or NOPs from the script. Start again and keep the stub as it is.`
   return importsVerdict(f, 60)
 }
+
+// ---- s13 Hide and seek (hideme64.exe). Proof: targets/solutions/test_hideme64.py.
+export const HIDEME_CODE = [0x66, 0xc7, 0x03, 0x56, 0x59, 0xff, 0xe3]
+export function hidemeKeyfile(name: string, machine: number[]): Uint8Array {
+  return new Uint8Array([...[...name].map((c, i) => c.charCodeAt(0) ^ ((0x5a + i) & 255)), 0xf1, ...machine, ...HIDEME_CODE])
+}
+export function checkHidemeKey(f: Uint8Array): string | null {
+  if (isPe(f)) return 'Upload the keyfile, `hideme64.key`, not the program.'
+  if (f.length < 12) return `${f.length} bytes. The program checks the size first: under 12 (hex C) it does not even read the file.`
+  const m = f.findIndex((b) => (b ^ 0x3d) === 0xcc)
+  if (m < 0) return 'No marker. The program XORs every byte with 3D and looks for the first one that comes out as CC. Without one it goes straight to the end.'
+  if (m === 0) return 'The marker is the first byte, so the name in front of it is empty.'
+  const name = [...f.slice(0, m)].map((b, i) => b ^ ((0x5a + i) & 255))
+  if (name.some((c) => c < 0x20 || c > 0x7e))
+    return `The ${m} bytes before the marker are the name: byte number i XOR (5A + i), counting from 0. Yours decode to something unprintable. (A name byte that happens to encode to F1 would be taken for the marker too.)`
+  if (f.length < m + 12) return `After the marker at offset ${hx(m)} the program reads 2 + 2 + 7 bytes. Your file has ${f.length - m - 1}.`
+  const code = [...f.slice(m + 5, m + 12)]
+  const sum = code.reduce((a, b) => a + b, 0)
+  const who = String.fromCharCode(...name)
+  if (sum !== 0x3c1) return `Name “${who}”, marker, machine bytes: fine. The last 7 bytes add up to ${hx(sum)}, and the program wants 3C1 before it jumps into them.`
+  if (!code.every((b, i) => b === HIDEME_CODE[i]))
+    return `The 7 bytes add up to 3C1, so the program jumps into them. But what do they do? They must put \`56 59\` back at \`[rbx]\` and jump there. We ran two other sets with the right sum (one starting with \`ud2\`, one that only does \`jmp rbx\`): the exception handler catches the fall and the window stays UNREGISTERED.`
+  return null
+}

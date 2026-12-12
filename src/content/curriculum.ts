@@ -22,6 +22,7 @@ import { s09 } from './missions/s09'
 import { s10 } from './missions/s10'
 import { s11 } from './missions/s11'
 import { s12 } from './missions/s12'
+import { s13 } from './missions/s13'
 import { ghost } from './missions/ghost'
 import { nanomites } from './missions/nanomites'
 import { ring0 } from './missions/ring0'
@@ -94,7 +95,7 @@ export const ACTS: Act[] = [
       s10,
       s11,
       s12,
-      soon('s13', 'Hide and seek', 'Junk bytes, exception handlers as jumps, and a keyfile that contains code.', ['obfuscation', 'exception handlers'], 'hideme64.exe', 45, 500),
+      s13,
       nanomites,
       ghost,
     ],
