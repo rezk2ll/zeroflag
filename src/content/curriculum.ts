@@ -26,6 +26,7 @@ import { s13 } from './missions/s13'
 import { d01 } from './missions/d01'
 import { d02 } from './missions/d02'
 import { d03 } from './missions/d03'
+import { d04 } from './missions/d04'
 import { ghost } from './missions/ghost'
 import { nanomites } from './missions/nanomites'
 import { ring0 } from './missions/ring0'
@@ -113,7 +114,7 @@ export const ACTS: Act[] = [
       d01,
       d02,
       d03,
-      soon('d04', 'Script the tools', 'Ghidra scripts and x64dbg scripts: decrypt every string in a program with twenty lines.', ['Ghidra scripting', 'x64dbg scripts'], undefined, 40, 450),
+      d04,
       soon('d05', 'Hook it live', 'Change what a running program sees, with Frida, without patching a byte.', ['Frida', 'dynamic instrumentation'], undefined, 40, 450),
       soon('d06', 'Emulate the hard part', 'Cut one function out of a protected program and run it in Unicorn, with your own inputs.', ['Unicorn', 'emulation'], undefined, 45, 500),
       soon('d07', 'Let the solver do it', 'Give the check to a symbolic execution engine and ask it for the serial.', ['angr', 'Z3', 'symbolic execution'], undefined, 50, 550),

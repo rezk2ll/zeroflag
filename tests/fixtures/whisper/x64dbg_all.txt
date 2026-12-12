@@ -1,0 +1,49 @@
+All breakpoints deleted!
+Breakpoint at 000000014000125A set!
+i=0
+stack=0
+INT3 breakpoint at whisper64.000000014000125A!
+0  "Whisper 64 - Blinksoft secure notes"
+INT3 breakpoint at whisper64.000000014000125A!
+1  "build 4.2.117 (retail)"
+INT3 breakpoint at whisper64.000000014000125A!
+2  "------------------------------------"
+INT3 breakpoint at whisper64.000000014000125A!
+3  "Password: "
+INT3 breakpoint at whisper64.000000014000125A!
+4  "Wrong password."
+INT3 breakpoint at whisper64.000000014000125A!
+5  "Access granted. Opening the vault..."
+INT3 breakpoint at whisper64.000000014000125A!
+6  "tuesday-is-patch-day"
+INT3 breakpoint at whisper64.000000014000125A!
+7  "--crew-diag"
+INT3 breakpoint at whisper64.000000014000125A!
+8  "diagnostics mode"
+INT3 breakpoint at whisper64.000000014000125A!
+9  "licence server: lic.blinksoft.example/v2/activate"
+INT3 breakpoint at whisper64.000000014000125A!
+10  "update channel: beta-ring-3"
+INT3 breakpoint at whisper64.000000014000125A!
+11  "registry: HKCU\\Software\\Blinksoft\\Whisper"
+INT3 breakpoint at whisper64.000000014000125A!
+12  "key file: %APPDATA%\\Blinksoft\\whisper.key"
+INT3 breakpoint at whisper64.000000014000125A!
+13  "vault: 3 notes"
+INT3 breakpoint at whisper64.000000014000125A!
+14  "note 1: the master key is under the plant"
+INT3 breakpoint at whisper64.000000014000125A!
+15  "note 2: call patchwork about the dongle"
+INT3 breakpoint at whisper64.000000014000125A!
+16  "note 3: never ship the debug build"
+INT3 breakpoint at whisper64.000000014000125A!
+17  "This build has expired. Contact sales."
+INT3 breakpoint at whisper64.000000014000125A!
+18  "debugger found, bye"
+INT3 breakpoint at whisper64.000000014000125A!
+19  "usage: whisper64.exe [options]"
+INT3 breakpoint at whisper64.000000014000125A!
+20  "BLINK-INTERNAL-7731"
+INT3 breakpoint at whisper64.000000014000125A!
+21  "support@blinksoft.example"
+Script finished!

@@ -1,0 +1,4 @@
+decrypted: "Whisper 64 - Blinksoft secure notes"
+decrypted: "build 4.2.117 (retail)"
+decrypted: "------------------------------------"
+decrypted: "debugger found, bye"

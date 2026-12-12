@@ -1,17 +1,27 @@
 // Act 3: the decompiler and the tools around it. What the missions quote from a tool must be that tool's real output.
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { keygenmeSerial, timeclockSerial, weekplannerSerial } from '@/lib/checks'
+import { WHISPER_STRINGS, checkWhisperStrings, keygenmeSerial, timeclockSerial, weekplannerSerial, whisperDecrypt } from '@/lib/checks'
 import { d01 } from '@/content/missions/d01'
 import { d02 } from '@/content/missions/d02'
 import { D03_ID, d03 } from '@/content/missions/d03'
+import { d04 } from '@/content/missions/d04'
 
 type Step = { kind: string; body?: string; rounds?: { answer: string }[] }
 const answers = (m: { steps: unknown[] }) => (m.steps as Step[]).filter((s) => s.kind === 'hex').flatMap((s) => s.rounds!.map((r) => r.answer))
 const fixture = (n: string) => readFileSync(`tests/fixtures/${n}`, 'utf8').replace(/\r/g, '')
-/** every line of the fenced blocks with this language tag, trimmed */
-const quoted = (m: { steps: unknown[] }, lang: string) =>
-  (m.steps as Step[]).flatMap((s) => [...(s.body ?? '').matchAll(new RegExp('```' + lang + '\\n([\\s\\S]*?)```', 'g'))].flatMap((b) => b[1].split('\n'))).map((l) => l.trim()).filter(Boolean)
+/** every line of the fenced blocks with this language tag ('' = no tag), trimmed */
+const quoted = (m: { steps: unknown[] }, lang: string) => {
+  const out: string[] = []
+  for (const s of m.steps as Step[]) {
+    let open: string | null = null
+    for (const line of (s.body ?? '').split('\n')) {
+      if (line.startsWith('```')) open = open === null ? line.slice(3).trim() : null
+      else if (open === lang && line.trim()) out.push(line.trim())
+    }
+  }
+  return out
+}
 const linesOf = (...texts: string[]) => new Set(texts.flatMap((t) => t.split('\n').map((l) => l.trim())))
 
 describe('d01 Ghidra, first contact (keygenme64.exe)', () => {
@@ -120,5 +130,64 @@ describe('d03 Keygen from pseudo-code (timeclock64.exe)', () => {
       }
       expect(groups.join('-')).toBe(timeclockSerial('x', id).split('-TC-')[1])
     }
+  })
+})
+
+describe('d04 Script the tools (whisper64.exe)', () => {
+  const exe = new Uint8Array(readFileSync('public/bin/whisper64.exe'))
+  const text = (n: string) => readFileSync(n, 'utf8').replace(/\r/g, '')
+  const body = (d04.steps as Step[]).map((s) => s.body ?? '').join('\n')
+  const enc = (s: string) => new TextEncoder().encode(s)
+  it('has 22 strings in the file, none readable, and the list is right', () => {
+    expect(WHISPER_STRINGS.length).toBe(22)
+    const raw = Buffer.from(exe).toString('latin1')
+    WHISPER_STRINGS.forEach((s, i) => {
+      expect(whisperDecrypt(exe, i)).toBe(s)
+      expect(raw.includes(s)).toBe(false)
+    })
+    const gen = text('targets/whisper_gen.py')
+    for (const s of WHISPER_STRINGS) expect(gen.includes(`'${s.replace(/\\/g, '\\\\')}'`), s).toBe(true)
+  })
+  it('prints the three scripts that were run, and serves the same files', () => {
+    for (const f of ['whisper_strings.py', 'whisper_log.txt', 'whisper_all.txt']) {
+      expect(body).toContain(text(`targets/tools/${f}`))
+      expect(text(`public/bin/${f}`)).toBe(text(`targets/tools/${f}`))
+    }
+  })
+  it('quotes only output the tools really gave', () => {
+    const real = linesOf(fixture('whisper/whisper64_ghidra.txt'), fixture('whisper/x64dbg_log.txt'), fixture('whisper/x64dbg_all.txt'), fixture('whisper/decompile.c'))
+    const scripts = linesOf(text('targets/tools/whisper_log.txt'), text('targets/tools/whisper_all.txt'))
+    const q = quoted(d04, '').filter((l) => !scripts.has(l))
+    expect(q.length).toBeGreaterThan(12)
+    for (const l of q) expect(real.has(l), l).toBe(true)
+    const c = quoted(d04, 'c')
+    expect(c.length).toBeGreaterThan(18)
+    for (const l of c) expect(real.has(l), l).toBe(true)
+    expect(fixture('whisper/x64dbg_log.txt').trim().split('\n')).toEqual([0, 1, 2, 18].map((i) => `decrypted: "${WHISPER_STRINGS[i]}"`))
+    const all = fixture('whisper/x64dbg_all.txt').split('\n').filter((l) => /^\d/.test(l))
+    expect(all).toEqual(WHISPER_STRINGS.map((s, i) => `${i}  "${s.replace(/\\/g, '\\\\')}"`))
+    const gh = fixture('whisper/whisper64_ghidra.txt')
+    expect(gh.split('\n').filter((l) => l.includes('not a constant')).length).toBe(3)
+    expect(gh.split('\n').filter((l) => l.startsWith('no constant call')).map((l) => Number(l.split(/\s+/)[3]))).toEqual([0, 1, 2, 20, 21])
+  })
+  it('does the hand round on the real bytes', () => {
+    expect([...exe.slice(0xd680 + 12, 0xd680 + 16)]).toEqual([0x5d, 0x00, 0x0a, 0x8e])
+    expect(exe[0xd410 + 0x5d]).toBe(0xf0)
+    expect(0xf0 ^ 0x8e ^ 0xa5).toBe(0xdb)
+    expect(((0xdb << 3) | (0xdb >> 5)) & 0xff).toBe(0xde)
+    expect(0xde - 0x8e).toBe(0x50)
+    expect(answers(d04)).toEqual(['8e', 'db', 'de', '50', 'tuesday-is-patch-day', '--crew-diag', 'blink-internal-7731'])
+    expect([...exe.slice(0xd680 + 84, 0xd680 + 88)].slice(0, 3)).toEqual([0x51, 0x02, 0x19])
+  })
+  it('judges a handed-in list', () => {
+    expect(checkWhisperStrings(enc(WHISPER_STRINGS.join('\n')))).toBeNull()
+    expect(checkWhisperStrings(enc(fixture('whisper/x64dbg_all.txt')))).toBeNull() // doubled backslashes and all
+    expect(checkWhisperStrings(enc(fixture('whisper/whisper64_ghidra.txt')))).toBeNull()
+    expect(checkWhisperStrings(enc(fixture('whisper/x64dbg_log.txt')))).toMatch(/Four strings/)
+    const only17 = fixture('whisper/whisper64_ghidra.txt').split('\n').filter((l) => !l.startsWith('no constant')).join('\n')
+    expect(checkWhisperStrings(enc(only17))).toMatch(/17 of 22. Missing: number 0, 1, 2, 20, 21/)
+    expect(checkWhisperStrings(enc('hello'))).toMatch(/Not one/)
+    expect(checkWhisperStrings(exe)).toMatch(/That is the program/)
+    expect(checkWhisperStrings(enc(WHISPER_STRINGS.slice(0, 21).join('\n')))).toMatch(/21 of 22. Missing: number 21\./)
   })
 })

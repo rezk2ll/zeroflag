@@ -1463,3 +1463,58 @@ export function timeclockSerial(name: string, machineId: string): string {
   }
   return `${n}-TC-${groups.join('-')}`
 }
+
+// ---- Script the tools (whisper64.exe). targets/solutions/test_whisper64.py; the strings are those of targets/whisper_gen.py
+export const WHISPER_STRINGS = [
+  'Whisper 64 - Blinksoft secure notes',
+  'build 4.2.117 (retail)',
+  '------------------------------------',
+  'Password: ',
+  'Wrong password.',
+  'Access granted. Opening the vault...',
+  'tuesday-is-patch-day',
+  '--crew-diag',
+  'diagnostics mode',
+  'licence server: lic.blinksoft.example/v2/activate',
+  'update channel: beta-ring-3',
+  'registry: HKCU\\Software\\Blinksoft\\Whisper',
+  'key file: %APPDATA%\\Blinksoft\\whisper.key',
+  'vault: 3 notes',
+  'note 1: the master key is under the plant',
+  'note 2: call patchwork about the dongle',
+  'note 3: never ship the debug build',
+  'This build has expired. Contact sales.',
+  'debugger found, bye',
+  'usage: whisper64.exe [options]',
+  'BLINK-INTERNAL-7731',
+  'support@blinksoft.example',
+]
+/** whisper64.exe: decrypt string number i straight from the file (table at file offset D680, blob at D410) */
+export function whisperDecrypt(f: Uint8Array, i: number): string {
+  const t = 0xd680 + 4 * i
+  const off = f[t] | (f[t + 1] << 8)
+  const len = f[t + 2]
+  const key = f[t + 3]
+  let s = ''
+  for (let j = 0; j < len; j++) {
+    const v = f[0xd410 + off + j] ^ key ^ 0xa5
+    s += String.fromCharCode((((v << 3) | (v >> 5)) - key - j * 5) & 0xff)
+  }
+  return s
+}
+/** the student's list of decrypted strings (the output of their script, any layout): all 22 must be in it */
+export function checkWhisperStrings(f: Uint8Array): string | null {
+  if (isPe(f)) return 'That is the program. Hand in the text your script printed: the 22 decrypted strings.'
+  let text = new TextDecoder(f[0] === 0xff && f[1] === 0xfe ? 'utf-16le' : 'utf-8').decode(f)
+  text = text.replace(/\\\\/g, '\\') // x64dbg's log doubles every backslash
+  if (text.trim().length === 0) return 'The file is empty.'
+  const missing = WHISPER_STRINGS.map((s, i) => (text.includes(s.trim()) ? -1 : i)).filter((i) => i >= 0)
+  if (missing.length === 0) return null
+  if (missing.length === WHISPER_STRINGS.length) return 'Not one of the 22 strings is in there. Is this the output of the script?'
+  const dyn = [0, 1, 2, 18]
+  if (missing.length === 18 && dyn.every((i) => !missing.includes(i)))
+    return 'Four strings: the ones the program decrypts when it runs under a debugger. That is the logging breakpoint. The other 18 never ran. Decrypt them without running them.'
+  if (missing.every((i) => [0, 1, 2, 20, 21].includes(i)))
+    return `${22 - missing.length} of 22. Missing: number ${missing.join(', ')}. Those are the ones no call site asks for with a constant. The table still has them: walk the table too.`
+  return `${22 - missing.length} of 22. Missing: number ${missing.join(', ')}.`
+}
