@@ -44,6 +44,7 @@ zig cc -target x86_64-windows-gnu -O1 -s -fno-unroll-loops -fno-vectorize -fno-s
 zig cc -target x86_64-windows-gnu -O1 -s -fno-unroll-loops -fno-vectorize -fno-slp-vectorize -o bin/courier64.exe src/courier64.c || exit 1   # mission "Go back in time": a console program (note in src/courier64_note.h)
 zig cc -target x86_64-windows-gnu -O1 -s -fno-unroll-loops -fno-vectorize -fno-slp-vectorize -o bin/notes64_v10.exe src/notes64.c -lbcrypt || exit 1                # mission "What did they fix?": the build with the bug
 zig cc -target x86_64-windows-gnu -O1 -s -fno-unroll-loops -fno-vectorize -fno-slp-vectorize -DNOTES_FIXED -o bin/notes64_v11.exe src/notes64.c -lbcrypt || exit 1   # and the build with the fix (bin/welcome.bnote is the sample file)
+zig cc -target x86_64-windows-gnu -O1 -s -fno-unroll-loops -fno-vectorize -fno-slp-vectorize -o bin/greets64.exe src/greets64.c || exit 1   # mission "Write the protector": the naked target
 python -I glass_gen.py > /dev/null || exit 1   # capstone "Operation Glasshouse": bytecode, triggers, bin/glasshouse.lic, bin/press_box.txt
 zig cc -target x86_64-windows-gnu -O1 -s -o bin/glasshouse64.exe src/glasshouse64.c || exit 1
 # mission "Ring 0 is watching": a kernel driver (zig ships the DDK headers and ntoskrnl.def) and its two user programs.

@@ -1688,3 +1688,42 @@ export function checkGlasshouseDump(f: Uint8Array): string | null {
   if (slot.every((b) => b === 0)) return 'The import slots are still empty in this dump. It was taken before the stub filled them.'
   return null
 }
+
+/* ---- Greets 64 (h02): a file protected by the student's own protector ---- */
+/** null when the file is greets64.exe protected the way the mission asks and would run, else what the crew found */
+export function checkProtected(f: Uint8Array): string | null {
+  const dv = new DataView(f.buffer, f.byteOffset, f.byteLength)
+  if (f.length < 0x400 || f[0] !== 0x4d || f[1] !== 0x5a) return 'Not a PE file.'
+  const pe = dv.getUint32(0x3c, true)
+  if (pe !== 0x78 || f.length < 73216) return 'This is not greets64.exe with something added to it.'
+  const opt = pe + 24
+  const count = dv.getUint16(pe + 6, true)
+  const table = opt + dv.getUint16(pe + 20, true)
+  const entry = dv.getUint32(opt + 16, true)
+  if (entry === 0x1480) return f.length === 73216 ? 'That is the naked file. Run your protector on it.' : 'The entry point is still the old one. Nothing would run your stub.'
+  const last = table + 40 * (count - 1)
+  const [vsize, rva, rawsize, raw] = [8, 12, 16, 20].map((o) => dv.getUint32(last + o, true))
+  if (count !== 8 || entry < rva || entry >= rva + Math.max(vsize, 1)) return 'The entry point must be inside one new section at the end.'
+  if (rva !== 0x18000) return 'The new section must start at the next free page: RVA 18000.'
+  if (raw + rawsize > f.length || raw % 0x200 !== 0) return 'The new section’s file offset is off: it must be a multiple of 200h and inside the file.'
+  if (!(dv.getUint32(last + 36, true) & 0x20000000)) return 'The new section is not executable (flag 20000000h).'
+  if (dv.getUint32(opt + 56, true) !== 0x19000) return 'SizeOfImage does not cover your new section. It must be 19000.'
+  const s = raw + (entry - rva)
+  const pattern = '48 8d 15 . . . . b9 . . . . b0 . 30 02 04 . 48 ff c2 ff c9 75 f5 e9 . . . .'.split(' ')
+  if (s + 30 > f.length || !pattern.every((h, i) => h === '.' || f[s + i] === parseInt(h, 16))) return 'The bytes at your entry point are not the 30-byte stub.'
+  const lea = entry + 7 + dv.getInt32(s + 3, true)
+  const size = dv.getUint32(s + 8, true)
+  const key = f[s + 13]
+  const step = f[s + 17]
+  const jmp = entry + 30 + dv.getInt32(s + 26, true)
+  if (lea !== 0x1000) return `The stub’s lea points at ${(0x140000000 + lea).toString(16).toUpperCase()}. The code starts at 140001000.`
+  if (jmp !== 0x1480) return `The stub ends with a jump to ${(0x140000000 + jmp).toString(16).toUpperCase()}. The old entry point is 140001480.`
+  if (size < 0xcb16 || size > 0xcc00) return `The stub decrypts ${size.toString(16).toUpperCase()}h bytes. The code is CB16h bytes long.`
+  if (!(dv.getUint32(table + 36, true) & 0x80000000)) return 'mov_eax: “the code section is not writable. your stub dies on its first XOR with an access violation.”'
+  if ([...f.slice(0x10a60, 0x10a68)].some((b) => b !== 0)) return 'mov_eax: “the TLS callbacks are still listed. Windows runs them before your stub, while they are still encrypted.”'
+  if (step === 0) return 'patchwork: “step 0 is one key byte for the whole section. i do not even need the tool for that.”'
+  let h = 0x811c9dc5
+  for (let i = 0; i < 0xcc00; i++) h = Math.imul(h ^ (i < size ? f[0x400 + i] ^ ((key + i * step) & 0xff) : f[0x400 + i]), 0x01000193) >>> 0
+  if (h !== 0x38d0d124) return 'The stub would decrypt to something that is not the original code. Check that file and stub use the same key, step and length.'
+  return null
+}

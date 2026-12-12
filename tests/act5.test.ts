@@ -1,8 +1,9 @@
 // Act 5: the capstone and the other jobs. What the missions quote from a tool must be that tool's real output.
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { GLASSHOUSE_PHRASE, checkGlasshouseDump } from '@/lib/checks'
+import { GLASSHOUSE_PHRASE, checkGlasshouseDump, checkProtected } from '@/lib/checks'
 import { h01 } from '@/content/missions/h01'
+import { h02 } from '@/content/missions/h02'
 
 type Step = { kind: string; body?: string; rounds?: { answer: string }[] }
 const answers = (m: { steps: unknown[] }) => (m.steps as Step[]).filter((s) => s.kind === 'hex').flatMap((s) => s.rounds!.map((r) => r.answer))
@@ -80,5 +81,80 @@ describe('h01 Operation Glasshouse (glasshouse64.exe)', () => {
     const phrases = runs.filter((l) => l.startsWith('vault phrase:'))
     expect(phrases.length).toBe(4)
     expect(new Set(phrases).size).toBe(4)
+  })
+})
+
+describe('h02 Write the protector (greets64.exe)', () => {
+  const exe = new Uint8Array(readFileSync('public/bin/greets64.exe'))
+  const prot = new Uint8Array(readFileSync('tests/fixtures/protector/protected.exe'))
+  const runs = fixture('protector/runs.txt').split('\n').map((l) => l.trim())
+  const body = bodyOf(h02)
+  const find = (f: Uint8Array, s: string) => Buffer.from(f).indexOf(s)
+  /** what protector.py does, to make other keys without leaving the test */
+  const protect = (key: number, step: number) => {
+    const f = prot.slice()
+    for (let i = 0; i < 0xcb16; i++) f[0x400 + i] = exe[0x400 + i] ^ ((key + i * step) & 0xff)
+    f[0x11e00 + 13] = key
+    f[0x11e00 + 17] = step
+    return f
+  }
+  it('prints the skeleton and the attack that ran, and serves the same files', () => {
+    for (const f of ['protector_skeleton.py', 'crew_attack.py']) {
+      expect(body, f).toContain(text(`targets/tools/${f}`))
+      expect(text(`public/bin/${f}`)).toBe(text(`targets/tools/${f}`))
+    }
+    // the skeleton is the finished protector with four holes: every line outside the TODO blocks is in both
+    const full = text('targets/tools/protector.py').split('\n')
+    const skel = text('targets/tools/protector_skeleton.py').split('\n')
+    const missing = skel.filter((l) => !full.includes(l))
+    expect(missing.length).toBeLessThan(16)
+    expect(missing.filter((l) => l.includes('TODO') || l.startsWith('#')).length).toBe(missing.length)
+  })
+  it('quotes only output the proof run really gave', () => {
+    const q = quoted(h02, '').filter((l) => !/^(48|B9|B0|30|04|FF|75|E9) /i.test(l))
+    expect(q.length).toBeGreaterThan(20)
+    for (const l of q) expect(runs.includes(l), l).toBe(true)
+  })
+  it('has the bytes and numbers it talks about', () => {
+    expect(hexOf(exe, 0x48e, 10)).toBe('48 b9 30 46 46 42 59 31 2d 4b')
+    expect(exe.length).toBe(73216)
+    expect(find(exe, '0FFBY1-K')).toBe(0x490)
+    expect(find(prot, '0FFBY1-K')).toBe(-1)
+    expect(find(prot, 'greets fly')).toBe(find(exe, 'greets fly'))
+    expect(find(exe, 'greets fly')).toBeGreaterThan(0xd000) // in .rdata
+    const dv = new DataView(exe.buffer, exe.byteOffset)
+    expect(dv.getUint32(0x78 + 24 + 16, true)).toBe(0x1480) // entry point
+    expect([8, 12, 20, 36].map((o) => dv.getUint32(0x78 + 24 + 240 + o, true))).toEqual([0xcb16, 0x1000, 0x400, 0x60000020])
+    expect(dv.getUint16(0x78 + 6, true)).toBe(7)
+    expect(dv.getUint16(0x78 + 24 + 70, true) & 0x40).toBe(0) // DYNAMIC_BASE off
+    expect(dv.getUint32(0x78 + 24 + 112 + 9 * 8, true)).toBeGreaterThan(0) // a TLS directory
+    expect(hexOf(exe, 0x10a60, 24)).toBe('00 15 00 40 01 00 00 00 80 15 00 40 01 00 00 00 00 00 00 00 00 00 00 00') // the two callbacks, then the end
+    expect(hexOf(prot, 0x11e00, 30)).toBe('48 8d 15 f9 8f fe ff b9 16 cb 00 00 b0 a7 30 02 04 1d 48 ff c2 ff c9 75 f5 e9 62 94 fe ff')
+    expect(0x18000 + 7 - 0x10000 + 0xfe8ff9 - 0xff0000).toBe(0x1000) // lea: 18007 + FFFE8FF9 (mod 2^32) = 1000
+    expect((0x18000 + 30 + 0xfffe9462) >>> 0).toBe(0x1480)
+    const crashed = runs.filter((l) => l.startsWith('key ') && l.includes('exit code') && !l.includes('greets printed'))
+    expect(crashed.length).toBe(5)
+    expect(new Set(crashed.map((l) => l.split('exit code ')[1].slice(0, 8))).size).toBe(3)
+    expect(answers(h02)).toEqual(['249', '140001480', 'c0000005', '5'])
+  })
+  it('lets a correct protector through with any key, and names each mistake', () => {
+    expect(checkProtected(prot)).toBeNull()
+    for (const [k, s] of [[0x51, 0x0f], [0, 1], [0xff, 0xff], [0x3c, 0x80]]) expect(checkProtected(protect(k, s))).toBeNull()
+    expect(checkProtected(exe)).toContain('naked file')
+    expect(checkProtected(protect(0x5a, 0))).toContain('step 0')
+    const edit = (at: number, bytes: number[]) => {
+      const f = prot.slice()
+      f.set(bytes, at)
+      return f
+    }
+    expect(checkProtected(edit(0x78 + 24 + 240 + 36, [0x20, 0, 0, 0x60]))).toContain('not writable')
+    expect(checkProtected(edit(0x10a60, [0x00, 0x15, 0x00, 0x40, 0x01]))).toContain('TLS callbacks')
+    expect(checkProtected(edit(0x11e00 + 13, [0xa8]))).toContain('not the original code')
+    expect(checkProtected(edit(0x11e00 + 26, [0x63]))).toContain('140001481')
+    expect(checkProtected(edit(0x11e00 + 3, [0xfa]))).toContain('140001001')
+    expect(checkProtected(edit(0x11e00 + 8, [0x00, 0x10]))).toContain('1000h bytes')
+    expect(checkProtected(edit(0x78 + 24 + 16, [0x80, 0x14, 0, 0]))).toContain('still the old one')
+    expect(checkProtected(edit(0x78 + 24 + 56, [0, 0x80, 1, 0]))).toContain('SizeOfImage')
+    expect(checkProtected(edit(0x11e00 + 14, [0x90]))).toContain('30-byte stub')
   })
 })

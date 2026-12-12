@@ -1,0 +1,34 @@
+## greets64.exe 0FFBY1-K
+Greets 64 - OFFBY1 internal
+greets fly out to: kestrel, mov_eax, patchwork, and everyone who still reads the nfo.
+## greets64.exe nope
+Greets 64 - OFFBY1 internal
+members only.
+## python protector.py greets64.exe p_A7_1D.exe A7 1D
+p_A7_1D.exe: code 140001000..14000DB16 encrypted with key A7 step 1D, stub at 140018000, old entry point 140001480
+## p_A7_1D.exe 0FFBY1-K
+Greets 64 - OFFBY1 internal
+greets fly out to: kestrel, mov_eax, patchwork, and everyone who still reads the nfo.
+## the same file with the code section not writable
+exit code C0000005
+## protected with the TLS callbacks left in, ten keys
+key A7 step 1D: exit code 00000000, greets printed
+key 51 step 0F: exit code C0000005, printed 0 lines
+key 00 step 01: exit code 00000000, greets printed
+key FF step FF: exit code 00000000, greets printed
+key 3C step 80: exit code C0000005, printed 0 lines
+key 12 step 07: exit code 00000000, greets printed
+key C3 step 00: exit code C0000096, printed 0 lines
+key CC step 00: exit code C000001D, printed 0 lines
+key 90 step 33: exit code 00000000, greets printed
+key E8 step 01: exit code C0000005, printed 0 lines
+## python protector_skeleton.py greets64.exe s.exe
+TODO 1: encrypt b[text['raw']] .. + size
+## python crew_attack.py p_A7_1D.exe u.exe
+key A7 step 1D (249 of 256 piles agree)
+entry point back to 140001480
+wrote u.exe
+## python crew_attack.py p_5A_00.exe u.exe
+key 5A step 00 (249 of 256 piles agree)
+entry point back to 140001480
+wrote u.exe
