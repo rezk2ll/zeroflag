@@ -109,6 +109,13 @@ class Dbg:
         k.VirtualProtectEx(self.hp, ctypes.c_void_p(addr), len(data), old.value, ctypes.byref(old))
         k.FlushInstructionCache(self.hp, ctypes.c_void_p(addr), len(data))
 
+    def detach(self):
+        """take the breakpoint away and let the program run on its own"""
+        for ht in self.threads.values(): context(ht, {0x48: 0, 0x70: 0})
+        k.DebugSetProcessKillOnExit(False)
+        if self.pending: k.ContinueDebugEvent(*self.pending); self.pending = None
+        k.DebugActiveProcessStop(self.pid)
+
     def kill(self):
         k.TerminateProcess(self.hp, 0)
         try: k.DebugActiveProcessStop(self.pid)

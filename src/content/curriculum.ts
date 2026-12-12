@@ -16,6 +16,7 @@ import { s03 } from './missions/s03'
 import { s04 } from './missions/s04'
 import { s05 } from './missions/s05'
 import { s06 } from './missions/s06'
+import { s07 } from './missions/s07'
 import { ghost } from './missions/ghost'
 import { nanomites } from './missions/nanomites'
 import { ring0 } from './missions/ring0'
@@ -82,7 +83,7 @@ export const ACTS: Act[] = [
       s04,
       s05,
       s06,
-      soon('s07', 'Patch it while it runs', 'Too well protected to patch on disk? Write a loader that patches it in memory.', ['loaders', 'WriteProcessMemory'], 'regclean64.exe', 30, 350),
+      s07,
       soon('s08', 'Phone home', 'The licence check asks a server. Fake the answer, then remove the question.', ['server checks'], 'rankspy64.exe', 30, 350),
       soon('s09', 'It checks itself', 'Change one byte and the program knows. Find the checksum, then the checksum of the checksum.', ['CRC', 'integrity checks'], 'spyguard64.exe', 35, 400),
       soon('s10', 'Polymorphic', 'The decryptor is different in every copy. Patch code that doesn’t exist yet.', ['polymorphism', 'inline patching'], 'buttonsmith64.exe', 40, 450),

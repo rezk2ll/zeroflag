@@ -1034,3 +1034,102 @@ export function checkStolenDump(f: Uint8Array): string | null {
     return `Your \`mov rax, [...]\` at 140001244 reads from ${hx(target)}, not from 14000E080. ${i32(f, oep + 7) === i32(f, vaToOffset(f, 0x140019317)) ? 'You copied the bytes from `.lena` as they were. ' : ''}The four bytes after \`48 8B 05\` are a distance from the **next instruction**, so they change when the instruction moves: 14000E080 − 14000124B = CE35.`
   return importsVerdict(f, 52)
 }
+
+// ---- s07 Patch it while it runs (regclean64.exe). Proof: targets/solutions/test_regclean64.py.
+export function regcleanSerial(name: string): string {
+  let x = 0x1505
+  for (const c of new TextEncoder().encode(name)) x = (Math.imul(x, 31) ^ c) >>> 0
+  return `RC-${String(x % 100000).padStart(5, '0')}-${String.fromCharCode(65 + (x % 26))}`
+}
+
+// the unpacked code as it sits in memory, read from the running program
+const RC_JE = 0x1400013f5
+const RC_CHECK = 0x140001490
+const RC_PLAIN: [number, number[]][] = [
+  [0x1400013e1, [0x48, 0x89, 0xf1, 0x48, 0x89, 0xfa, 0xe8, 0xa4, 0x00, 0x00, 0x00, 0x48, 0x8b, 0x0d, 0x35, 0x3c, 0x01, 0x00, 0x85, 0xc0, 0x74, 0x64, 0x48, 0x8d, 0x15, 0x8d, 0xdc, 0x00, 0x00, 0x4c, 0x8d, 0x05]],
+  [RC_CHECK, [0x55, 0x56, 0x57, 0x48, 0x83, 0xec, 0x40, 0x48]],
+]
+const hexList = (b: number[]) => b.map((x) => x.toString(16).toUpperCase().padStart(2, '0')).join(' ')
+const returnsNonZero = (b: number[]) =>
+  (b[0] === 0xb8 && b[5] === 0xc3 && (b[1] | b[2] | b[3] | b[4]) !== 0) ||
+  (b[0] === 0xb0 && b[1] !== 0 && b[2] === 0xc3) ||
+  ((b[0] === 0x31 || b[0] === 0x33) && b[1] === 0xc0 && b[2] === 0xff && b[3] === 0xc0 && b[4] === 0xc3) ||
+  (b[0] === 0x6a && b[1] !== 0 && b[1] < 0x80 && b[2] === 0x58 && b[3] === 0xc3)
+
+/** what the code does after a set of memory patches: null when any serial is accepted */
+function regcleanVerdict(mem: (va: number) => number | undefined): string | null {
+  const at = (va: number, n: number) => Array.from({ length: n }, (_, i) => mem(va + i) ?? -1)
+  if (returnsNonZero(at(RC_CHECK, 6))) return null
+  const j = at(RC_JE, 2)
+  if ((j[0] === 0x90 && j[1] === 0x90) || ((j[0] === 0x74 || j[0] === 0xeb) && j[1] === 0x00)) return null
+  if (j[0] === 0x75 && j[1] === 0x64) return 'With `75` the jump is turned around: junk is accepted and the real serial gets “Invalid registration code.” Take the jump out instead.'
+  if (j[0] === 0xeb && j[1] === 0x64) return '`EB 64` always jumps to “Invalid registration code.” You want it to never jump.'
+  if (j[0] === 0x74 && j[1] === 0x64) return 'unchanged'
+  return 'unknown'
+}
+
+function checkLoaderIni(text: string): string | null {
+  const kv = new Map<string, string>()
+  let section = ''
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim()
+    if (!line || line.startsWith(';') || line.startsWith('#')) continue
+    const s = line.match(/^\[(.+)\]$/)
+    if (s) section = s[1].toLowerCase()
+    else if (section === 'loader' && line.includes('=')) kv.set(line.slice(0, line.indexOf('=')).trim().toLowerCase(), line.slice(line.indexOf('=') + 1).trim())
+  }
+  if (!kv.size) return 'I see no `[Loader]` section with settings in it. The file starts with a line `[Loader]`, then `Target=`, `Address1=`, `Expect1=`, `Patch1=`.'
+  if ((kv.get('target') ?? '').toLowerCase() !== 'regclean64.exe') return '`Target=` must name the program to start: `regclean64.exe`.'
+  if (kv.has('search1')) return 'A `Search1=` pattern is for code that moves around. This check sits at a fixed address: use `Address1`, `Expect1` and `Patch1`.'
+  const bytes = (s: string) => (s.match(/[0-9a-fA-F]{1,2}/g) ?? []).map((h) => parseInt(h, 16))
+  const mem = new Map<number, number>()
+  for (const [va, b] of RC_PLAIN) b.forEach((x, i) => mem.set(va + i, x))
+  let n = 0
+  for (let i = 1; i <= 9 && kv.has(`address${i}`); i++, n++) {
+    const a = kv.get(`address${i}`)!
+    if (!/^(0x)?[0-9a-fA-F]+$/.test(a)) return `\`Address${i}=${a}\` is not a hex number.`
+    const va = parseInt(a.replace(/^0x/i, ''), 16)
+    const expect = bytes(kv.get(`expect${i}`) ?? '')
+    const patch = bytes(kv.get(`patch${i}`) ?? '')
+    if (!patch.length) return `\`Patch${i}=\` is missing or empty.`
+    if (expect.length !== patch.length) return `\`Expect${i}\` has ${expect.length} bytes and \`Patch${i}\` has ${patch.length}. The loader refuses that: “Expect and Patch must have the same number of bytes.”`
+    if (va < 0x140001000 || va >= 0x14000e000) return `Address ${hx(va)} is not in the program’s code. The check is around 1400013F5.`
+    if (patch.some((_, k) => !mem.has(va + k))) return `I only know the code right around the check (1400013E1 to 140001400) and the first 8 bytes of the routine at 140001490. ${hx(va)} with ${patch.length} bytes is outside that.`
+    const real = patch.map((_, k) => mem.get(va + k)!)
+    if (expect.some((x, k) => x !== real[k])) {
+      const file = va === RC_JE && expect[0] === 0xd8 && expect[1] === 0xdf
+      return file
+        ? '`D8 DF` are the bytes in the **file**: still encrypted. The loader would see them the moment the program starts and patch too early, and then the stub runs its XOR over your patch. Expect what is in memory after unpacking: `74 64`.'
+        : `\`Expect${i}=${hexList(expect)}\` is not what sits at ${hx(va)} once the program is unpacked (that is \`${hexList(real)}\`). The loader would look for five seconds and give up: “The expected bytes never appeared”.`
+    }
+    patch.forEach((x, k) => mem.set(va + k, x))
+  }
+  if (!n) return 'There is no `Address1=` in the file.'
+  if (kv.has('hold')) {
+    if (parseInt(kv.get('hold')!.replace(/^0x/i, ''), 16) !== 0x140019622 || hexList(bytes(kv.get('holdbytes') ?? '')) !== '48 FF E1')
+      return '`Hold` must be an instruction in the stub with its real bytes. The jump to the OEP is `Hold=140019622`, `HoldBytes=48 FF E1`.'
+  }
+  const v = regcleanVerdict((va) => mem.get(va))
+  if (v === 'unchanged') return 'Your patches do not touch the `je` at 1400013F5 or the check at 140001490. A junk serial still gets “Invalid registration code.”'
+  if (v === 'unknown') return 'I do not follow what this patch does. The simple ones: `90 90` over the `je` at 1400013F5, or make the routine at 140001490 return 1.'
+  return v
+}
+
+export function checkRegcleanLoader(f: Uint8Array): string | null {
+  if (!isPe(f)) {
+    if (f.length > 4096 || f.some((b) => b === 0)) return 'Upload your `loader.ini` (a small text file) or a patched `regclean64.exe`.'
+    return checkLoaderIni(new TextDecoder().decode(f))
+  }
+  const cfg = find(f, [...'LENACFG!'].map((c) => c.charCodeAt(0)))
+  if (cfg < 0 || u32(f, cfg + 8) !== 0x1560 || offOrNull(f, RC_JE) === null) return 'This is not regclean64.exe.'
+  const key = f[cfg + 24]
+  const step = f[cfg + 25]
+  const start = 0x140000000 + u32(f, cfg + 16)
+  const plain = (va: number) => f[vaToOffset(f, va)] ^ ((key + step * (va - start)) & 0xff)
+  if (f[vaToOffset(f, RC_JE)] === 0x90 && f[vaToOffset(f, RC_JE) + 1] === 0x90)
+    return 'You wrote `90 90` into the file. The stub XORs those two bytes with its key (`AC`, `BB`) and memory ends up with `3C 2B`, which happens to be a harmless `cmp al, 2B`. So the jump is gone and it even works: by luck. Write `EB 00` the same way and memory gets `47 BB`, and the Register button does nothing at all. Do it on purpose: write the bytes that **decrypt to** your patch, `3C 2B`.'
+  const v = regcleanVerdict(plain)
+  if (v === 'unchanged') return 'This is the packed file as it came. A loader needs no changed file at all: upload your `loader.ini`. Or patch the file with bytes that decrypt to your patch.'
+  if (v === 'unknown') return `After the stub’s XOR, memory at 1400013F5 holds \`${hexList([plain(RC_JE), plain(RC_JE + 1)])}\`. That is not a patch I follow. Each file byte must be your byte XOR the key byte for that address (\`AC\` and \`BB\` here).`
+  return v
+}
