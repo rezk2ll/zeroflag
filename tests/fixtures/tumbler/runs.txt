@@ -1,0 +1,34 @@
+> python tumbler_z3.py kestrel
+41211F83-808234E3
+and it is the only one
+> python tumbler_z3.py mov_eax
+3C825C3A-4B807AB0
+and it is the only one
+> python tumbler_z3.py patchwork
+30B00DC4-C46D628F
+and it is the only one
+> python tumbler_z3.py Lena
+97B44741-4E2D5A94
+and it is the only one
+> python tumbler_z3.py "Off By One"
+A33B2B0E-2808C875
+and it is the only one
+> python tumbler_z3.py a
+E39ECDE7-E384E412
+and it is the only one
+> python tumbler_angr.py tumbler64.exe kestrel
+paths that reached the ret: 1
+41211F83-808234E3
+> python tumbler_angr.py tumbler64.exe "Off By One"
+paths that reached the ret: 1
+A33B2B0E-2808C875
+> python tumbler_angr.py tumbler64.exe Lena
+paths that reached the ret: 1
+97B44741-4E2D5A94
+> python tumbler_z3.py kestrel --signed-shift
+21249D6B-0F17EE8F
+and it is the only one
+> python tumbler_angr_main.py tumbler64.exe kestrel 60
+   0 s: 4 paths alive, 3 given up
+   0 s: 0 paths alive, 19 given up
+no key after 0 s

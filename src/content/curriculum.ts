@@ -29,6 +29,7 @@ import { d03 } from './missions/d03'
 import { d04 } from './missions/d04'
 import { d05 } from './missions/d05'
 import { d06 } from './missions/d06'
+import { d07 } from './missions/d07'
 import { ghost } from './missions/ghost'
 import { nanomites } from './missions/nanomites'
 import { ring0 } from './missions/ring0'
@@ -119,7 +120,7 @@ export const ACTS: Act[] = [
       d04,
       d05,
       d06,
-      soon('d07', 'Let the solver do it', 'Give the check to a symbolic execution engine and ask it for the serial.', ['angr', 'Z3', 'symbolic execution'], undefined, 50, 550),
+      d07,
       soon('d08', 'Follow the data', 'Taint the serial and watch which instructions ever touch it. Everything else is noise.', ['taint analysis', 'tracing'], undefined, 50, 550),
       soon('d09', 'Go back in time', 'Record a run once, then debug it backwards from the badboy to the cause.', ['time-travel debugging', 'WinDbg TTD'], undefined, 40, 450),
       soon('d10', 'What did they fix?', 'Compare two versions of a program and find the one check that changed.', ['binary diffing'], undefined, 35, 400),

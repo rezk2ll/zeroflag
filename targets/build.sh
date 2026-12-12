@@ -38,6 +38,7 @@ zig cc -target x86_64-windows-gnu -O1 -s -fno-unroll-loops -fno-vectorize -fno-s
 python -I lockbox_gen.py > /dev/null    # writes src/lockbox64_data.h (scrambled machine name, PIN hash, vault)
 zig cc -target x86_64-windows-gnu -O1 -s -fno-unroll-loops -fno-vectorize -fno-slp-vectorize -o bin/lockbox64.exe src/lockbox64.c || exit 1   # mission "Hook it live": a console program
 zig cc -target x86_64-windows-gnu -O1 -s -fno-unroll-loops -fno-vectorize -fno-slp-vectorize -o bin/relay64.exe src/relay64.c || exit 1   # mission "Emulate the hard part": a console program
+zig cc -target x86_64-windows-gnu -O1 -s -fno-unroll-loops -fno-vectorize -fno-slp-vectorize -o bin/tumbler64.exe src/tumbler64.c || exit 1   # mission "Let the solver do it": a console program
 # mission "Ring 0 is watching": a kernel driver (zig ships the DDK headers and ntoskrnl.def) and its two user programs.
 # -shared is needed: linked as a plain executable, Windows refuses to start the driver (error 487).
 ZW="$(cygpath -m "$(dirname "$(which zig)")")/lib/libc/include/any-windows-any"

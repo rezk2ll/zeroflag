@@ -1566,3 +1566,32 @@ export function relaySerial(name: string, debugged = false): string {
   const h = (v: number) => (v & 0xffff).toString(16).toUpperCase().padStart(4, '0')
   return `${h(a ^ (c >>> 16))}-${h(b ^ (a >>> 16))}-${h(c ^ (b >>> 16))}`
 }
+
+// ---- Let the solver do it (tumbler64.exe). targets/solutions/test_tumbler64.py
+const TUMBLER_KEYS = [0x243f6a88, 0x85a308d3, 0x13198a2e, 0x03707344, 0xa4093822, 0x299f31d0]
+const tumblerF = (y: number, h: number, r: number) =>
+  (((Math.imul(rol32(y, 5), 0x9e3779b1) ^ (y >>> 7)) >>> 0) + ((TUMBLER_KEYS[r] ^ rol32(h, r * 5 + 1)) >>> 0)) >>> 0
+export function tumblerHash(name: string): number {
+  let h = 0x811c9dc5
+  for (const ch of name.toUpperCase()) if (ch !== ' ') h = Math.imul(h ^ (ch.charCodeAt(0) & 0xff), 0x01000193) >>> 0
+  return h
+}
+/** tumbler64.exe's check_key(), forwards */
+export function tumblerCheck(name: string, key: string): boolean {
+  const m = /^([0-9a-f]{8})-([0-9a-f]{8})$/i.exec(key.trim())
+  if (!m) return false
+  const h = tumblerHash(name)
+  let x = parseInt(m[1], 16)
+  let y = parseInt(m[2], 16)
+  for (let r = 0; r < 6; r++) [x, y] = [y, (x ^ tumblerF(y, h, r)) >>> 0]
+  return x === 0x0ffb1e55 && y === 0xc0def00d
+}
+/** the one key for a name: the six rounds run backwards from the two constants */
+export function tumblerKey(name: string): string {
+  const h = tumblerHash(name)
+  let x = 0x0ffb1e55
+  let y = 0xc0def00d
+  for (let r = 5; r >= 0; r--) [x, y] = [(y ^ tumblerF(x, h, r)) >>> 0, x]
+  const h8 = (v: number) => v.toString(16).toUpperCase().padStart(8, '0')
+  return `${h8(x)}-${h8(y)}`
+}

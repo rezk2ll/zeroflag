@@ -1,7 +1,7 @@
 // Act 3: the decompiler and the tools around it. What the missions quote from a tool must be that tool's real output.
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { LOCKBOX, lockboxPinOk, lockboxVault, relaySerial } from '@/lib/checks'
+import { LOCKBOX, lockboxPinOk, lockboxVault, relaySerial, tumblerCheck, tumblerKey } from '@/lib/checks'
 import { WHISPER_STRINGS, checkWhisperStrings, keygenmeSerial, timeclockSerial, weekplannerSerial, whisperDecrypt } from '@/lib/checks'
 import { d01 } from '@/content/missions/d01'
 import { d02 } from '@/content/missions/d02'
@@ -9,6 +9,7 @@ import { D03_ID, d03 } from '@/content/missions/d03'
 import { d04 } from '@/content/missions/d04'
 import { d05 } from '@/content/missions/d05'
 import { d06 } from '@/content/missions/d06'
+import { d07 } from '@/content/missions/d07'
 
 type Step = { kind: string; body?: string; rounds?: { answer: string }[] }
 const answers = (m: { steps: unknown[] }) => (m.steps as Step[]).filter((s) => s.kind === 'hex').flatMap((s) => s.rounds!.map((r) => r.answer))
@@ -276,5 +277,52 @@ describe('d06 Emulate the hard part (relay64.exe)', () => {
     expect(String.fromCharCode(...exe.slice(0x1125e, 0x11266))).toBe('lstrlenA')
     expect([...exe.slice(0x11830, 0x11930)].every((b) => b === 0)).toBe(true) // the table, in the file
     expect(answers(d06)).toEqual(['14000107f', '140011dc8', '1205c'])
+  })
+})
+
+describe('d07 Let the solver do it (tumbler64.exe)', () => {
+  const exe = new Uint8Array(readFileSync('public/bin/tumbler64.exe'))
+  const text = (n: string) => readFileSync(n, 'utf8').replace(/\r/g, '')
+  const body = (d07.steps as Step[]).map((s) => s.body ?? '').join('\n')
+  const runs = fixture('tumbler/runs.txt')
+  const out = (cmd: string) => runs.split('> ').find((r) => r.startsWith(`python ${cmd}\n`))!.split('\n').slice(1).filter(Boolean)
+  it('prints the scripts that ran, and serves the same files', () => {
+    for (const f of ['tumbler_z3.py', 'tumbler_angr.py', 'tumbler_angr_main.py']) {
+      if (f !== 'tumbler_angr_main.py') expect(body).toContain(text(`targets/tools/${f}`)) // that one is only run, not printed
+      expect(text(`public/bin/${f}`)).toBe(text(`targets/tools/${f}`))
+    }
+  })
+  it('quotes Ghidra and the runs as they were', () => {
+    const c = linesOf(fixture('tumbler/decompile.c'))
+    expect(quoted(d07, 'c').length).toBeGreaterThan(15)
+    for (const l of quoted(d07, 'c')) expect(c.has(l), l).toBe(true)
+    const r = linesOf(runs)
+    expect(quoted(d07, '').length).toBe(13)
+    for (const l of quoted(d07, '')) expect(r.has(l), l).toBe(true)
+  })
+  it('knows the same keys the solvers found and the program accepted', () => {
+    for (const n of ['kestrel', 'mov_eax', 'patchwork', 'Lena', '"Off By One"', 'a']) {
+      const [key, only] = out(`tumbler_z3.py ${n}`)
+      expect(tumblerKey(n.replace(/"/g, ''))).toBe(key)
+      expect(tumblerCheck(n.replace(/"/g, ''), key)).toBe(true)
+      expect(only).toBe('and it is the only one')
+    }
+    expect(tumblerKey('kestrel')).toBe('41211F83-808234E3')
+    expect(out('tumbler_angr.py tumbler64.exe kestrel')).toEqual(['paths that reached the ret: 1', '41211F83-808234E3'])
+    const wrong = out('tumbler_z3.py kestrel --signed-shift')[0]
+    expect(wrong).toBe('21249D6B-0F17EE8F')
+    expect(tumblerCheck('kestrel', wrong)).toBe(false)
+    expect(tumblerKey('LENA')).toBe(tumblerKey('Lena'))
+    expect(tumblerKey('Off By One')).toBe(tumblerKey('offbyone'))
+    expect(out('tumbler_angr_main.py tumbler64.exe kestrel 60').map((l) => l.trim())).toEqual(['0 s: 4 paths alive, 3 given up', '0 s: 0 paths alive, 19 given up', 'no key after 0 s'])
+  })
+  it('has the bytes it talks about', () => {
+    expect(hexOf(exe, 0xd200, 24)).toBe('88 6a 3f 24 d3 08 a3 85 2e 8a 19 13 44 73 70 03 22 38 09 a4 d0 31 9f 29')
+    expect(body + JSON.stringify(d07.steps)).toContain('88 6a 3f 24 d3 08 a3 85 2e 8a 19 13 44 73 70 03 22 38 09 a4 d0 31 9f 29')
+    expect(hexOf(exe, 0x4a6, 4)).toBe('41 c1 e8 07') // shr r8d, 7 at 1400010A6
+    expect(hexOf(exe, 0x4d9, 3)).toBe('0f 94 c0') // sete al
+    expect(exe[0x4e2]).toBe(0xc3) // the ret the angr script stops at
+    expect((0x100000000 - 0x61c8864f).toString(16)).toBe('9e3779b1')
+    expect(answers(d07)).toEqual(['243f6a88', '299f31d0', '26'])
   })
 })
