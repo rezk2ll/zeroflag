@@ -1433,3 +1433,17 @@ export function checkHidemeKey(f: Uint8Array): string | null {
     return `The 7 bytes add up to 3C1, so the program jumps into them. But what do they do? They must put \`56 59\` back at \`[rbx]\` and jump there. We ran two other sets with the right sum (one starting with \`ud2\`, one that only does \`jmp rbx\`): the exception handler catches the fall and the window stays UNREGISTERED.`
   return null
 }
+
+/**
+ * weekplanner64.exe, mission "Name things": the serial for a name. Every character of the name in capitals that is not
+ * a space gives character * K - 1; the sum (32 bits) is printed in decimal after "WPK-". K is 9C4 for WeekPlanner;
+ * the vendor's other products use the same scheme with another K (proof: targets/solutions/test_weekplanner64_ghidra.py).
+ */
+export function weekplannerSerial(name: string, k = 0x9c4): string {
+  let a = 0
+  for (const ch of name.toUpperCase()) {
+    const c = ch.charCodeAt(0) & 0xff
+    if (c !== 0x20) a = (a + Math.imul(c, k) - 1) >>> 0
+  }
+  return `WPK-${a}`
+}

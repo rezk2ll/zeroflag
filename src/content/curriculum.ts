@@ -24,6 +24,7 @@ import { s11 } from './missions/s11'
 import { s12 } from './missions/s12'
 import { s13 } from './missions/s13'
 import { d01 } from './missions/d01'
+import { d02 } from './missions/d02'
 import { ghost } from './missions/ghost'
 import { nanomites } from './missions/nanomites'
 import { ring0 } from './missions/ring0'
@@ -109,7 +110,7 @@ export const ACTS: Act[] = [
     blurb: 'Assembly line by line, or a leaked IDA. Then Ghidra dropped, free. Read C, script the tools, let solvers and emulators do the grind.',
     missions: [
       d01,
-      soon('d02', 'Name things', 'Rename, retype, add structs: turn decompiler noise into readable code.', ['types', 'structs', 'x64 calling convention'], 'weekplanner64.exe'),
+      d02,
       soon('d03', 'Keygen from pseudo-code', 'Lift a longer algorithm from the decompiler and port it to Python.', ['keygenning', 'Python'], 'timeclock64.exe', 35, 400),
       soon('d04', 'Script the tools', 'Ghidra scripts and x64dbg scripts: decrypt every string in a program with twenty lines.', ['Ghidra scripting', 'x64dbg scripts'], undefined, 40, 450),
       soon('d05', 'Hook it live', 'Change what a running program sees, with Frida, without patching a byte.', ['Frida', 'dynamic instrumentation'], undefined, 40, 450),
