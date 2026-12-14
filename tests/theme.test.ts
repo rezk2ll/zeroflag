@@ -39,6 +39,11 @@ const pairs: [string, string][] = [
   ['good', 'background'],
   ['destructive', 'background'],
   ['accent-foreground', 'accent'],
+  // the debugger's code colours sit on the card
+  ['call', 'card'],
+  ['good', 'card'],
+  ['primary', 'card'],
+  ['destructive', 'card'],
 ]
 
 describe.each([':root', '.light'])('%s palette', (selector) => {

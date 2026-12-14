@@ -2,12 +2,13 @@
 // Same layout and keys as x64dbg. It is where a student rehearses before doing it on their own PC.
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import wasmUrl from 'iced-x86/iced_x86_bg.wasm?url'
-import { ArrowDownToLine, Bug, Maximize2, Minimize2, Play, RotateCcw, StepForward, Trash2, Undo2, Wrench } from 'lucide-react'
+import { Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Emu, R64, assemble64, hex, initIced } from '@/lib/emu64'
+import { jumpGutter, type Cell } from '@/lib/jumps'
 import { cn } from '@/lib/utils'
 import type { Run64 } from '@/content/types'
 
@@ -31,9 +32,53 @@ const summary = (e: Emu, files: Record<string, Uint8Array>): Run64 => ({
   hasFiles: Object.keys(files).length > 0,
 })
 
-function Key({ children }: { children: string }) {
-  return <kbd className="ml-1.5 hidden rounded border bg-muted px-1 font-mono text-[10px] text-muted-foreground sm:inline">{children}</kbd>
+function Cmd({ k, label, main, ...rest }: { k?: string; label: string; main?: boolean } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <button
+      {...rest}
+      className={cn('flex items-center gap-1.5 px-2 py-1 whitespace-nowrap disabled:opacity-40', main ? 'bg-primary font-bold text-primary-foreground enabled:hover:bg-primary/90' : 'enabled:hover:bg-accent')}
+    >
+      {k && <kbd className={cn('border px-1 text-[11px]', main ? 'border-primary-foreground/50' : 'text-muted-foreground')}>{k}</kbd>}
+      {label}
+    </button>
+  )
 }
+
+const LANE = 9
+/** box-drawing glyphs leave gaps between table rows, so the arrows are drawn as lines that fill the row's height */
+function Gutter({ cells }: { cells: Cell[] }) {
+  return (
+    <td aria-hidden="true" className="relative p-0" style={{ width: cells.length * LANE + 4, minWidth: cells.length * LANE + 4 }}>
+      <svg className="absolute inset-0 h-full w-full overflow-visible" strokeWidth={1.5}>
+        {cells.map((c, k) => {
+          if (c.ch === ' ') return null
+          const [x0, x, x1] = [k * LANE, k * LANE + LANE / 2, (k + 1) * LANE]
+          const tone = c.hot ? 'blink stroke-primary fill-primary' : 'stroke-faint fill-faint'
+          return (
+            <g key={k} className={tone}>
+              {'│┼└┴'.includes(c.ch) && <line x1={x} x2={x} y1="0" y2="50%" />}
+              {'│┼┌┬'.includes(c.ch) && <line x1={x} x2={x} y1="50%" y2="100%" />}
+              {'┌└'.includes(c.ch) && <line x1={x} x2={x1} y1="50%" y2="50%" />}
+              {'─┼┬┴'.includes(c.ch) && <line x1={x0} x2={x1} y1="50%" y2="50%" />}
+              {c.ch === '►' && (
+                <svg x={x0} y="50%" overflow="visible">
+                  <path d="M0,-4 L8,0 L0,4 Z" strokeWidth={0} />
+                </svg>
+              )}
+            </g>
+          )
+        })}
+      </svg>
+    </td>
+  )
+}
+
+const FLAGS = [
+  ['zf', 'zero'],
+  ['cf', 'carry'],
+  ['sf', 'sign'],
+  ['of', 'overflow'],
+] as const
 
 export default function Debugger64({ binary, start, view, canPatch, canFiles, onRun }: Props) {
   const [file, setFile] = useState<Uint8Array | null>(null)
@@ -124,6 +169,8 @@ export default function Debugger64({ binary, start, view, canPatch, canFiles, on
     else void box.current?.requestFullscreen().catch(() => {})
   }
   const pane = full ? 'max-h-[62dvh]' : 'max-h-[380px]'
+  // the instruction matters more than its bytes: they only get a column when the debugger itself is wide
+  const bytesCol = '@5xl:table-cell'
   const restart = () => boot(file, files, true)
   const undo = () => boot(file, files, false)
   const toggleBp = (a: number) =>
@@ -166,6 +213,7 @@ export default function Debugger64({ binary, start, view, canPatch, canFiles, on
 
   const cur = emu.decode(emu.rip)
   const preview = over ? '' : cur.flow === 'jcc' ? (emu.cond(cur.cc) ? 'Jump is taken' : 'Jump is not taken') : cur.flow === 'jmp' ? 'Jump is taken' : ''
+  const gutter = jumpGutter(rows, preview === 'Jump is taken' ? emu.rip : null)
   const flip = (f: 'zf' | 'cf' | 'sf' | 'of') => {
     emu[f] = !emu[f]
     emu.note = `You flipped ${f.toUpperCase()} by hand. That lasts for this run only.`
@@ -187,56 +235,42 @@ export default function Debugger64({ binary, start, view, canPatch, canFiles, on
       tabIndex={0}
       data-keys
       onKeyDown={onKey}
-      className={cn('rounded-xl border bg-card font-mono text-[13px] shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-ring', full ? 'overflow-auto rounded-none' : 'overflow-hidden')}
+      className={cn('@container border bg-card font-mono text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-ring', full ? 'overflow-auto' : 'overflow-hidden')}
     >
-      <div className="flex flex-wrap items-center gap-1 border-b bg-muted/40 px-2 py-1.5 font-sans">
-        <Bug className="mx-1 size-4 text-primary" />
-        <span className="mr-1 font-mono text-xs text-muted-foreground">{binary}</span>
-        <Button size="sm" variant="ghost" onClick={restart}>
-          <RotateCcw /> Restart<Key>Ctrl+F2</Key>
-        </Button>
-        <Button size="sm" variant="ghost" onClick={() => act(() => emu.run(bps))} disabled={over}>
-          <Play /> Run<Key>F9</Key>
-        </Button>
-        <Button size="sm" variant="ghost" onClick={() => act(() => emu.stepInto())} disabled={over} title="Step into: follows calls into the program's own functions">
-          <ArrowDownToLine /> Into<Key>F7</Key>
-        </Button>
-        <Button size="sm" variant={over ? 'ghost' : 'default'} onClick={() => act(() => emu.stepOver())} disabled={over}>
-          <StepForward /> Step<Key>F8</Key>
-        </Button>
+      <div className="flex flex-wrap items-center gap-1 border-b bg-muted/40 px-2 py-1.5 text-xs">
+        <span className="mr-2 text-muted-foreground">{binary}</span>
+        <Cmd k="F9" label="run" onClick={() => act(() => emu.run(bps))} disabled={over} />
+        <Cmd k="F7" label="into" onClick={() => act(() => emu.stepInto())} disabled={over} title="Step into: follows calls into the program's own functions" />
+        <Cmd k="F8" label="step" main={!over} onClick={() => act(() => emu.stepOver())} disabled={over} />
+        <Cmd k="F2" label="breakpoint" onClick={() => toggleBp(sel)} aria-pressed={bps.has(sel)} title={`Breakpoint on ${hex(sel)}`} />
+        <Cmd k="^F2" label="restart" onClick={restart} />
         {canPatch && (
           <>
-            <Button size="sm" variant="ghost" onClick={openAsm}>
-              <Wrench /> Assemble<Key>Space</Key>
-            </Button>
-            <Button size="sm" variant="ghost" onClick={undo} disabled={!patched}>
-              <Undo2 /> Undo patches
-            </Button>
+            <Cmd k="␣" label="assemble" onClick={openAsm} />
+            <Cmd label="undo patches" onClick={undo} disabled={!patched} />
           </>
         )}
-        {document.fullscreenEnabled && (
-          <Button size="sm" variant="ghost" onClick={toggleFull} aria-pressed={full}>
-            {full ? <Minimize2 /> : <Maximize2 />} {full ? 'Exit full screen' : 'Full screen'}
-            <Key>{full ? 'Esc' : 'F'}</Key>
-          </Button>
-        )}
-        <span
-          className={cn(
-            'ml-auto rounded px-2 py-0.5 text-xs font-medium',
-            emu.status === 'crashed' && 'bg-destructive/15 text-destructive',
-            emu.status === 'exited' && 'bg-emerald-500/15 text-emerald-500',
-            emu.status === 'paused' && 'bg-amber-500/15 text-amber-500',
-          )}
-        >
-          {emu.status === 'paused' ? 'Paused' : emu.status === 'exited' ? `Exited (code ${emu.exitCode})` : 'Crashed'}
+        {document.fullscreenEnabled && <Cmd k={full ? 'Esc' : 'F'} label={full ? 'exit full screen' : 'full screen'} onClick={toggleFull} aria-pressed={full} />}
+        <span role="status" className={cn('ml-auto px-2 font-bold uppercase', emu.status === 'crashed' ? 'text-destructive' : emu.status === 'exited' ? 'text-good' : 'text-primary')}>
+          ■ {emu.status === 'paused' ? 'paused' : emu.status === 'exited' ? `exited · code ${emu.exitCode}` : 'crashed'}
         </span>
       </div>
 
-      <div className="grid md:grid-cols-[1fr_250px]">
+      <div className="grid md:grid-cols-[minmax(0,1fr)_270px]">
         <div ref={list} className={cn('relative min-w-0 overflow-auto border-b md:border-r md:border-b-0', pane)}>
           <table className="w-full border-collapse">
+            <thead className="sticky top-0 z-10 bg-card text-left text-[11px] text-faint">
+              <tr className="border-b">
+                <th className="w-5" aria-label="Breakpoint" />
+                <th className="w-0" aria-label="Jumps" />
+                <th className="px-1.5 py-1 font-normal">address</th>
+                <th className={cn('hidden px-1.5 font-normal', bytesCol)}>bytes</th>
+                <th className="px-1.5 font-normal">instruction</th>
+                <th className="hidden px-1.5 font-normal @2xl:table-cell">comment</th>
+              </tr>
+            </thead>
             <tbody>
-              {rows.map((r) => {
+              {rows.map((r, n) => {
                 const isIp = r.addr === emu.rip && !over
                 return (
                   <tr
@@ -247,25 +281,27 @@ export default function Debugger64({ binary, start, view, canPatch, canFiles, on
                       box.current?.focus()
                     }}
                     onDoubleClick={openAsm}
-                    className={cn('cursor-default', r.addr === sel && 'bg-accent', isIp && 'bg-primary/15')}
+                    className={cn('cursor-default', r.addr === sel && !isIp && 'bg-accent', isIp && 'bg-primary/10 shadow-[inset_3px_0_0_var(--primary)]')}
                   >
                     <td className="w-5 pl-2">
                       <button
                         aria-label="Toggle breakpoint"
+                        aria-pressed={bps.has(r.addr)}
                         onClick={(e) => {
                           e.stopPropagation()
                           toggleBp(r.addr)
                         }}
-                        className={cn('block size-3 rounded-full border', bps.has(r.addr) ? 'border-red-500 bg-red-500' : 'border-transparent hover:border-muted-foreground')}
+                        className={cn('block size-3 rounded-full border', bps.has(r.addr) ? 'border-destructive bg-destructive' : 'border-transparent hover:border-muted-foreground')}
                       />
                     </td>
-                    <td className={cn('px-1.5 py-0.5 whitespace-nowrap', bps.has(r.addr) ? 'text-red-400' : 'text-muted-foreground')}>
+                    <Gutter cells={gutter[n]} />
+                    <td className={cn('px-1.5 py-1 whitespace-nowrap', isIp ? 'font-bold text-primary' : bps.has(r.addr) ? 'text-destructive' : 'text-muted-foreground')}>
                       {isIp ? '►' : ' '}
                       {hex(r.addr)}
                     </td>
-                    <td className="hidden max-w-36 truncate px-1.5 whitespace-nowrap text-muted-foreground xl:table-cell">
+                    <td className={cn('hidden max-w-[25ch] min-w-[25ch] px-1.5 text-faint', bytesCol)}>
                       {r.bytes.map((b, k) => (
-                        <span key={k} className={cn(emu.isPatched(r.addr + k) && 'font-semibold text-red-400')}>
+                        <span key={k} className={cn(emu.isPatched(r.addr + k) && 'font-bold text-destructive')}>
                           {hex(b, 2)}{' '}
                         </span>
                       ))}
@@ -273,15 +309,16 @@ export default function Debugger64({ binary, start, view, canPatch, canFiles, on
                     <td
                       className={cn(
                         'px-1.5 whitespace-nowrap',
-                        (r.flow === 'jcc' || r.flow === 'jmp') && 'text-yellow-400',
-                        (r.flow === 'call' || r.flow === 'ret') && 'text-sky-400',
+                        isIp && 'text-heading',
+                        (r.flow === 'jcc' || r.flow === 'jmp') && 'text-primary',
+                        (r.flow === 'call' || r.flow === 'ret') && 'text-call',
                         r.bad && 'text-destructive',
-                        r.bytes.some((_, k) => emu.isPatched(r.addr + k)) && 'font-semibold text-red-400',
+                        r.bytes.some((_, k) => emu.isPatched(r.addr + k)) && 'font-bold text-destructive',
                       )}
                     >
                       {r.text}
                     </td>
-                    <td className="hidden px-1.5 whitespace-nowrap text-emerald-400/80 sm:table-cell">{r.comment}</td>
+                    <td className="hidden min-w-[18ch] px-1.5 text-good @2xl:table-cell">{r.comment && `; ${r.comment}`}</td>
                   </tr>
                 )
               })}
@@ -290,48 +327,73 @@ export default function Debugger64({ binary, start, view, canPatch, canFiles, on
         </div>
 
         <div className={cn('space-y-px overflow-auto p-2 text-xs', pane)}>
+          <div className="mb-1 text-[11px] text-faint">─── registers ───</div>
           {R64.map((name, i) => {
             const t = emu.textAt(Number(emu.regs[i]))
             return (
-              <div key={name} className="flex gap-2">
+              <div key={name} className="flex flex-wrap gap-x-2">
                 <span className="w-7 text-muted-foreground">{name.toUpperCase()}</span>
-                <span className={cn(emu.changed.has(i) && 'font-semibold text-red-400')}>{hex(emu.regs[i], 16)}</span>
-                {t && <span className="truncate text-emerald-400/80" title={t}>"{t}"</span>}
+                <span className={cn(emu.changed.has(i) ? 'font-bold text-destructive' : 'text-heading')}>{hex(emu.regs[i], 16)}</span>
+                {t && <span className="pl-9 break-all text-good">"{t}"</span>}
               </div>
             )
           })}
           <div className="flex gap-2 border-b pb-1.5">
             <span className="w-7 text-muted-foreground">RIP</span>
-            <span>{hex(emu.rip, 16)}</span>
+            <span className="text-primary">{hex(emu.rip, 16)}</span>
           </div>
-          <div className="pt-1 font-sans text-[11px] text-muted-foreground">Flags (double-click to flip)</div>
-          <div className="flex gap-3">
-            {(['zf', 'cf', 'sf', 'of'] as const).map((f) => (
-              <span key={f} onDoubleClick={() => flip(f)} className="cursor-pointer rounded px-1 select-none hover:bg-accent" title="Double-click to flip">
-                <span className="text-muted-foreground">{f.toUpperCase()}</span> {emu[f] ? 1 : 0}
-              </span>
+          <div className="pt-1.5 text-[11px] text-faint">─── flags · click to flip ───</div>
+          <div className="grid grid-cols-2 gap-1">
+            {FLAGS.map(([f, meaning]) => (
+              <button
+                key={f}
+                aria-pressed={emu[f]}
+                onClick={() => flip(f)}
+                className={cn('flex items-baseline gap-1.5 border px-1.5 py-0.5 text-left', emu[f] ? 'border-primary text-primary' : 'text-muted-foreground hover:text-foreground')}
+              >
+                <span className="font-bold">{f.toUpperCase()}</span>
+                <span>{emu[f] ? 1 : 0}</span>
+                <span className="text-[10px] opacity-70">{meaning}</span>
+              </button>
             ))}
           </div>
         </div>
       </div>
 
-      <div className="min-h-8 border-t bg-muted/30 px-3 py-1.5 font-sans text-sm">
-        {preview && <span className={cn('mr-2 font-mono font-semibold', preview.includes('not') ? 'text-muted-foreground' : 'text-emerald-500')}>{preview}.</span>}
+      <div aria-live="polite" className="min-h-8 border-t bg-muted/30 px-3 py-1.5 text-sm">
+        <span className="mr-2 text-primary">&gt;</span>
+        {preview && <span className={cn('mr-2 font-bold', preview.includes('not') ? 'text-muted-foreground' : 'text-good')}>{preview}.</span>}
         <span className={cn(emu.status === 'crashed' && 'text-destructive')}>{emu.note}</span>
       </div>
 
-      <Tabs defaultValue="out" className="gap-0 border-t font-sans">
-        <TabsList className="m-1.5">
-          <TabsTrigger value="out">Program output</TabsTrigger>
-          <TabsTrigger value="api">Windows calls ({emu.calls.length})</TabsTrigger>
-          {canFiles && <TabsTrigger value="files">Files ({Object.keys(files).length})</TabsTrigger>}
-          <TabsTrigger value="stack">Stack</TabsTrigger>
+      <Tabs defaultValue="out" className="gap-0 border-t">
+        <TabsList className="m-1.5 h-auto gap-1 bg-transparent p-0">
+          {[
+            ['out', 'output'],
+            ['api', `windows calls (${emu.calls.length})`],
+            ...(canFiles ? [['files', `files (${Object.keys(files).length})`]] : []),
+            ['stack', 'stack'],
+          ].map(([v, label]) => (
+            <TabsTrigger
+              key={v}
+              value={v}
+              className="flex-none rounded-none border-0 px-1.5 py-0.5 text-xs text-muted-foreground shadow-none data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none dark:data-[state=active]:border-0 dark:data-[state=active]:bg-transparent"
+            >
+              [{label}]
+            </TabsTrigger>
+          ))}
         </TabsList>
         <TabsContent value="out" className="px-3 pb-3">
           {lastBox ? (
-            <div className="inline-block overflow-hidden rounded-md border bg-background shadow">
-              <div className="bg-muted px-3 py-1 text-xs text-muted-foreground">{lastBox.title}</div>
-              <div className="px-4 py-3 text-sm">{lastBox.text}</div>
+            <div role="alert" className="inline-block min-w-64 border-[3px] border-double border-foreground/60 bg-background">
+              <div className="flex justify-between gap-4 bg-foreground/15 px-2 py-0.5 text-xs text-heading">
+                <span>{lastBox.title}</span>
+                <span aria-hidden="true">[x]</span>
+              </div>
+              <div className="px-4 py-3 text-sm text-heading">{lastBox.text}</div>
+              <div aria-hidden="true" className="pb-2 text-center text-xs">
+                [ <span className="text-primary">OK</span> ]
+              </div>
             </div>
           ) : (
             <p className="text-sm text-muted-foreground">Nothing shown yet. The program's message boxes appear here.</p>
@@ -385,7 +447,7 @@ export default function Debugger64({ binary, start, view, canPatch, canFiles, on
               <div key={s.a} className="flex gap-3">
                 <span className="text-muted-foreground">{hex(s.a, 16)}</span>
                 <span>{hex(s.v, 16)}</span>
-                <span className="text-emerald-400/80">{emu.textAt(Number(s.v)) && `"${emu.textAt(Number(s.v))}"`}</span>
+                <span className="text-good">{emu.textAt(Number(s.v)) && `"${emu.textAt(Number(s.v))}"`}</span>
               </div>
             ))}
           </div>
