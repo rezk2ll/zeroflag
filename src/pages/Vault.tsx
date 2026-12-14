@@ -26,7 +26,7 @@ export default function Vault() {
       </div>
       <div className="grid gap-2">
         {vault.map((f) => {
-          const used = ALL.filter((m) => m.binary === f.file)
+          const used = ALL.filter((m) => m.binary === f.file || m.extras?.includes(f.file))
           return (
             <div key={f.file} className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border px-3 py-2.5">
               <span className="w-44 font-mono text-sm font-medium">{f.file}</span>
