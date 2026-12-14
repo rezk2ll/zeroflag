@@ -114,7 +114,7 @@ export default function Mission() {
   const wide = step.kind === 'debug' || step.kind === 'debug64'
   const files = [m.binary, ...(m.extras ?? [])].filter((f): f is string => !!f)
   return (
-    <div className="grid min-h-[calc(100dvh-7.5rem)] grid-cols-1 grid-rows-[auto_1fr_auto] gap-x-10 gap-y-6 lg:grid-cols-[17rem_minmax(0,1fr)] lg:grid-rows-[1fr_auto]">
+    <div className="grid min-h-[calc(100dvh-7.5rem-1px)] grid-cols-1 grid-rows-[auto_1fr_auto] gap-x-10 gap-y-6 lg:grid-cols-[17rem_minmax(0,1fr)] lg:grid-rows-[1fr_auto]">
       <aside className="space-y-5 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-8rem)] lg:self-start lg:overflow-y-auto">
         <div className="space-y-1">
           <Link to="/" className="text-sm text-muted-foreground hover:text-foreground">
