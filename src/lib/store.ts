@@ -16,6 +16,8 @@ export interface Progress {
   step: Record<string, number>
   streak: { day: string; count: number }
   settings: Settings
+  /** background tune: off until the student turns it on */
+  music: { on: boolean; volume: number }
 }
 
 const KEY = 'reverse-academy-v1'
@@ -26,6 +28,7 @@ const fresh: Progress = {
   step: {},
   streak: { day: '', count: 0 },
   settings: { focus: false, calm: false, bigText: false, light: false },
+  music: { on: false, volume: 50 },
 }
 
 function load(): Progress {
@@ -33,7 +36,7 @@ function load(): Progress {
     const raw = localStorage.getItem(KEY)
     if (raw) {
       const p = JSON.parse(raw)
-      return { ...fresh, ...p, settings: { ...fresh.settings, ...p.settings } }
+      return { ...fresh, ...p, settings: { ...fresh.settings, ...p.settings }, music: { ...fresh.music, ...p.music } }
     }
   } catch {
     /* a broken save just starts fresh */
@@ -45,6 +48,7 @@ let state = load()
 const subs = new Set<() => void>()
 
 export const savedSettings = () => state.settings
+export const savedMusic = () => state.music
 
 function set(next: Progress) {
   state = next
@@ -85,8 +89,11 @@ export const actions = {
   setting<K extends keyof Settings>(k: K, v: Settings[K]) {
     set({ ...state, settings: { ...state.settings, [k]: v } })
   },
+  music(change: Partial<Progress['music']>) {
+    set({ ...state, music: { ...state.music, ...change } })
+  },
   reset() {
-    set({ ...fresh, settings: state.settings })
+    set({ ...fresh, settings: state.settings, music: state.music })
   },
 }
 
