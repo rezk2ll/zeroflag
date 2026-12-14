@@ -7,7 +7,7 @@ import { Chat, ChecklistStep, Debug64Step, DebugStep, HexStep, QuizStep, ReadSte
 import { nextMission } from '@/content/acts'
 import { findMission } from '@/content/curriculum'
 import { shownPos, shownSteps } from '@/lib/stepnav'
-import { actions, useProgress } from '@/lib/store'
+import { actions, localDay, useProgress } from '@/lib/store'
 import { cn } from '@/lib/utils'
 import type { Mission as M, Step } from '@/content/types'
 
@@ -23,7 +23,7 @@ function Nfo({ m, handle }: { m: M; handle: string }) {
     bar,
     line(`release : ${(m.target ?? m.title).slice(0, 36)}`),
     line(`cracker : ${handle}`),
-    line(`date    : ${new Date().toISOString().slice(0, 10)}`),
+    line(`date    : ${localDay(new Date())}`),
     line(`skills  : ${m.skills.reduce((t, k) => (!t ? k : (t + ', ' + k).length <= 36 ? t + ', ' + k : t), '')}`),
     bar,
     line('greets to everyone who reads before patching.'),
