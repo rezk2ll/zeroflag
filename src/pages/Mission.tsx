@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, Clock, Download, Trophy } from 'lucide-react'
-import { Badge } from '@/components/ui/badge'
+import { ArrowRight, Trophy } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Chat, ChecklistStep, Debug64Step, DebugStep, HexStep, QuizStep, ReadStep, SerialStep, TableStep, UploadStep } from '@/components/steps'
 import { nextMission } from '@/content/acts'
 import { findMission } from '@/content/curriculum'
-import { shownPos, shownSteps } from '@/lib/stepnav'
+import { shownPos, shownSteps, stepMark } from '@/lib/stepnav'
 import { actions, localDay, useProgress } from '@/lib/store'
 import { cn } from '@/lib/utils'
 import type { Mission as M, Step } from '@/content/types'
@@ -112,47 +111,67 @@ export default function Mission() {
   }
 
   const common = { onDone, onHint, done: reached > idx || wasDone }
+  const wide = step.kind === 'debug' || step.kind === 'debug64'
+  const files = [m.binary, ...(m.extras ?? [])].filter((f): f is string => !!f)
   return (
-    <div className="mx-auto max-w-3xl">
-      <div className="mb-5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-        <Link to="/" className="flex items-center gap-1 hover:text-foreground">
-          <ArrowLeft className="size-4" /> Missions
-        </Link>
-        <span className="font-medium text-foreground">{m.title}</span>
-        <span className="flex items-center gap-1">
-          <Clock className="size-3.5" /> about {m.minutes} min
-        </span>
-        {m.binary && (
-          <a href={`${import.meta.env.BASE_URL}bin/${m.binary}`} download className="flex items-center gap-1 text-primary hover:underline">
-            <Download className="size-3.5" /> {m.binary}
-          </a>
-        )}
-        {m.extras?.map((f) => (
-          <a key={f} href={`${import.meta.env.BASE_URL}bin/${f}`} download className="flex items-center gap-1 text-primary hover:underline">
-            <Download className="size-3.5" /> {f}
-          </a>
-        ))}
-      </div>
-
-      <div className="mb-6 flex gap-1" aria-label={`Step ${pos + 1} of ${shown.length}`}>
-        {shown.map((j, k) => (
-          <button
-            key={j}
-            aria-label={`Go to step ${k + 1}`}
-            disabled={j > reached && !wasDone}
-            onClick={() => setI(j)}
-            className={cn('h-2 flex-1 rounded-full transition-colors', k < pos ? 'bg-primary' : k === pos ? 'bg-primary/60' : 'bg-muted', (j <= reached || wasDone) && 'cursor-pointer')}
-          />
-        ))}
-      </div>
-
-      <div key={idx} className="pop-in space-y-5">
-        <div className="flex items-center gap-2">
-          <Badge variant="secondary">
-            {pos + 1} / {shown.length}
-          </Badge>
-          <h1 className="text-xl font-semibold tracking-tight">{step.title}</h1>
+    <div className="grid min-h-[calc(100dvh-7.5rem)] grid-cols-1 grid-rows-[auto_1fr_auto] gap-x-10 gap-y-6 lg:grid-cols-[17rem_minmax(0,1fr)] lg:grid-rows-[1fr_auto]">
+      <aside className="space-y-5 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-8rem)] lg:self-start lg:overflow-y-auto">
+        <div className="space-y-1">
+          <Link to="/" className="text-sm text-muted-foreground hover:text-foreground">
+            &lt; missions
+          </Link>
+          <h1 className="font-display text-4xl leading-none text-heading">
+            {m.id} · {m.title}
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            {m.target && `${m.target} · `}about {m.minutes} min · {m.xp} XP
+          </p>
         </div>
+        {files.length > 0 && (
+          <ul className="space-y-1 text-sm">
+            {files.map((f) => (
+              <li key={f}>
+                <a href={`${import.meta.env.BASE_URL}bin/${f}`} download className="break-all text-primary hover:underline">
+                  ↓ {f}
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+        <nav aria-label="Steps">
+          <div className="mb-1 text-sm text-muted-foreground">─── STEPS ───</div>
+          <ol className="space-y-0.5 text-sm">
+            {shown.map((j) => {
+              const open = j <= reached || wasDone
+              const state = stepMark(j, idx, reached, wasDone)
+              return (
+                <li key={j}>
+                  <button
+                    disabled={!open}
+                    aria-current={state === 'now' ? 'step' : undefined}
+                    onClick={() => setI(j)}
+                    className={cn(
+                      'grid w-full grid-cols-[2.2rem_minmax(0,1fr)] px-2 py-1 text-left',
+                      state === 'now' ? 'bg-primary/10 text-primary shadow-[inset_3px_0_0_var(--primary)]' : state === 'done' ? 'text-muted-foreground hover:text-foreground' : 'text-faint',
+                    )}
+                  >
+                    <span aria-hidden="true">{state === 'now' ? '>' : state === 'done' ? '✓' : '·'}</span>
+                    <span>{all[j].title}</span>
+                  </button>
+                </li>
+              )
+            })}
+          </ol>
+        </nav>
+      </aside>
+
+      <div key={idx} className={cn('pop-in min-w-0 space-y-5', !wide && 'max-w-4xl')}>
+        <h2 className="text-lg text-heading">
+          <span className="text-muted-foreground">
+            {String(pos + 1).padStart(2, '0')}/{String(shown.length).padStart(2, '0')} ──{' '}
+          </span>
+          {step.title}
+        </h2>
         {step.kind === 'chat' && <Chat lines={step.lines} />}
         {step.kind === 'read' && <ReadStep step={step} />}
         {step.kind === 'quiz' && <QuizStep step={step} {...common} />}
@@ -165,14 +184,20 @@ export default function Mission() {
         {step.kind === 'serial' && <SerialStep step={step} {...common} />}
       </div>
 
-      <div className="mt-8 flex items-center justify-between border-t pt-4">
-        <Button variant="ghost" disabled={pos === 0} onClick={() => setI(shown[pos - 1])}>
-          <ArrowLeft /> Back
-        </Button>
-        <span className="hidden text-xs text-muted-foreground sm:block">{stepDone ? 'Press Enter to go on' : 'Finish this step to go on'}</span>
-        <Button disabled={!stepDone} onClick={next}>
-          {pos + 1 < shown.length ? 'Continue' : 'Release it'} <ArrowRight />
-        </Button>
+      <div className="sticky bottom-0 z-10 flex flex-wrap items-center gap-x-4 gap-y-1 bg-primary px-3 py-1.5 text-sm text-primary-foreground lg:col-span-2">
+        <span className="font-bold">■ {m.id}</span>
+        <span>
+          step {pos + 1}/{shown.length}
+        </span>
+        {hints > 0 && <span>{hints} hint{hints > 1 ? 's' : ''} used</span>}
+        <span>+{m.xp} XP</span>
+        <span className="ml-auto hidden opacity-80 sm:inline">{stepDone ? 'Enter: go on' : 'finish this step to go on'}</span>
+        <button disabled={pos === 0} onClick={() => setI(shown[pos - 1])} className="px-2 py-0.5 hover:bg-primary-foreground/15 disabled:opacity-40 max-sm:ml-auto">
+          &lt; back
+        </button>
+        <button disabled={!stepDone} onClick={next} className="border border-primary-foreground/60 px-2 py-0.5 font-bold hover:bg-primary-foreground/15 disabled:opacity-40">
+          {pos + 1 < shown.length ? 'continue >' : 'RELEASE IT >'}
+        </button>
       </div>
     </div>
   )
