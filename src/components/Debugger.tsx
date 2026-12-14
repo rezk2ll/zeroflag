@@ -128,6 +128,7 @@ export function Debugger({ program, canPatch, pseudo, onChange }: Props) {
     <div
       ref={box}
       tabIndex={0}
+      data-keys
       onKeyDown={onKey}
       className="overflow-hidden rounded-xl border bg-card font-mono text-[13px] shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >

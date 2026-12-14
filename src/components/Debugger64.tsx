@@ -170,7 +170,7 @@ export default function Debugger64({ binary, start, view, canPatch, canFiles, on
   const lastBox = emu.boxes[emu.boxes.length - 1]
 
   return (
-    <div ref={box} tabIndex={0} onKeyDown={onKey} className="overflow-hidden rounded-xl border bg-card font-mono text-[13px] shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-ring">
+    <div ref={box} tabIndex={0} data-keys onKeyDown={onKey} className="overflow-hidden rounded-xl border bg-card font-mono text-[13px] shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-ring">
       <div className="flex flex-wrap items-center gap-1 border-b bg-muted/40 px-2 py-1.5 font-sans">
         <Bug className="mx-1 size-4 text-primary" />
         <span className="mr-1 font-mono text-xs text-muted-foreground">{binary}</span>

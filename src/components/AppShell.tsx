@@ -1,21 +1,14 @@
 import { useEffect, useState } from 'react'
-import { Link, NavLink, Outlet } from 'react-router-dom'
-import { Flame, Settings2, Terminal } from 'lucide-react'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { Settings2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
-import { Progress } from '@/components/ui/progress'
 import { Switch } from '@/components/ui/switch'
 import { Toaster } from '@/components/ui/sonner'
 import { applyLook } from '@/lib/look'
+import { NAV, keysOn, navTarget } from '@/lib/navkeys'
 import { actions, rankOf, useProgress, type Settings } from '@/lib/store'
 import { cn } from '@/lib/utils'
-
-const NAV = [
-  { to: '/', label: 'Missions' },
-  { to: '/vault', label: 'Vault' },
-  { to: '/lab', label: 'Lab' },
-  { to: '/about', label: 'Rules' },
-]
 
 function Toggle({ k, label, hint }: { k: keyof Settings; label: string; hint: string }) {
   const p = useProgress()
@@ -35,47 +28,73 @@ export function AppShell() {
   const rank = rankOf(p.xp)
   const [confirm, setConfirm] = useState(false)
 
+  const go = useNavigate()
+  const { pathname } = useLocation()
+  const focus = p.settings.focus
+  const keys = keysOn(pathname)
+
   useEffect(() => applyLook(p.settings), [p.settings])
+
+  useEffect(() => {
+    if (focus) return
+    const onKey = (e: KeyboardEvent) => {
+      const to = navTarget({ key: e.key, ctrlKey: e.ctrlKey, metaKey: e.metaKey, altKey: e.altKey, target: e.target instanceof HTMLElement ? e.target : null }, pathname)
+      if (to) go(to)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [focus, go, pathname])
 
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 z-40 border-b bg-background/85 backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-7xl items-center gap-2 px-3 sm:gap-4 sm:px-4">
-          <Link to="/" className="flex items-center gap-2 font-semibold">
-            <Terminal className="size-5 text-primary" />
-            <span className="font-mono tracking-tight">
-              Zero<span className="text-primary">Flag</span>
-            </span>
+      <header className="sticky top-0 z-40 border-b border-dashed bg-background/90 backdrop-blur">
+        <div className="mx-auto flex h-14 max-w-7xl items-center gap-3 px-4 sm:gap-6 sm:px-6">
+          <Link to="/" aria-label="ZeroFlag, missions" className="font-display text-3xl leading-none tracking-widest text-primary">
+            ZF
           </Link>
           {!p.settings.focus && (
-            <nav className="flex items-center gap-0.5 sm:gap-1">
+            <nav className="flex items-center gap-3 text-sm sm:gap-5">
               {NAV.map((n) => (
                 <NavLink
                   key={n.to}
                   to={n.to}
                   end={n.to === '/'}
-                  className={({ isActive }) =>
-                    cn('rounded-md px-2 py-1.5 text-sm sm:px-3 text-muted-foreground hover:text-foreground', isActive && 'bg-accent text-foreground')
-                  }
+                  aria-keyshortcuts={keys ? n.key.toUpperCase() : undefined}
+                  className={({ isActive }) => cn('py-2 hover:text-heading', isActive ? 'text-heading' : 'text-muted-foreground')}
                 >
-                  {n.label}
+                  {({ isActive }) =>
+                    keys ? (
+                      <>
+                        <span className={cn('hidden sm:inline', isActive ? 'text-primary' : 'text-faint')}>[</span>
+                        <span className={isActive ? 'text-primary' : undefined}>{n.label[0]}</span>
+                        <span className={cn('hidden sm:inline', isActive ? 'text-primary' : 'text-faint')}>]</span>
+                        {n.label.slice(1)}
+                      </>
+                    ) : (
+                      n.label
+                    )
+                  }
                 </NavLink>
               ))}
             </nav>
           )}
-          <div className="ml-auto flex items-center gap-3">
-            {p.streak.count > 0 && !p.settings.focus && (
-              <span className="hidden items-center gap-1 text-sm text-amber-500 sm:flex" title="Days in a row with a finished mission">
-                <Flame className="size-4" />
-                {p.streak.count}
-              </span>
-            )}
-            <div className="hidden w-36 sm:block" title={rank.next ? `${p.xp} XP. Next rank: ${rank.next.name} at ${rank.next.xp} XP` : `${p.xp} XP`}>
-              <div className="flex justify-between text-xs">
-                <span className="font-medium">{rank.name}</span>
-                <span className="text-muted-foreground">{p.xp} XP</span>
-              </div>
-              <Progress value={rank.pct} className="mt-1 h-1.5" />
+          <div className="ml-auto flex items-center gap-3 text-sm">
+            <div className="hidden items-center gap-2 text-muted-foreground md:flex" title={rank.next ? `Next rank: ${rank.next.name} at ${rank.next.xp} XP` : undefined}>
+              {p.handle && (
+                <>
+                  <span className="text-heading">{p.handle}</span>
+                  <span className="text-faint">│</span>
+                </>
+              )}
+              <span className="text-primary uppercase">{rank.name}</span>
+              <span className="text-faint">│</span>
+              <span>{String(p.xp).padStart(4, '0')} XP</span>
+              {p.streak.count > 0 && !p.settings.focus && (
+                <>
+                  <span className="text-faint">│</span>
+                  <span title="Days in a row with a finished mission">{p.streak.count}d streak</span>
+                </>
+              )}
             </div>
             <Dialog onOpenChange={() => setConfirm(false)}>
               <DialogTrigger asChild>
