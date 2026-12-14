@@ -17,6 +17,14 @@ describe('a wrong drill answer', () => {
     expect(missText('What is `0xFF` in decimal?', '597', '255')).toMatch(/^Not yet/) // 0x255 is 597: a coincidence
     expect(missText('How many bytes, in hex?', '16', '1-0')).toMatch(/^Not yet/)
   })
+  it('says so when a byte was asked for and the instruction was named', () => {
+    const ask = 'And which byte goes over the `74` to make that `je` jump always?'
+    expect(missText(ask, 'jmp', 'eb')).toBe("That is the instruction's name. This one wants its byte: what does a hex editor show for jmp?")
+    expect(missText(ask, 'jmp short', 'eb')).toMatch(/for jmp\?$/)
+    expect(missText('Which bytes?', 'nop', '90 90')).toMatch(/instruction's name/)
+    expect(missText(ask, 'jumper', 'eb')).toMatch(/^Not yet/)
+    expect(missText('Which instruction?', 'jmp', 'je')).toMatch(/^Not yet/) // the answer is a name here, not a byte
+  })
   it('notices an empty box', () => {
     expect(missText(HEX, '', '80')).toBe('Nothing typed yet.')
   })

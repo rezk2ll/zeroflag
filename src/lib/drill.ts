@@ -1,3 +1,6 @@
+/** instruction names a student may type where a byte was asked for */
+const MNEMONIC = /^(jmp|je|jz|jne|jnz|jl|jle|jg|jge|ja|jb|nop|ret|call|mov|cmp|test|xor|push|pop|int3)( |$)/
+
 /**
  * What a wrong quick-drill answer gets told. `given` and `answer` are already normalised (lower case, no 0x).
  * The round's hint stays behind the hint button: said here too, it showed twice.
@@ -7,5 +10,7 @@ export function missText(ask: string, given: string, answer: string) {
   const wantsHex = /\bin hex\b/i.test(ask) && /^[0-9a-f]+$/.test(answer)
   if (wantsHex && /^[0-9]+$/.test(given) && Number(given) === parseInt(answer, 16))
     return `Right number, wrong base: ${given} is the decimal value. Write it in hex.`
+  const wantsBytes = /^[0-9a-f]{2}( [0-9a-f]{2})*$/.test(answer)
+  if (wantsBytes && MNEMONIC.test(given)) return `That is the instruction's name. This one wants its byte: what does a hex editor show for ${given.split(' ')[0]}?`
   return 'Not yet. Try again: wrong answers cost nothing.'
 }
