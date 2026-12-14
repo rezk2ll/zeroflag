@@ -28,7 +28,7 @@ const fresh: Progress = {
   step: {},
   streak: { day: '', count: 0 },
   settings: { focus: false, calm: false, bigText: false, light: false },
-  music: { on: false, volume: 50, track: 'last-page' },
+  music: { on: false, volume: 50, track: 'lost_without' },
 }
 
 function load(): Progress {

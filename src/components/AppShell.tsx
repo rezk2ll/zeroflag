@@ -7,7 +7,7 @@ import { Switch } from '@/components/ui/switch'
 import { Toaster } from '@/components/ui/sonner'
 import { applyLook } from '@/lib/look'
 import { applyMusic } from '@/lib/music'
-import { TRACKS } from '@/lib/song'
+import { ARTIST, TRACKS, trackOf } from '@/lib/tracks'
 import { NAV, keysOn, navTarget } from '@/lib/navkeys'
 import { actions, rankOf, savedMusic, useProgress, type Settings } from '@/lib/store'
 import { cn } from '@/lib/utils'
@@ -46,14 +46,14 @@ function Tunes({ className }: { className?: string }) {
   const p = useProgress()
   return (
     <select
-      value={p.music.track}
+      value={trackOf(p.music.track).id}
       onChange={(e) => actions.music({ track: e.target.value })}
       aria-label="Tune"
       className={cn('cursor-pointer rounded border bg-background px-2 py-1 text-sm text-foreground', className)}
     >
       {TRACKS.map((t) => (
         <option key={t.id} value={t.id}>
-          {t.name} · {t.mood}
+          {t.name}
         </option>
       ))}
     </select>
@@ -144,7 +144,7 @@ export function AppShell() {
               <Button variant="ghost" size="icon" aria-label={p.music.on ? 'Music off' : 'Music on'} aria-pressed={p.music.on} title={p.music.on ? 'Music off' : 'Music on'} onClick={() => toggleMusic(!p.music.on)}>
                 {p.music.on ? <Volume2 className="text-primary" /> : <VolumeX />}
               </Button>
-              {p.music.on && <Tunes className="hidden max-w-44 lg:block" />}
+              {p.music.on && <Tunes className="hidden max-w-48 lg:block" />}
               {p.music.on && <Volume className="hidden w-20 sm:block" />}
             </div>
             <Dialog onOpenChange={() => setConfirm(false)}>
@@ -166,7 +166,7 @@ export function AppShell() {
                   <div className="flex items-start justify-between gap-4 py-2">
                     <span>
                       <span className="block text-sm font-medium">Music</span>
-                      <span className="block text-sm text-muted-foreground">Tunes on a loop, made by this page. No download.</span>
+                      <span className="block text-sm text-muted-foreground">Chip tunes by {ARTIST}, who gave them to the public domain. From modarchive.org.</span>
                       <span className="mt-3 flex flex-wrap items-center gap-3">
                         <Tunes />
                         <Volume className="w-32" />
