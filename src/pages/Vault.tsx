@@ -18,13 +18,13 @@ export default function Vault() {
     <div className="space-y-5">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">The Vault</h1>
-        <p className="mt-1 max-w-3xl text-sm leading-relaxed text-muted-foreground">
+        <p className="mt-1 max-w-5xl text-sm leading-relaxed text-muted-foreground">
           Every practice program of the academy. All of them were written for it, and the source is in the repository. They are 64-bit Windows
           programs and they are not signed, so Windows asks once whether you are sure. The packed and protected ones can make antivirus programs
           nervous, because malware uses packers too: keep them in a folder of their own.
         </p>
       </div>
-      <div className="grid gap-2">
+      <div className="grid grid-cols-1 gap-2">
         {vault.map((f) => {
           const used = ALL.filter((m) => m.binary === f.file || m.extras?.includes(f.file))
           return (
