@@ -6,10 +6,9 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Progress } from '@/components/ui/progress'
-import { ACTS, PLAYABLE, unlocked } from '@/content/curriculum'
+import { ACTS, PLAYABLE, unlocked, type MissionMeta as Mission } from '@/content/acts'
 import { actions, rankOf, useProgress } from '@/lib/store'
 import { cn } from '@/lib/utils'
-import type { Mission } from '@/content/types'
 
 function Welcome() {
   const [name, setName] = useState('')

@@ -5,10 +5,12 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "prebuild": "node scripts/meta.mjs",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "test": "vitest run",
     "vault": "node scripts/vault.mjs",
+    "meta": "node scripts/meta.mjs",
     "postinstall": "node scripts/iced-web.mjs",
     "preview": "vite preview"
   },
