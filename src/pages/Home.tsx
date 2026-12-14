@@ -57,7 +57,7 @@ function Row({ m, open, done }: { m: Mission; open: boolean; done: boolean }) {
           <span className="font-medium">{m.title}</span>
           {m.target && <span className="text-xs text-muted-foreground">{m.target}</span>}
         </div>
-        <p className="truncate text-sm text-muted-foreground">{m.brief}</p>
+        <p className="text-sm text-muted-foreground">{m.brief}</p>
       </div>
       <div className="hidden shrink-0 items-center gap-2 text-xs text-muted-foreground sm:flex">
         {soon ? (
@@ -135,8 +135,8 @@ export default function Home() {
                 </div>
               )}
             </div>
-            <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">{a.blurb}</p>
-            <div className="grid gap-2">
+            <p className="max-w-5xl text-sm leading-relaxed text-muted-foreground">{a.blurb}</p>
+            <div className="grid grid-cols-1 gap-2">
               {a.missions.map((m) => (
                 <Row key={m.id} m={m} open={!!p.handle && isOpen(m)} done={!!p.done[m.id]} />
               ))}

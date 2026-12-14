@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Progress } from '@/components/ui/progress'
 import { Switch } from '@/components/ui/switch'
 import { Toaster } from '@/components/ui/sonner'
+import { applyLook } from '@/lib/look'
 import { actions, rankOf, useProgress, type Settings } from '@/lib/store'
 import { cn } from '@/lib/utils'
 
@@ -34,15 +35,12 @@ export function AppShell() {
   const rank = rankOf(p.xp)
   const [confirm, setConfirm] = useState(false)
 
-  useEffect(() => {
-    document.documentElement.classList.toggle('calm', p.settings.calm)
-    document.documentElement.classList.toggle('big', p.settings.bigText)
-  }, [p.settings.calm, p.settings.bigText])
+  useEffect(() => applyLook(p.settings), [p.settings])
 
   return (
     <div className="min-h-screen">
       <header className="sticky top-0 z-40 border-b bg-background/85 backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-5xl items-center gap-2 px-3 sm:gap-4 sm:px-4">
+        <div className="mx-auto flex h-14 max-w-7xl items-center gap-2 px-3 sm:gap-4 sm:px-4">
           <Link to="/" className="flex items-center gap-2 font-semibold">
             <Terminal className="size-5 text-primary" />
             <span className="font-mono tracking-tight">
@@ -94,6 +92,7 @@ export function AppShell() {
                   <Toggle k="focus" label="Focus mode" hint="Hides the menu, the crew chat and the streak. Only the step in front of you stays." />
                   <Toggle k="calm" label="Calm mode" hint="No animations." />
                   <Toggle k="bigText" label="Bigger text" hint="Easier on the eyes." />
+                  <Toggle k="light" label="Light mode" hint="Paper instead of a black screen." />
                   <div className="flex items-center justify-between gap-4 pt-3">
                     <span className="text-sm text-muted-foreground">Progress is saved in this browser only.</span>
                     {confirm ? (
@@ -119,7 +118,7 @@ export function AppShell() {
           </div>
         </div>
       </header>
-      <main className="mx-auto max-w-5xl px-4 py-8">
+      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
         <Outlet />
       </main>
       <Toaster position="bottom-center" />

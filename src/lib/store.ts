@@ -5,6 +5,7 @@ export interface Settings {
   focus: boolean // one thing on screen, no story chatter
   calm: boolean // no animations
   bigText: boolean
+  light: boolean // dark is the default, whatever the system says
 }
 
 export interface Progress {
@@ -24,7 +25,7 @@ const fresh: Progress = {
   done: {},
   step: {},
   streak: { day: '', count: 0 },
-  settings: { focus: false, calm: false, bigText: false },
+  settings: { focus: false, calm: false, bigText: false, light: false },
 }
 
 function load(): Progress {
@@ -42,6 +43,8 @@ function load(): Progress {
 
 let state = load()
 const subs = new Set<() => void>()
+
+export const savedSettings = () => state.settings
 
 function set(next: Progress) {
   state = next

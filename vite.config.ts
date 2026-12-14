@@ -27,8 +27,12 @@ export const csp = (): Plugin => ({
   ],
 })
 
+// small fonts would be inlined as data: URLs, which font-src 'self' refuses
+export const inlineAsset = (file: string) => (/\.(woff2?|ttf|otf)$/.test(file) ? false : undefined)
+
 export default defineConfig({
   base: './',
+  build: { assetsInlineLimit: inlineAsset },
   plugins: [react(), tailwindcss(), csp()],
   resolve: { alias: { '@': path.resolve(import.meta.dirname, './src') } },
   test: { include: ['tests/**/*.test.ts'] },

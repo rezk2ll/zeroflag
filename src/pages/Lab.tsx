@@ -185,10 +185,10 @@ export default function Lab() {
   const needle = q.trim().toLowerCase()
   const hit = (r: Row) => !needle || r.some((c) => c?.toLowerCase().includes(needle))
   return (
-    <div className="mx-auto max-w-4xl space-y-8">
+    <div className="space-y-8">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">The Lab</h1>
-        <p className="mt-1 max-w-3xl text-sm leading-relaxed text-muted-foreground">
+        <p className="mt-1 max-w-5xl text-sm leading-relaxed text-muted-foreground">
           How the crew sets up a box, what is on it, and the sheet everybody keeps open on the second screen.
         </p>
       </div>

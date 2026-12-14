@@ -1,14 +1,19 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "@fontsource-variable/geist";
+@import "@fontsource-variable/jetbrains-mono";
+@import "@fontsource/vt323";
 
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
     --font-heading: var(--font-sans);
-    --font-sans: 'Geist Variable', sans-serif;
-    --font-mono: ui-monospace, 'Cascadia Code', 'JetBrains Mono', Consolas, monospace;
+    --font-sans: 'JetBrains Mono Variable', ui-monospace, Consolas, monospace;
+    --font-mono: 'JetBrains Mono Variable', ui-monospace, Consolas, monospace;
+    --font-display: 'VT323', 'JetBrains Mono Variable', monospace;
+    --color-heading: var(--heading);
+    --color-faint: var(--faint);
+    --color-good: var(--good);
     --color-sidebar-ring: var(--sidebar-ring);
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -49,73 +54,94 @@
     --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/* black, warm text, amber for "you are here", green for released */
 :root {
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.52 0.16 150);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
-    --destructive: oklch(0.577 0.245 27.325);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.708 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --radius: 0.625rem;
-    --sidebar: oklch(0.985 0 0);
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.205 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.708 0 0);
+    color-scheme: dark;
+    --background: #0b0b0a;
+    --foreground: #c9c2b0;
+    --heading: #f2ead6;
+    --faint: #5a564b;
+    --good: #7ee08a;
+    --card: #100f0d;
+    --card-foreground: #c9c2b0;
+    --popover: #121210;
+    --popover-foreground: #c9c2b0;
+    --primary: #ffb000;
+    --primary-foreground: #0b0b0a;
+    --secondary: #1a1916;
+    --secondary-foreground: #f2ead6;
+    --muted: #1a1916;
+    --muted-foreground: #8a8476;
+    --accent: #1a1916;
+    --accent-foreground: #f2ead6;
+    --destructive: #ff6b5a;
+    --border: #2a2823;
+    --input: #3a372f;
+    --ring: #ffb000;
+    --chart-1: #ffb000;
+    --chart-2: #7ee08a;
+    --chart-3: #7fd4ff;
+    --chart-4: #ff8f6b;
+    --chart-5: #8a8476;
+    --radius: 0;
+    --sidebar: #100f0d;
+    --sidebar-foreground: #c9c2b0;
+    --sidebar-primary: #ffb000;
+    --sidebar-primary-foreground: #0b0b0a;
+    --sidebar-accent: #1a1916;
+    --sidebar-accent-foreground: #f2ead6;
+    --sidebar-border: #2a2823;
+    --sidebar-ring: #ffb000;
 }
 
-.dark {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.82 0.19 150);
-    --primary-foreground: oklch(0.18 0.03 150);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.488 0.243 264.376);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: oklch(0.556 0 0);
+/* the same palette on paper: amber darkens so it still reads as text */
+.light {
+    color-scheme: light;
+    --background: #f4efe3;
+    --foreground: #2b2822;
+    --heading: #0b0b0a;
+    --faint: #a39d8d;
+    --good: #2a6e34;
+    --card: #ece6d6;
+    --card-foreground: #2b2822;
+    --popover: #faf6ec;
+    --popover-foreground: #2b2822;
+    --primary: #8f5a00;
+    --primary-foreground: #ffffff;
+    --secondary: #e4dcc8;
+    --secondary-foreground: #0b0b0a;
+    --muted: #e4dcc8;
+    --muted-foreground: #5f5a4e;
+    --accent: #e4dcc8;
+    --accent-foreground: #0b0b0a;
+    --destructive: #b3261e;
+    --border: #d6cdb6;
+    --input: #bfb49a;
+    --ring: #8f5a00;
+    --chart-1: #8f5a00;
+    --chart-2: #2a6e34;
+    --chart-3: #1f5f8b;
+    --chart-4: #a4462a;
+    --chart-5: #5f5a4e;
+    --sidebar: #ece6d6;
+    --sidebar-foreground: #2b2822;
+    --sidebar-primary: #8f5a00;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #e4dcc8;
+    --sidebar-accent-foreground: #0b0b0a;
+    --sidebar-border: #d6cdb6;
+    --sidebar-ring: #8f5a00;
+}
+
+/* the debugger, crew chat and streak use fixed Tailwind shades picked for black; darken them on paper */
+.light {
+    --color-amber-400: #8f5a00;
+    --color-amber-500: #8f5a00;
+    --color-yellow-400: #6b5200;
+    --color-sky-400: #1f5f8b;
+    --color-emerald-400: #2a6e34;
+    --color-emerald-500: #2a6e34;
+    --color-red-400: #b3261e;
 }
 
 @layer base {
@@ -130,6 +156,7 @@
     }
   html {
     @apply font-sans;
+    scrollbar-color: var(--input) var(--background);
     }
 }
 /* settings from the header: calm = no motion, big = larger text */
