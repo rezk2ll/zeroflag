@@ -6,17 +6,17 @@ import { BPM, LOOP_FROM, SONG, STEPS_PER_BAR, hertz, midiOf, nextStep, stepSecon
 describe('the house tune', () => {
   it('is whole bars, and loops on a bar line after the intro', () => {
     expect(SONG.length % STEPS_PER_BAR).toBe(0)
-    expect(SONG.length).toBe(24 * STEPS_PER_BAR)
+    expect(SONG.length).toBe(20 * STEPS_PER_BAR)
     expect(LOOP_FROM).toBe(4 * STEPS_PER_BAR)
     expect(nextStep(0)).toBe(1)
     expect(nextStep(SONG.length - 1)).toBe(LOOP_FROM)
-    expect(Math.round(SONG.length * stepSeconds)).toBe(Math.round((24 * 4 * 60) / BPM)) // about 46 seconds
+    expect(Math.round(SONG.length * stepSeconds)).toBe(63) // twenty slow bars: about a minute
+    expect(BPM).toBeLessThan(90)
   })
-  it('stays in A minor and inside the range a square wave sounds good in', () => {
+  it('stays in A minor and out of the shrill octaves', () => {
     const scale = new Set([9, 11, 0, 2, 4, 5, 7]) // A B C D E F G
     for (const step of SONG)
       for (const n of step) {
-        if (n.ch === 'kick' || n.ch === 'snare' || n.ch === 'hat') continue
         expect(scale.has(n.midi % 12), `${n.ch} ${n.midi}`).toBe(true)
         expect(n.midi).toBeGreaterThanOrEqual(midiOf('E1'))
         expect(n.midi).toBeLessThanOrEqual(midiOf('B5'))
@@ -32,9 +32,14 @@ describe('the house tune', () => {
       }
     })
   })
-  it('starts with the arpeggio alone, and has every channel by the time it loops', () => {
+  it('starts with the broken chords alone, then all three voices', () => {
     expect(new Set(SONG.slice(0, LOOP_FROM).flat().map((n) => n.ch))).toEqual(new Set(['arp']))
-    expect(new Set(SONG.flat().map((n) => n.ch))).toEqual(new Set(['arp', 'bass', 'lead', 'kick', 'snare', 'hat']))
+    expect(new Set(SONG.flat().map((n) => n.ch))).toEqual(new Set(['arp', 'bass', 'lead'])) // and no drums
+  })
+  it('is slow and sparse: melody notes last at least an eighth, most of them much longer', () => {
+    const lead = SONG.flat().filter((n) => n.ch === 'lead')
+    expect(Math.min(...lead.map((n) => n.len))).toBeGreaterThanOrEqual(2)
+    expect(lead.reduce((a, n) => a + n.len, 0) / lead.length).toBeGreaterThan(4)
   })
   it('knows its notes', () => {
     expect(midiOf('A4')).toBe(69)
