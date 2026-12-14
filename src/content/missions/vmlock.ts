@@ -443,6 +443,7 @@ To test your hash: stop at \`1400013A0\` and read r0 at \`[rsi+C0]\`. For \`kest
       intro: 'Write the keygen and make a serial for each name: `XXXXXXXX-XXXXXXXX`.',
       names: ['kestrel', 'mov_eax', 'patchwork'],
       serialFor: vmlockSerial,
+      ignoreCase: true,
       hints: [
         'Test with `abc` first: the right serial is `473A351F-AAACEEB4`. The real program accepts it.',
         'The hash, per character with index i: `h = ((rol(h ^ c, 9) + i) * 0x45D9F3B) & 0xFFFFFFFF`, starting from `0xC0FFEE11`.',

@@ -361,6 +361,7 @@ You cannot set a breakpoint on \`180001404\` and read R9. That was the whole poi
       intro: 'Write it from the listing. Test each serial in a plain console in the VM, driver running, no debugger: `ring64.exe NAME SERIAL`.',
       names: ['offby1', 'mov_eax', 'nfo'],
       serialFor: (name: string) => ringSerial(name),
+      ignoreCase: true,
       hints: [
         'For `kestrel` the serial is `DFFB0D6D-CD2C0760`.',
         'Order inside the loop: add the letter, multiply, then xor with the shifted value. The shift is a logical one: no sign bit comes in from the left.',

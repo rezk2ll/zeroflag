@@ -364,6 +364,7 @@ Everything is modulo 2^32. Your test value: the hash of \`kestrel\` is \`049F5EA
       intro: 'Write the keygen and make a serial for each name: `XXXXXXXX-XXXXXXXX`.',
       names: ['kestrel', 'mov_eax', 'patchwork'],
       serialFor: flatSerial,
+      ignoreCase: true,
       hints: [
         'Test with `abc` first: the right serial is `39D34D87-5938946B`. The real program accepts it. You already know the first half for kestrel: `405AB1EF`.',
         'The loop in Python: `h = ((h ^ c) * 0x1000193) & 0xFFFFFFFF`, then for odd i `h = (rol(h, 5) + i) & 0xFFFFFFFF`, for even i `h ^= h >> 13`. The first character has i = 0, which is even.',

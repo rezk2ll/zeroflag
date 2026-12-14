@@ -387,6 +387,7 @@ The hash starts at \`4E414E30\`. Per letter: upper-case it if it is \`a\` to \`z
       intro: 'Write it from the listing, and check each serial on the untouched `nano64.exe` in a console.',
       names: ['offby1', 'mov_eax', 'nfo'],
       serialFor: nanoSerial,
+      ignoreCase: true,
       hints: [
         'For `kestrel` the serial is `726CE78A-01161046`. You fished the first half in the last step.',
         'Positions count from 0: the first letter gets the `add`, the second the `xor`. Cut to 32 bits after the multiply and after the add.',

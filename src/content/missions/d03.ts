@@ -196,6 +196,7 @@ The typed serial is put in capitals before the compare, so lower case goes throu
       intro: 'kestrel’s box shows machine ID `C0DE5EED`. Serials for these names, for that machine.',
       names: ['kestrel', 'patchwork', '@handle'],
       serialFor: (n: string) => timeclockSerial(n, D03_ID),
+      ignoreCase: true,
       hints: [
         'Name part: the WeekPlanner sum with K = `3E9`. `abc` gives `198195`.',
         'ID part for `C0DE5EED`: `G9PA8-F9BAS-E9F5F-MZNLF-LZSF5`. It is the same for every name.',

@@ -383,6 +383,7 @@ Per character: \`h = rol(h ^ c, 11) * 1000193h + 9E37h\`. You have a test value:
       intro: 'Write the keygen and make a serial for each name: `XXXXXXXX-XXXXXXXX`.',
       names: ['kestrel', 'mov_eax', 'patchwork'],
       serialFor: mbaSerial,
+      ignoreCase: true,
       hints: [
         'Test with `abc` first: the right serial is `FD73593E-0B9373D3`. The real program accepts it.',
         'The hash in Python, per byte c of the name: `h = (rol(h ^ c, 11) * 0x1000193 + 0x9E37) & 0xFFFFFFFF`, starting from `0x811C9DC5`, with `rol = lambda v, n: ((v << n) | (v >> (32 - n))) & 0xFFFFFFFF`.',

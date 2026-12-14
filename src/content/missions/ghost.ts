@@ -325,6 +325,7 @@ The name is upper-cased first. \`kestrel\` and \`KESTREL\` get the same serial.
       intro: 'Write the keygen from the listing: upper-case the name, CRC-32, the two formulas. Check each serial on the real program in a console.',
       names: ['offby1', 'mov_eax', 'nfo'],
       serialFor: ghostSerial,
+      ignoreCase: true,
       hints: [
         'First half: `crc ^ 6B10C5ED`. Second half: `rol(crc, 11) * 01000193 + length + 6B10C5ED`, cut to 32 bits.',
         '`crc = zlib.crc32(name.upper().encode())`. Rotate left by 11: `((crc << 11) | (crc >> 21)) & 0xFFFFFFFF`.',

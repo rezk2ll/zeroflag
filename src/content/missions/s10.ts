@@ -318,6 +318,7 @@ And the key file? Still not there, and nobody asks.
       intro: 'The crew wants a keygen as well. The key file is `buttonsmith.key` next to the exe: a `[Key]` section with `Name=` and `Code=`. The code is `BS64-XXXXXXXX-YYYY`. The first check (`140001730`) only compares up to the X part. The double check (`140001260`) compares the Y part. Both are computed from the name in upper case.',
       names: ['kestrel', 'mov_eax', 'patchwork'],
       serialFor: buttonsmithKey,
+      ignoreCase: true,
       hints: [
         'X: start with `811C9DC5`. For every character: XOR it in, then multiply by `01000193`, kept to 32 bits. Eight hex digits.',
         'Y: start with `35`. For every character: multiply by 31 and add the character. The low 16 bits, four hex digits.',

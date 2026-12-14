@@ -402,6 +402,7 @@ To test your hash before you go on: stop at \`140001290\` and read r2 at \`[rsi+
         intro: 'Write the keygen and make a serial for each name. The format is two hex numbers of 8 digits with a dash: `XXXXXXXX-XXXXXXXX`.',
         names: ['kestrel', 'mov_eax', 'patchwork'],
         serialFor: vmcrackSerial,
+        ignoreCase: true,
         hints: [
           'Test your keygen with `abc` first: the right serial is `08AEEA2F-21766B7E`. The real program accepts it.',
           'In Python, 32-bit rotate left: `rol = lambda v, n: ((v << n) | (v >> (32 - n))) & 0xFFFFFFFF`. Rotate right by n is rotate left by 32 - n. Put `& 0xFFFFFFFF` after every multiply, add and subtract.',

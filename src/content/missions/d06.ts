@@ -238,6 +238,7 @@ It costs you the setup, and it grows with every API the code calls. Emulate the 
       intro: 'Run `python relay_emu.py relay64.exe NAME` for each of these. No reversing of the mixing rounds needed, and none done.',
       names: ['patchwork', 'Lena', '@handle'],
       serialFor: (n: string) => relaySerial(n),
+      ignoreCase: true,
       hints: [
         '`pip install unicorn`, then the script and `relay64.exe` in one folder.',
         '`kestrel` gives `F9C5-B2F9-C155`. If yours differs, one of the five pieces is off.',

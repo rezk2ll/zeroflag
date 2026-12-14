@@ -280,6 +280,7 @@ You could write a proper model for \`strtoul\` and hook it in. Usually the bette
       intro: 'Run either script for each name and paste the key. `python tumbler_z3.py NAME` needs no file; the angr one wants `tumbler64.exe` next to it.',
       names: ['patchwork', 'Lena', '@handle'],
       serialFor: (n: string) => tumblerKey(n),
+      ignoreCase: true,
       hints: [
         '`pip install z3-solver`, then `python tumbler_z3.py patchwork`.',
         '`kestrel` gives `41211F83-808234E3`. If yours differs, compare your rounds with the pseudo-code line by line.',
