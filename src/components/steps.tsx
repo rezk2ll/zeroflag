@@ -8,6 +8,7 @@ import { Rich, inline } from '@/lib/rich'
 import { serialMatches } from '@/lib/serial'
 import { run, type SimProgram, type SimState } from '@/lib/sim'
 import { useProgress } from '@/lib/store'
+import { checkUpload } from '@/lib/upload'
 import { cn } from '@/lib/utils'
 import type { ChatLine, Run64, Speaker, Step } from '@/content/types'
 
@@ -339,7 +340,7 @@ export function UploadStep({ step, onDone, onHint, done }: { step: StepOf<'uploa
     if (!f) return
     setName(f.name)
     if (f.size > 8 << 20) return setMsg('Way too big. That is not the file.')
-    const err = step.check(new Uint8Array(await f.arrayBuffer()))
+    const err = checkUpload(step, new Uint8Array(await f.arrayBuffer()))
     setMsg(err)
     if (!err) onDone()
   }
