@@ -25,6 +25,11 @@
     "sha256": "e246cdf1d84f91e70a84ba850cfa5a0b79c378ebf42863c22d51ad0f0b807bbe"
   },
   {
+    "file": "courier64.exe",
+    "size": 73728,
+    "sha256": "7b15ec7814680922e8cfd3d2e3cbfc9c73919199dddcc3c711f82f92c05beb35"
+  },
+  {
     "file": "crackme64net.exe",
     "size": 6144,
     "sha256": "be19d9aa159f979ed5eeee72e177973600b4af56d99639694d5c1deb3acfe3d5"
@@ -33,6 +38,11 @@
     "file": "diskdoctor64.exe",
     "size": 75776,
     "sha256": "e532d202b06be4aec3a42ec92891fe0ac685c3dfb60c2e9cb662ae25a07e0470"
+  },
+  {
+    "file": "dropper64.exe",
+    "size": 79360,
+    "sha256": "93899f4c310f12a4a91ee934c120911825a5d07cfd664aa08a34b729ff73b02a"
   },
   {
     "file": "flat64.exe",
@@ -53,6 +63,16 @@
     "file": "ghost64.exe",
     "size": 5632,
     "sha256": "9838d25dfa4611053efe5a95d73a3decd4c10e239497cd2c2780c23d08d02883"
+  },
+  {
+    "file": "glasshouse64.exe",
+    "size": 89600,
+    "sha256": "b09703c42b0af319d024b8e46a51b7ca2e5c3a76d613df18f0e186d9f6dc6212"
+  },
+  {
+    "file": "greets64.exe",
+    "size": 73216,
+    "sha256": "c4e2519f05e8016b2d94d6489c783484454b317cd31f78d7d30ea0ff856033e2"
   },
   {
     "file": "guard64.exe",
@@ -100,9 +120,19 @@
     "sha256": "02a4ecb1cc4143ec6253400a5bf1c1c1577ffd8e46b05b99592184ad709b1de8"
   },
   {
+    "file": "lockbox64.exe",
+    "size": 74752,
+    "sha256": "b9ecb3551040289c7fd9b385e049f0eeccfbc216bdc5faa0eb299704721a8a48"
+  },
+  {
     "file": "mailbackup64.exe",
     "size": 81920,
     "sha256": "d5857dc3e1131c4d51daa0a35191ecbf280a046453e54176cf34a4c507a3514a"
+  },
+  {
+    "file": "maze64.exe",
+    "size": 85504,
+    "sha256": "8e264b74130ec143a1258ff69cfcef065e472ad9094d0b62c9e11241bf73bced"
   },
   {
     "file": "mbacheck64.exe",
@@ -133,6 +163,16 @@
     "file": "notekeeper64.exe",
     "size": 81408,
     "sha256": "5b06b2c36b0716295183170129958fdd3b26d9e16635e3e98992544d9c850e9e"
+  },
+  {
+    "file": "notes64_v10.exe",
+    "size": 74752,
+    "sha256": "d263251ef4bdafbc9c478d0fc99e87886d7212a7de3a2e6dcc7f2256aea40be7"
+  },
+  {
+    "file": "notes64_v11.exe",
+    "size": 74752,
+    "sha256": "01fbaa07c8be6c4bc8934c309543cc122aa6517c4da0e47404504757d4c7c259"
   },
   {
     "file": "opaque64.exe",
@@ -190,6 +230,11 @@
     "sha256": "58f061ec1383e6006a60f027b62725547c41a90b1bf2501f1f471822642e2ea9"
   },
   {
+    "file": "relay64.exe",
+    "size": 73728,
+    "sha256": "36798c256c6a980e679c189a805d796c33262d70dddd474bf0806bb7c8d49d56"
+  },
+  {
     "file": "remind64.exe",
     "size": 82432,
     "sha256": "6f3fb3941b19974688d223e962c77f96637232bd03bc6b5960b3b20e0aad3de0"
@@ -225,6 +270,11 @@
     "sha256": "89a29ae98e58b63fe788d2314d29138485ff3afd148929125eaf372ca41fb58f"
   },
   {
+    "file": "sprite64.exe",
+    "size": 74752,
+    "sha256": "81ccf09909e498acdf7ec25d4386072c85f5d5736c7b4b8c20a79a47f05cde64"
+  },
+  {
     "file": "spyguard64.exe",
     "size": 82944,
     "sha256": "ab856e1e85c9c3915b85b102f8d81a26ead32ded84f388aa84c456a506dfc27e"
@@ -253,6 +303,11 @@
     "file": "trigger64.exe",
     "size": 83456,
     "sha256": "c62ff503087c25f19130c00fe80c9091a6d1b547589c2abaf4efd6ec999a88cb"
+  },
+  {
+    "file": "tumbler64.exe",
+    "size": 73728,
+    "sha256": "cbb42b49526b095f3ad5397d3072764835c05fde33a24d769687fa6a2e29ad8a"
   },
   {
     "file": "typewriter64.exe",
@@ -298,6 +353,11 @@
     "file": "weekplanner64.exe",
     "size": 77824,
     "sha256": "95ea7bbfceb68623fbb42434750481ec083c4282c559c6de741e335007b7079d"
+  },
+  {
+    "file": "whisper64.exe",
+    "size": 75264,
+    "sha256": "8bb0d6acc5002efe06d8546fdfa2a50f1f14d79aa4cfdd59faef2b6c758e2c03"
   },
   {
     "file": "worldclock64.exe",
