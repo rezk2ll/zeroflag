@@ -235,7 +235,7 @@ Below is a debugger. The code is in the middle, the registers are on the right. 
 
 It works like **x64dbg**, the debugger you will use on real programs, with the same keys.
 `,
-        task: 'Click the debugger, then press **F8** (or the Step button) until the program is finished. Watch the registers turn red when they change.',
+        task: 'Press **F8** (or the Step button) until the program is finished. Watch the registers turn red when they change.',
         program: add,
         goal: (s) => s.status === 'done',
         ask: { question: 'What is in `eax` at the end? (as the debugger shows it)', answer: '10' },
