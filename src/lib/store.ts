@@ -17,7 +17,7 @@ export interface Progress {
   streak: { day: string; count: number }
   settings: Settings
   /** background tune: off until the student turns it on */
-  music: { on: boolean; volume: number }
+  music: { on: boolean; volume: number; track: string }
 }
 
 const KEY = 'reverse-academy-v1'
@@ -28,7 +28,7 @@ const fresh: Progress = {
   step: {},
   streak: { day: '', count: 0 },
   settings: { focus: false, calm: false, bigText: false, light: false },
-  music: { on: false, volume: 50 },
+  music: { on: false, volume: 50, track: 'last-page' },
 }
 
 function load(): Progress {
