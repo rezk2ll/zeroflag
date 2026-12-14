@@ -1,15 +1,16 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { Settings2, Volume2, VolumeX } from 'lucide-react'
+import { Settings2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Switch } from '@/components/ui/switch'
 import { Toaster } from '@/components/ui/sonner'
 import { applyLook } from '@/lib/look'
+import { MusicMenu, MusicSwitch } from '@/components/MusicMenu'
 import { applyMusic } from '@/lib/music'
-import { ARTIST, TRACKS, trackOf } from '@/lib/tracks'
+import { ARTIST } from '@/lib/tracks'
 import { NAV, keysOn, navTarget } from '@/lib/navkeys'
-import { actions, rankOf, savedMusic, useProgress, type Settings } from '@/lib/store'
+import { actions, rankOf, useProgress, type Settings } from '@/lib/store'
 import { cn } from '@/lib/utils'
 
 function Toggle({ k, label, hint }: { k: keyof Settings; label: string; hint: string }) {
@@ -23,47 +24,6 @@ function Toggle({ k, label, hint }: { k: keyof Settings; label: string; hint: st
       <Switch checked={p.settings[k]} onCheckedChange={(v) => actions.setting(k, v)} className="mt-1" />
     </label>
   )
-}
-
-function Volume({ className }: { className?: string }) {
-  const p = useProgress()
-  return (
-    <input
-      type="range"
-      min={0}
-      max={100}
-      step={5}
-      value={p.music.volume}
-      onChange={(e) => actions.music({ volume: Number(e.target.value) })}
-      aria-label="Music volume"
-      title={`Volume ${p.music.volume}%`}
-      className={cn('h-1 cursor-pointer accent-primary', className)}
-    />
-  )
-}
-
-function Tunes({ className }: { className?: string }) {
-  const p = useProgress()
-  return (
-    <select
-      value={trackOf(p.music.track).id}
-      onChange={(e) => actions.music({ track: e.target.value })}
-      aria-label="Tune"
-      className={cn('cursor-pointer rounded border bg-background px-2 py-1 text-sm text-foreground', className)}
-    >
-      {TRACKS.map((t) => (
-        <option key={t.id} value={t.id}>
-          {t.name}
-        </option>
-      ))}
-    </select>
-  )
-}
-
-/** the tune starts inside the click itself: browsers refuse sound that no click or key asked for */
-function toggleMusic(on: boolean) {
-  actions.music({ on })
-  applyMusic({ ...savedMusic(), on }, true)
 }
 
 export function AppShell() {
@@ -140,13 +100,7 @@ export function AppShell() {
                 </>
               )}
             </div>
-            <div className="flex items-center gap-2">
-              <Button variant="ghost" size="icon" aria-label={p.music.on ? 'Music off' : 'Music on'} aria-pressed={p.music.on} title={p.music.on ? 'Music off' : 'Music on'} onClick={() => toggleMusic(!p.music.on)}>
-                {p.music.on ? <Volume2 className="text-primary" /> : <VolumeX />}
-              </Button>
-              {p.music.on && <Tunes className="hidden max-w-48 lg:block" />}
-              {p.music.on && <Volume className="hidden w-20 sm:block" />}
-            </div>
+            <MusicMenu />
             <Dialog onOpenChange={() => setConfirm(false)}>
               <DialogTrigger asChild>
                 <Button variant="ghost" size="icon" aria-label="Settings">
@@ -166,13 +120,9 @@ export function AppShell() {
                   <div className="flex items-start justify-between gap-4 py-2">
                     <span>
                       <span className="block text-sm font-medium">Music</span>
-                      <span className="block text-sm text-muted-foreground">Chip tunes by {ARTIST}, who gave them to the public domain. From modarchive.org.</span>
-                      <span className="mt-3 flex flex-wrap items-center gap-3">
-                        <Tunes />
-                        <Volume className="w-32" />
-                      </span>
+                      <span className="block text-sm text-muted-foreground">Chip tunes by {ARTIST}, who gave them to the public domain. Tracks and volume are in the speaker menu.</span>
                     </span>
-                    <Switch checked={p.music.on} onCheckedChange={toggleMusic} aria-label="Music" className="mt-1" />
+                    <MusicSwitch className="mt-1" />
                   </div>
                   <div className="flex items-center justify-between gap-4 pt-3">
                     <span className="text-sm text-muted-foreground">Progress is saved in this browser only.</span>

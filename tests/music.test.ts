@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { gainOf } from '@/lib/music'
-import { TRACKS, fileOf, trackOf } from '@/lib/tracks'
+import { TRACKS, fileOf, neighbour, trackOf } from '@/lib/tracks'
 
 describe('the jukebox', () => {
   it('lists twelve tracks, each once', () => {
@@ -16,6 +16,13 @@ describe('the jukebox', () => {
     expect(trackOf('keygen_wraith').name).toBe('Keygen Wraith')
     expect(trackOf('last-page').id).toBe('lost_without')
     expect(trackOf('').id).toBe('lost_without')
+  })
+  it('goes to the next and the previous track, round the ends of the list', () => {
+    expect(neighbour('lost_without', 1).id).toBe('sleepy_snow')
+    expect(neighbour('sleepy_snow', -1).id).toBe('lost_without')
+    expect(neighbour('lost_without', -1).id).toBe('keygen_wraith')
+    expect(neighbour('keygen_wraith', 1).id).toBe('lost_without')
+    expect(neighbour('gone', 1).id).toBe('sleepy_snow') // an unknown choice counts as the first track
   })
   it('ships exactly the listed files and nothing else', () => {
     const shipped = readdirSync('public/music').filter((f) => f.endsWith('.xm')).sort()
