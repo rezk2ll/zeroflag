@@ -296,6 +296,7 @@ Test: the licence for \`abc\` starts with \`A0C3A52AD5D1EDA8\` and ends with \`E
       intro: 'Sign a licence for each name with the crew key: 256 hex digits each.',
       names: ['kestrel', 'mov_eax', 'patchwork'],
       serialFor: rsaLicence,
+      ignoreCase: true,
       hints: [
         'kestrel’s licence from Blinksoft does not count here: the patched program no longer accepts it. Sign a new one.',
         'The licence for kestrel starts with `0E69D77C07F444DA` and ends with `D4C03D4C`.',

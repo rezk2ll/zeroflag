@@ -273,6 +273,7 @@ Follow \`g_table\` (double-click) to the table itself, at file offset \`D890\`:
       intro: 'Serials for the crew. Capitals, skip spaces, `c * 2500 - 1` each, sum, `WPK-` in front.',
       names: ['kestrel', 'Off By One', '@handle'],
       serialFor: (n: string) => weekplannerSerial(n),
+      ignoreCase: true,
       hints: [
         '`a = sum(c * 0x9C4 - 1 for c in name.upper().encode() if c != 0x20)`, kept to 32 bits.',
         '`"WPK-%u" % a`. `Lena` gives `WPK-719996`.',

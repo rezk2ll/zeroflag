@@ -84,6 +84,8 @@ export type Step =
       /** names the student must produce serials for; '@handle' means their own handle */
       names: string[]
       serialFor: (name: string) => string
+      /** only when the target itself compares without case */
+      ignoreCase?: boolean
       hints: string[]
       win: string
     }

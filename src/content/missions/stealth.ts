@@ -303,6 +303,7 @@ Try it: run the script once as it is, and once with \`bp 14000113E\` replaced by
       intro: 'Same routine, other names: change the name in the `init` line, run to the entry point, run the script, read the serial. Check each one in a normal console before you paste it.',
       names: ['offby1', 'mov_eax', 'nfo'],
       serialFor: antidebugSerial,
+      ignoreCase: true,
       hints: [
         'Format `XXXXXXXX-XXXXXXXX`, eight digits each side. The script logs two 16-digit numbers: take the low 8 of each and keep leading zeros.',
         'A serial that the program accepts under the debugger and refuses in a console means one check still fires. The key at `140015000` must still be `B11C50F7` at the compare.',

@@ -365,6 +365,7 @@ Your test values: the hash of \`kestrel\` is \`237E629B\` and the hash of \`patc
       intro: 'Write the keygen and make a serial for each name: `XXXXXXXX-XXXXXXXX`.',
       names: ['kestrel', 'mov_eax', 'patchwork'],
       serialFor: opaqueSerial,
+      ignoreCase: true,
       hints: [
         'Test with `abc` first: the right serial is `0DE62F5B-4121A153`. The real program accepts it.',
         'If only patchwork is refused, your keygen is missing decision (2). In Python: `if ((h * h) & 0xFFFFFFFF) % 7 == 3: k = 0x7A69C0DE`. The `& 0xFFFFFFFF` must come before the `% 7`.',

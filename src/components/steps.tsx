@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Debugger } from '@/components/Debugger'
 import { Rich, inline } from '@/lib/rich'
+import { serialMatches } from '@/lib/serial'
 import { run, type SimProgram, type SimState } from '@/lib/sim'
 import { useProgress } from '@/lib/store'
 import { cn } from '@/lib/utils'
@@ -376,7 +377,7 @@ export function SerialStep({ step, onDone, onHint, done }: { step: StepOf<'seria
   const names = step.names.map((n) => (n === '@handle' ? handle : n))
   const [vals, setVals] = useState<string[]>(() => names.map(() => ''))
   const [checked, setChecked] = useState(false)
-  const ok = names.map((n, i) => vals[i].trim().toUpperCase() === step.serialFor(n).toUpperCase())
+  const ok = names.map((n, i) => serialMatches(step, n, vals[i]))
   const submit = () => {
     setChecked(true)
     if (ok.every(Boolean)) onDone()

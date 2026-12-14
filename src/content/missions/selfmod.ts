@@ -288,6 +288,7 @@ To watch it live: \`bph 140016000, x\`. When it stops, the line reads \`mov eax,
       intro: 'From the listing. Test in a plain console: `selfmod64.exe NAME SERIAL`.',
       names: ['offby1', 'mov_eax', 'nfo'],
       serialFor: selfmodSerial,
+      ignoreCase: true,
       hints: [
         'For `kestrel` the serial is `AB7BD553-E9EE7F60`.',
         'Per letter: xor into h, rotate left 5, multiply by `9E3779B1`, cut to 32 bits. Start `5AFEC0DE`. Letters go in as typed.',
