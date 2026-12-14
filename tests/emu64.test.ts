@@ -67,6 +67,20 @@ describe('reverseme64.exe in the browser CPU', () => {
     expect(Array.from(e.bytes(0x140001040, 5))).toEqual([0xe9, 0x9a, 0, 0, 0])
     expect(e.exitCode).toBe(0)
   })
+  it('F7 on a Windows call runs it in one step and says why', () => {
+    const e = new Emu(file, { start: START })
+    e.run(new Set([0x14000103a]))
+    e.stepInto()
+    expect(e.rip).toBe(0x140001040)
+    expect(e.note).toMatch(/^CreateFileA is Windows code/)
+    expect(e.note).toMatch(/CreateFileA\("Keyfile.dat"\)/)
+  })
+  it('F7 on a plain instruction is a plain step', () => {
+    const e = new Emu(file, { start: START })
+    e.stepInto()
+    expect(e.rip).toBe(0x140001001)
+    expect(e.note).not.toMatch(/Windows code/)
+  })
   it('bytes that are no instruction crash the program, with the address', () => {
     const e = go({}, (x) => x.patch(0x140001040, [0x06], false)) // 06 is not valid in 64-bit code
     expect(e.status).toBe('crashed')

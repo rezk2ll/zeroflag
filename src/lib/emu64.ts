@@ -409,6 +409,14 @@ export class Emu {
       this.note = e.message
     }
   }
+  /** F7: a Windows function lives in a DLL this page never loads, so there is no code to follow: say so instead of looking like F8 */
+  stepInto(): void {
+    const call = this.decode(this.rip).flow === 'call'
+    const n = this.calls.length
+    this.step()
+    if (call && this.calls.length > n && this.status === 'paused')
+      this.note = `${this.calls[n].split('(')[0]} is Windows code, inside a DLL this page does not load, so Into ran it in one step. In x64dbg, F7 here walks into that DLL's code. ${this.note}`
+  }
   /** F8: like step, but a call into the program's own code runs until it comes back */
   stepOver(): void {
     const i = this.decode(this.rip)
