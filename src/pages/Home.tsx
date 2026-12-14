@@ -1,147 +1,212 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, Check, Clock, Hourglass, Lock, Play } from 'lucide-react'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { Progress } from '@/components/ui/progress'
-import { ACTS, PLAYABLE, unlocked, type MissionMeta as Mission } from '@/content/acts'
-import { actions, rankOf, useProgress } from '@/lib/store'
+import { ACTS, ALL, PLAYABLE, unlocked, type MissionMeta as Mission } from '@/content/acts'
+import { releaseNumbers, textBar } from '@/lib/release'
+import { actions, RANKS, rankOf, useProgress } from '@/lib/store'
 import { cn } from '@/lib/utils'
+
+const LOGO = `███████╗███████╗██████╗  ██████╗ ███████╗██╗      █████╗  ██████╗
+╚══███╔╝██╔════╝██╔══██╗██╔═══██╗██╔════╝██║     ██╔══██╗██╔════╝
+  ███╔╝ █████╗  ██████╔╝██║   ██║█████╗  ██║     ███████║██║  ███╗
+ ███╔╝  ██╔══╝  ██╔══██╗██║   ██║██╔══╝  ██║     ██╔══██║██║   ██║
+███████╗███████╗██║  ██║╚██████╔╝██║     ███████╗██║  ██║╚██████╔╝
+╚══════╝╚══════╝╚═╝  ╚═╝ ╚═════╝ ╚═╝     ╚══════╝╚═╝  ╚═╝ ╚═════╝`
+  // the shadow strokes blur at body sizes: keep the solid blocks
+  .replace(/[╔╗╚╝═║]/g, ' ')
+  .trimEnd()
+
+const ORDER = ALL.map((m) => m.id)
 
 function Welcome() {
   const [name, setName] = useState('')
   const clean = name.replace(/[^\x21-\x7e]/g, '').slice(0, 16)
   const ok = clean.length >= 2
   return (
-    <Card className="border-primary/40">
-      <CardHeader>
-        <CardTitle className="text-xl">OFFBY1 is recruiting.</CardTitle>
-        <CardDescription className="text-[15px] leading-relaxed">
-          The crew is one reverser short. You come in as a lurker with a debugger and one small job: a check to patch. Clear it and the jobs
-          get bigger. Serials, keygens, packers, then the protections that ship today. Nobody asks what you know. They look at what you
-          release.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <form
-          className="flex flex-wrap items-center gap-2"
-          onSubmit={(e) => {
-            e.preventDefault()
-            if (ok) actions.setHandle(clean)
-          }}
-        >
-          <label htmlFor="handle" className="text-sm font-medium">
-            Pick your handle:
-          </label>
-          <Input id="handle" value={clean} onChange={(e) => setName(e.target.value)} placeholder="like n0p or byte_bandit" className="w-56 font-mono" spellCheck={false} autoComplete="off" />
-          <Button type="submit" disabled={!ok}>
-            Join the crew <ArrowRight />
-          </Button>
-        </form>
-      </CardContent>
-    </Card>
+    <section aria-labelledby="recruit" className="space-y-4 border-[3px] border-double border-primary p-5 sm:p-6">
+      <div className="text-muted-foreground">─── OFFBY1 IS RECRUITING ───</div>
+      <h2 id="recruit" className="sr-only">
+        OFFBY1 is recruiting
+      </h2>
+      <p className="max-w-5xl leading-relaxed">
+        The crew is one reverser short. You come in as a lurker with a debugger and one small job: a check to patch. Clear it and the jobs get
+        bigger. Serials, keygens, packers, then the protections that ship today. Nobody asks what you know. They look at what you release.
+      </p>
+      <form
+        className="flex flex-wrap items-center gap-3"
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (ok) actions.setHandle(clean)
+        }}
+      >
+        <label htmlFor="handle" className="text-heading">
+          handle:
+        </label>
+        <Input id="handle" value={clean} onChange={(e) => setName(e.target.value)} placeholder="like n0p or byte_bandit" className="w-56" spellCheck={false} autoComplete="off" />
+        <Button type="submit" size="lg" disabled={!ok} className="font-bold">
+          &gt; JOIN THE CREW_
+        </Button>
+      </form>
+    </section>
   )
 }
 
-function Row({ m, open, done }: { m: Mission; open: boolean; done: boolean }) {
-  const soon = m.status === 'soon'
-  const inner = (
-    <div className={cn('flex items-center gap-3 rounded-lg border px-3 py-2.5', open && 'hover:bg-accent', (!open || soon) && 'opacity-60', done && 'border-primary/30')}>
-      <span className={cn('flex size-7 shrink-0 items-center justify-center rounded-full', done ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground')}>
-        {done ? <Check className="size-4" /> : soon ? <Hourglass className="size-3.5" /> : open ? <Play className="size-3.5" /> : <Lock className="size-3.5" />}
-      </span>
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-baseline gap-x-2">
-          <span className="font-medium">{m.title}</span>
-          {m.target && <span className="text-xs text-muted-foreground">{m.target}</span>}
-        </div>
-        <p className="text-sm text-muted-foreground">{m.brief}</p>
+function Rank({ xp }: { xp: number }) {
+  const rank = rankOf(xp)
+  return (
+    <section aria-labelledby="rank" className="space-y-2">
+      <h2 id="rank" className="text-muted-foreground">
+        ─── RANK ───
+      </h2>
+      <ol className="flex flex-wrap gap-x-5 gap-y-1">
+        {RANKS.map((r, i) => (
+          <li key={r.name} aria-current={i === rank.index ? 'step' : undefined} className={i === rank.index ? 'text-primary uppercase' : i < rank.index ? 'text-muted-foreground' : 'text-faint'}>
+            {i === rank.index && '▶ '}
+            {r.name}
+          </li>
+        ))}
+      </ol>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <span aria-hidden="true" className="tracking-tighter text-primary">
+          {textBar(rank.pct, 26)}
+        </span>
+        <span className="text-muted-foreground">{rank.next ? `${xp} / ${rank.next.xp} XP to ${rank.next.name}` : `${xp} XP. Top of the board.`}</span>
       </div>
-      <div className="hidden shrink-0 items-center gap-2 text-xs text-muted-foreground sm:flex">
-        {soon ? (
-          <Badge variant="outline">in the pipe</Badge>
-        ) : (
-          <>
-            <span className="flex items-center gap-1">
-              <Clock className="size-3" />
-              {m.minutes} min
-            </span>
-            <Badge variant="secondary">{m.xp} XP</Badge>
-          </>
-        )}
+      <p className="text-muted-foreground italic">“{rank.blurb}”</p>
+    </section>
+  )
+}
+
+type State = 'done' | 'next' | 'open' | 'locked' | 'soon'
+const MARK: Record<State, [string, string, string]> = {
+  done: ['[✓]', 'text-good', 'released'],
+  next: ['[>]', 'text-primary', 'next up'],
+  open: ['[ ]', 'text-muted-foreground', 'open'],
+  locked: ['[·]', 'text-faint', 'locked'],
+  soon: ['[~]', 'text-faint', 'in the pipe'],
+}
+
+function Row({ m, state, release, at }: { m: Mission; state: State; release?: number; at?: string }) {
+  const [mark, color, label] = MARK[state]
+  const dim = state === 'locked' || state === 'soon'
+  const inner = (
+    <div className={cn('grid grid-cols-[4.5rem_minmax(0,1fr)] gap-x-4 gap-y-1 px-3 py-2.5 sm:grid-cols-[4.5rem_minmax(0,1fr)_auto]', !dim && 'hover:bg-accent', state === 'next' && 'bg-primary/10 shadow-[inset_3px_0_0_var(--primary)]')}>
+      <span className={color}>
+        <span aria-hidden="true">{mark}</span> <span className="sr-only">{label}:</span>
+        {m.id}
+      </span>
+      <div className="min-w-0">
+        <span className={dim ? 'text-muted-foreground' : 'text-heading'}>{m.title}</span>
+        {m.target && <span className="ml-2 text-xs text-muted-foreground">{m.target}</span>}
+        {!dim && <p className="text-sm text-muted-foreground">{m.brief}</p>}
+      </div>
+      <div className="col-start-2 text-sm text-muted-foreground sm:col-start-3 sm:text-right">
+        {state === 'soon' ? 'in the pipe' : release ? `OFFBY1 #${String(release).padStart(3, '0')} · ${at}` : `${m.minutes} min · ${m.xp} XP`}
       </div>
     </div>
   )
-  return open && !soon ? <Link to={`/m/${m.id}`}>{inner}</Link> : inner
+  return state === 'locked' || state === 'soon' ? inner : <Link to={`/m/${m.id}`}>{inner}</Link>
 }
 
 export default function Home() {
   const p = useProgress()
-  const rank = rankOf(p.xp)
   const isOpen = (m: Mission) => m.status === 'playable' && (unlocked(m.id, p.done) || ACTS.some((a) => a.missions.find((x) => x.status === 'playable')?.id === m.id))
   const next = PLAYABLE.find((m) => !p.done[m.id] && isOpen(m))
-  const doneCount = PLAYABLE.filter((m) => p.done[m.id]).length
+  const nextAct = next && ACTS.find((a) => a.missions.some((m) => m.id === next.id))
+  const releases = releaseNumbers(ORDER, p.done)
+  const state = (m: Mission): State =>
+    m.status === 'soon' ? 'soon' : p.done[m.id] ? 'done' : !p.handle || !isOpen(m) ? 'locked' : m.id === next?.id ? 'next' : 'open'
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-10">
+      <header className="space-y-4">
+        <pre aria-label="ZeroFlag" className="overflow-hidden text-[2.1vw] leading-none text-primary sm:text-[15px]">
+          {LOGO}
+        </pre>
+        <p className="flex flex-wrap gap-x-8 gap-y-1 text-muted-foreground">
+          <span>OFFBY1 presents</span>
+          <span>reverse engineering from zero to hero</span>
+          <span>you learn it by cracking things</span>
+        </p>
+      </header>
+
       {!p.handle ? (
         <Welcome />
       ) : (
-        <Card className="border-primary/40">
-          <CardHeader>
-            <CardDescription>
-              {rank.name} · {rank.blurb}
-            </CardDescription>
-            <CardTitle className="text-xl">{next ? (doneCount ? `Welcome back, ${p.handle}.` : `You’re in, ${p.handle}.`) : `All released, ${p.handle}.`}</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-wrap items-center gap-4">
-            {next ? (
-              <>
-                <Button size="lg" asChild>
-                  <Link to={`/m/${next.id}`}>
-                    {p.step[next.id] ? 'Continue' : 'Start'}: {next.title} <ArrowRight />
-                  </Link>
-                </Button>
-                <span className="text-sm text-muted-foreground">
-                  about {next.minutes} min · {next.xp} XP
-                </span>
-              </>
-            ) : (
-              <span className="text-sm text-muted-foreground">You released everything there is. More targets are in the pipe.</span>
-            )}
-          </CardContent>
-        </Card>
+        <section aria-labelledby="next" className="flex flex-wrap items-center justify-between gap-5 border-[3px] border-double border-primary p-5 sm:p-6">
+          {next ? (
+            <>
+              <div className="min-w-0 flex-[1_1_32rem] space-y-1.5">
+                <h2 id="next" className="text-muted-foreground">
+                  ─── NEXT JOB ─── act {nextAct?.no} · {nextAct?.title.toLowerCase()}
+                </h2>
+                <p className="font-display text-4xl leading-none text-heading">
+                  {next.id} · {next.title}
+                </p>
+                <p>{next.brief}</p>
+                <p className="text-muted-foreground">
+                  {next.binary && `target: ${next.binary} · `}
+                  {next.minutes} min · +{next.xp} XP
+                </p>
+              </div>
+              <Button size="lg" asChild className="font-bold">
+                <Link to={`/m/${next.id}`}>{p.step[next.id] ? '> CONTINUE_' : '> TAKE THE JOB_'}</Link>
+              </Button>
+            </>
+          ) : (
+            <h2 id="next">All released, {p.handle}. More targets are in the pipe.</h2>
+          )}
+        </section>
       )}
+
+      {p.handle && <Rank xp={p.xp} />}
 
       {ACTS.map((a) => {
         const playable = a.missions.filter((m) => m.status === 'playable')
         const done = playable.filter((m) => p.done[m.id]).length
-        return (
-          <section key={a.id} className="space-y-3">
-            <div className="flex flex-wrap items-end justify-between gap-2">
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="font-mono text-sm text-primary">ACT {a.no}</span>
-                  <Badge variant="outline">{a.era}</Badge>
-                </div>
-                <h2 className="text-lg font-semibold tracking-tight">{a.title}</h2>
-              </div>
-              {playable.length > 0 && (
-                <div className="w-40 text-right text-xs text-muted-foreground">
-                  {done} / {playable.length} released
-                  <Progress value={(done / playable.length) * 100} className="mt-1 h-1.5" />
-                </div>
-              )}
-            </div>
-            <p className="max-w-5xl text-sm leading-relaxed text-muted-foreground">{a.blurb}</p>
-            <div className="grid grid-cols-1 gap-2">
+        const active = a.missions.some((m) => ['done', 'next', 'open'].includes(state(m)))
+        const head = (
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+            <h2 className={active ? 'text-heading' : 'text-muted-foreground'}>
+              <span aria-hidden="true" className="text-faint">
+                ░▒▓{' '}
+              </span>
+              ACT {a.no} ── {a.title.toUpperCase()}
+              <span aria-hidden="true" className="text-faint">
+                {' '}▓▒░
+              </span>
+            </h2>
+            <span className={cn('text-sm', playable.length && done === playable.length ? 'text-good' : 'text-muted-foreground')}>
+              {done}/{playable.length} RELEASED · {a.missions.length} jobs
+            </span>
+          </div>
+        )
+        const body = (
+          <>
+            <p className="max-w-5xl text-sm leading-relaxed text-muted-foreground">
+              {a.era}. {a.blurb}
+            </p>
+            <div className="grid grid-cols-1 divide-y divide-dashed border-y border-dashed">
               {a.missions.map((m) => (
-                <Row key={m.id} m={m} open={!!p.handle && isOpen(m)} done={!!p.done[m.id]} />
+                <Row key={m.id} m={m} state={state(m)} release={releases[m.id]} at={p.done[m.id]?.at} />
               ))}
             </div>
+          </>
+        )
+        return active ? (
+          <section key={a.id} className="space-y-3">
+            {head}
+            {body}
           </section>
+        ) : (
+          <details key={a.id} className="group space-y-3">
+            <summary className="cursor-pointer list-none marker:hidden">
+              {head}
+              <span className="text-sm text-faint group-open:hidden">locked · show the jobs</span>
+            </summary>
+            <div className="mt-3 space-y-3">{body}</div>
+          </details>
         )
       })}
     </div>
