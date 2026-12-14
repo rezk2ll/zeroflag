@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Emu, R64, assemble64, hex, initIced } from '@/lib/emu64'
 import { jumpGutter, type Cell } from '@/lib/jumps'
+import { usePageKeys } from '@/lib/fkeys'
 import { cn } from '@/lib/utils'
 import type { Run64 } from '@/content/types'
 
@@ -95,6 +96,7 @@ export default function Debugger64({ binary, start, view, canPatch, canFiles, on
   const [fname, setFname] = useState('Keyfile.dat')
   const [ftext, setFtext] = useState('')
   const box = useRef<HTMLDivElement>(null)
+  usePageKeys(box)
   const ipRow = useRef<HTMLTableRowElement>(null)
   const list = useRef<HTMLDivElement>(null)
 

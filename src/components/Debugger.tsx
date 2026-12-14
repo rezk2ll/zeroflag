@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { usePageKeys } from '@/lib/fkeys'
 import { cn } from '@/lib/utils'
 import { REGS, assemble, decode, disassemble, h, patch, reset, step, type SimProgram, type SimState } from '@/lib/sim'
 
@@ -32,6 +33,7 @@ export function Debugger({ program, canPatch, pseudo, onChange }: Props) {
   const [asmErr, setAsmErr] = useState('')
   const [fill, setFill] = useState(true)
   const box = useRef<HTMLDivElement>(null)
+  usePageKeys(box)
 
   const rows = useMemo(() => disassemble(prog), [prog])
   const patched = prog.bytes.some((b, i) => b !== program.bytes[i])
@@ -248,7 +250,7 @@ export function Debugger({ program, canPatch, pseudo, onChange }: Props) {
 
       <div className="min-h-8 border-t bg-muted/30 px-3 py-1.5 font-sans text-sm">
         {preview && <span className={cn('mr-2 font-mono font-semibold', preview.includes('not') ? 'text-muted-foreground' : 'text-emerald-500')}>{preview}.</span>}
-        <span className={cn(sim.status === 'crashed' && 'text-destructive')}>{sim.note ?? 'Click here, then press F8 to run one instruction.'}</span>
+        <span className={cn(sim.status === 'crashed' && 'text-destructive')}>{sim.note ?? 'Press F8 to run one instruction.'}</span>
       </div>
 
       <Tabs defaultValue="out" className="gap-0 border-t font-sans">
