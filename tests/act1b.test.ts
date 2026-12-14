@@ -83,6 +83,8 @@ describe('c10 Not native (crackme64net.exe)', () => {
     expect(checkNetNag(patched(exe, [0x68c, '00'.repeat(15)]))).toMatch(/left the `pop`/)
     expect(checkNetNag(new Uint8Array(readFileSync('tests/fixtures/crackme64net_recompiled.exe')))).toBeNull()
     expect(checkNetNag(patched(exe, [0x65f, '162a']))).toMatch(/still in `Main`/)
+    expect(checkNetNag(patched(exe, [0xcc4 + 0x22d + 1, '58']))).toMatch(/still shows/)
+    expect(checkNetNag(patched(exe, [0x68c, '00'.repeat(5)]))).toMatch(/still shows/)
     expect(checkNetNag(load('voicemail64.exe'))).toMatch(/not crackme64net/)
     expect(checkNetNag(load('trial64.exe'))).toMatch(/not crackme64net/)
   })

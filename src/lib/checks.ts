@@ -810,14 +810,19 @@ export function checkNetNag(f: Uint8Array): string | null {
   if (!isPe(f)) return 'That is not a Windows program.'
   const us = netHeap(f, '#US')
   if (!us || find(f, utf16('Task 1 solved!')) < 0) return 'This is not crackme64net.exe (or not a .NET program at all). Open the real one in dnSpyEx, edit, and save the module.'
-  const at = find(f, utf16('Task 3: remove this nag screen!'), us[0], us[0] + us[1])
-  if (at < 0) return null // recompiled: the text itself is gone
-  const tok = (at - 1 - us[0]) | 0x70000000
-  const ldstr = find(f, [0x72, tok & 255, (tok >> 8) & 255, (tok >> 16) & 255, 0x70])
-  if (ldstr >= 0)
+  const loads = (text: string) => {
+    const at = find(f, utf16(text), us[0], us[0] + us[1])
+    if (at < 0) return false
+    const tok = (at - 1 - us[0]) | 0x70000000
+    return find(f, [0x72, tok & 255, (tok >> 8) & 255, (tok >> 16) & 255, 0x70]) >= 0
+  }
+  if (loads('Task 3: remove this nag screen!'))
     return find(f, utf16('Debugger detected! Bye.'), us[0], us[0] + us[1]) >= 0 && f.length === 6144 && eq(f, 0x68c, [0x72, 0x2d, 0x02, 0x00, 0x70, 0x72])
       ? 'The nag is still in `Main`: `ldstr "Task 3: remove this nag screen!"` and the three instructions behind it. Did you use **File → Save Module** and upload the saved file?'
       : 'Something still loads the text “Task 3: remove this nag screen!” (an `ldstr` with its token). The nag is not gone.'
+  // an edited text or a half-removed call still loads the box's caption
+  if (loads('CrackMe64.NET - nag'))
+    return '`Main` still loads the nag’s caption, so the box still shows (or the method is broken). Changing the words is not enough: the two `ldstr`, the `call` and the `pop` all go.'
   if (f.length === 6144 && f[0x69b] === 0x26 && [0x68c, 0x691, 0x696].every((o) => f[o] === 0))
     return 'You removed the two `ldstr` and the `call`, and left the `pop`. It now pops a value nobody pushed, and the runtime refuses the whole method: “invalid program”. The `pop` goes too.'
   return null
