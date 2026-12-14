@@ -33,3 +33,5 @@ export const TRACKS: Track[] = [
 /** a saved choice that is no longer in the list falls back to the first track */
 export const trackOf = (id: string) => TRACKS.find((t) => t.id === id) ?? TRACKS[0]
 export const fileOf = (t: Track) => `music/${t.id}.xm`
+/** the track after (+1) or before (-1) this one; the list goes round */
+export const neighbour = (id: string, step: 1 | -1) => TRACKS[(TRACKS.indexOf(trackOf(id)) + step + TRACKS.length) % TRACKS.length]
