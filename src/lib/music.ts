@@ -52,21 +52,26 @@ function boot() {
   return booting
 }
 
-async function start() {
-  try {
-    await boot()
-    const t = trackOf(want.track)
-    if (playing !== t.id) {
-      const data = await bytes(t)
-      if (trackOf(want.track).id !== t.id) return start() // another one was picked while this one downloaded
-      node!.port.postMessage({ cmd: 'play', val: data.slice(0) }) // a copy: the worklet takes the buffer it is sent
-      playing = t.id
+let busy: Promise<void> = Promise.resolve()
+
+/** Brings the player in line with `want`. Calls queue up, so two changes in a row never load a track twice. */
+function start() {
+  busy = busy.then(async () => {
+    try {
+      await boot()
+      const t = trackOf(want.track)
+      if (playing !== t.id) {
+        const data = await bytes(t)
+        node!.port.postMessage({ cmd: 'play', val: data.slice(0) }) // a copy: the worklet takes the buffer it is sent
+        playing = t.id
+      }
+      if (want.on) await ctx!.resume()
+      else await ctx!.suspend()
+    } catch (e) {
+      console.error(e)
     }
-    if (want.on) await ctx!.resume()
-    else await ctx!.suspend()
-  } catch (e) {
-    console.error(e)
-  }
+  })
+  return busy
 }
 
 function onGesture() {
