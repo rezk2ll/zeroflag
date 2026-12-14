@@ -56,8 +56,14 @@ function set(next: Progress) {
   subs.forEach((f) => f())
 }
 
-const today = () => new Date().toISOString().slice(0, 10)
-const yesterday = () => new Date(Date.now() - 864e5).toISOString().slice(0, 10)
+/** The student's own calendar day, not UTC's: a 9 pm release is still today. */
+export const localDay = (d: Date) => [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n, i) => String(n).padStart(i ? 2 : 4, '0')).join('-')
+const today = () => localDay(new Date())
+const yesterday = () => {
+  const d = new Date()
+  d.setDate(d.getDate() - 1)
+  return localDay(d)
+}
 
 export const actions = {
   setHandle(handle: string) {
