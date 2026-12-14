@@ -1,0 +1,1080 @@
+[
+  {
+    "id": "boot",
+    "no": 0,
+    "title": "Boot camp",
+    "era": "In your browser",
+    "blurb": "From “what is a byte” to your first crack, in a debugger that runs on this page. Nothing to install, no excuses.",
+    "missions": [
+      {
+        "id": "b01",
+        "title": "Bytes don’t lie",
+        "minutes": 6,
+        "xp": 40,
+        "skills": [
+          "hex",
+          "bytes"
+        ],
+        "brief": "Everything in a program is bytes. Learn to read them.",
+        "status": "playable"
+      },
+      {
+        "id": "b02",
+        "title": "Meet the CPU",
+        "minutes": 6,
+        "xp": 50,
+        "skills": [
+          "registers",
+          "stepping"
+        ],
+        "brief": "Run your first program one instruction at a time.",
+        "status": "playable"
+      },
+      {
+        "id": "b03",
+        "title": "The decision",
+        "minutes": 7,
+        "xp": 60,
+        "skills": [
+          "cmp",
+          "flags",
+          "conditional jumps"
+        ],
+        "brief": "Every “wrong password” is a compare and a jump. Find it and bend it.",
+        "status": "playable"
+      },
+      {
+        "id": "b04",
+        "title": "Your first crack",
+        "target": "BlinkNote 1.0 (Blinksoft)",
+        "minutes": 8,
+        "xp": 100,
+        "skills": [
+          "patching",
+          "nop",
+          "jump flipping"
+        ],
+        "brief": "BlinkNote says UNREGISTERED. Change the code so it never says that again.",
+        "status": "playable"
+      },
+      {
+        "id": "b05",
+        "title": "Ask the function",
+        "target": "BlinkNote 1.1 (Blinksoft)",
+        "minutes": 8,
+        "xp": 100,
+        "skills": [
+          "call",
+          "return values",
+          "patch the source"
+        ],
+        "brief": "Blinksoft moved the check into a function. Patch the answer, not the question.",
+        "status": "playable"
+      },
+      {
+        "id": "b06",
+        "title": "Count the bytes",
+        "target": "BlinkNote 1.2 (Blinksoft)",
+        "minutes": 8,
+        "xp": 120,
+        "skills": [
+          "instruction length",
+          "nag removal"
+        ],
+        "brief": "Remove a nag screen. First the wrong way, so you never do it by accident.",
+        "status": "playable"
+      }
+    ]
+  },
+  {
+    "id": "classic",
+    "no": 1,
+    "title": "The classic era",
+    "era": "2000s · x64dbg",
+    "blurb": "Real exes, real debugger. Patches, nags, trials, keyfiles, serials and keygens: the craft Lena151 taught, on 64-bit targets.",
+    "missions": [
+      {
+        "id": "c01",
+        "title": "Gear up",
+        "minutes": 10,
+        "xp": 60,
+        "skills": [
+          "x64dbg",
+          "setup"
+        ],
+        "brief": "Install the debugger and run your first real target.",
+        "binary": "reverseme64.exe",
+        "status": "playable"
+      },
+      {
+        "id": "c02",
+        "title": "The keyfile gate",
+        "target": "Key File ReverseMe 64",
+        "binary": "reverseme64.exe",
+        "minutes": 20,
+        "xp": 200,
+        "skills": [
+          "string references",
+          "API calls",
+          "near jump",
+          "saving a patch"
+        ],
+        "brief": "The program wants a keyfile you don’t have. Patch it so it stops asking.",
+        "status": "playable"
+      },
+      {
+        "id": "c03",
+        "title": "Forge the keyfile",
+        "target": "Key File ReverseMe 64",
+        "binary": "reverseme64.exe",
+        "minutes": 20,
+        "xp": 220,
+        "skills": [
+          "reading a loop",
+          "ReadFile",
+          "keyfiles"
+        ],
+        "brief": "No patch this time. Read what the program wants in its keyfile, and make one.",
+        "status": "playable"
+      },
+      {
+        "id": "c04",
+        "title": "KeygenMe",
+        "target": "KeygenMe 64",
+        "binary": "keygenme64.exe",
+        "minutes": 30,
+        "xp": 350,
+        "skills": [
+          "serial fishing",
+          "reading an algorithm",
+          "keygen"
+        ],
+        "brief": "First fish a serial out of memory. Then write the keygen and make keys for the whole crew.",
+        "status": "playable"
+      },
+      {
+        "id": "c05",
+        "title": "Kill the nag",
+        "target": "RegisterMe 64",
+        "binary": "registerme64.exe",
+        "minutes": 25,
+        "xp": 250,
+        "skills": [
+          "nag removal",
+          "API breakpoints",
+          "data patching",
+          "PE header"
+        ],
+        "brief": "A nag screen at start and another at exit. Kill both, three different ways, then read the PE header.",
+        "status": "playable"
+      },
+      {
+        "id": "c06",
+        "title": "Make it look right",
+        "target": "PhoneBook 64",
+        "binary": "phonebook64.exe",
+        "minutes": 25,
+        "xp": 250,
+        "skills": [
+          "finding message boxes",
+          "limit removal",
+          "aesthetic patching",
+          "string patching"
+        ],
+        "brief": "Crack it, then fix the title bar and the red text so nobody can tell it was ever a trial.",
+        "status": "playable"
+      },
+      {
+        "id": "c07",
+        "title": "Thirty days",
+        "target": "Trial 64",
+        "binary": "trial64.exe",
+        "minutes": 30,
+        "xp": 300,
+        "skills": [
+          "trials",
+          "run comparison",
+          "breakpoint types",
+          "patching the cause"
+        ],
+        "brief": "A trial that counts down. Compare a good run with an expired one, find where they split, and fix the cause.",
+        "status": "playable"
+      },
+      {
+        "id": "c08",
+        "title": "Follow the API",
+        "target": "SpyCleaner 64",
+        "binary": "cleaner64.exe",
+        "minutes": 35,
+        "xp": 350,
+        "skills": [
+          "API breakpoints",
+          "exceptions",
+          "double checks",
+          "serial fishing",
+          "keygen"
+        ],
+        "brief": "It says “Registration successful” and then “not registered”. Find the routine that really decides.",
+        "status": "playable"
+      },
+      {
+        "id": "c09",
+        "title": "Address arithmetic",
+        "target": "TypeWriter 64",
+        "binary": "typewriter64.exe",
+        "minutes": 30,
+        "xp": 300,
+        "skills": [
+          "deadlisting",
+          "PE sections",
+          "VA, RVA, file offset",
+          "hex editing"
+        ],
+        "brief": "VA, RVA and file offset: crack a program without ever running it, with a listing and a hex editor.",
+        "status": "playable"
+      },
+      {
+        "id": "c10",
+        "title": "Not native",
+        "target": "CrackMe64.NET",
+        "binary": "crackme64net.exe",
+        "minutes": 35,
+        "xp": 350,
+        "skills": [
+          ".NET",
+          "dnSpyEx",
+          "decompiling",
+          "editing IL",
+          "anti-debug"
+        ],
+        "brief": "A .NET program keeps its names and nearly its source. Decompile it, read three protections as C#, and edit its IL.",
+        "status": "playable"
+      },
+      {
+        "id": "c11",
+        "title": "One patch is not enough",
+        "target": "TaskPlanner 64",
+        "binary": "planner64.exe",
+        "minutes": 35,
+        "xp": 350,
+        "skills": [
+          "multi-patching",
+          "flag flipping",
+          "pointer tables",
+          "keygen"
+        ],
+        "brief": "A lying error message, three checks in a row, and a goodboy that no jump leads to. Guide the program there by hand.",
+        "status": "playable"
+      },
+      {
+        "id": "c12",
+        "title": "Code cave",
+        "target": "MenuStudio 64",
+        "binary": "menustudio64.exe",
+        "minutes": 40,
+        "xp": 400,
+        "skills": [
+          "inline patching",
+          "code caves",
+          "short and near jumps",
+          "data patching"
+        ],
+        "brief": "The patch you want is five bytes and the hole is three. Write your code in an empty corner of the file and jump there.",
+        "status": "playable"
+      }
+    ]
+  },
+  {
+    "id": "shells",
+    "no": 2,
+    "title": "Shells and tricks",
+    "era": "2000s–2010s · packers, protectors, anti-debug",
+    "blurb": "The program is wrapped, encrypted, and looks for your debugger. Unpack it, rebuild it, and switch the tricks off one by one.",
+    "missions": [
+      {
+        "id": "s01",
+        "title": "Code that changes itself",
+        "target": "BlinkSafe 1.0 (Blinksoft)",
+        "binary": "selfmod64.exe",
+        "minutes": 60,
+        "xp": 500,
+        "skills": [
+          "self-modifying code",
+          "hardware breakpoints",
+          "memory breakpoints",
+          "static unpacking"
+        ],
+        "brief": "The serial check is encrypted in the file and only exists for the length of one call. The key is a checksum of the decryptor, so your breakpoints change it. And inside the check, one instruction rewrites another. Learn which breakpoints leave no trace.",
+        "status": "playable"
+      },
+      {
+        "id": "s02",
+        "title": "Debugger detected",
+        "target": "BlinkTimer 1.2 (Blinksoft)",
+        "binary": "antidebug64.exe",
+        "minutes": 75,
+        "xp": 500,
+        "skills": [
+          "anti-debug",
+          "PEB",
+          "NtQueryInformationProcess",
+          "hidden threads",
+          "timing"
+        ],
+        "brief": "One check that shouts and seven that stay quiet. The quiet ones do not stop you: they make the program lie to you while you watch. Find all eight and go invisible.",
+        "status": "playable"
+      },
+      {
+        "id": "s03",
+        "title": "Find the OEP",
+        "target": "UnpackMe 64",
+        "binary": "unpackme64.exe",
+        "minutes": 35,
+        "xp": 350,
+        "skills": [
+          "packers",
+          "OEP",
+          "hardware breakpoints",
+          "dumping",
+          "Scylla"
+        ],
+        "brief": "A packed program: the code in the file is noise. Let it unpack itself, stop at the original entry point, and write memory back to disk.",
+        "status": "playable"
+      },
+      {
+        "id": "s04",
+        "title": "Rebuild the imports",
+        "target": "ImportMe 64",
+        "binary": "importme64.exe",
+        "minutes": 40,
+        "xp": 350,
+        "skills": [
+          "import table",
+          "IAT",
+          "PEB walk",
+          "Scylla",
+          "TLS callbacks"
+        ],
+        "brief": "This protector took the import table out of the file and loads every API itself. Your dump is a dead file until you build a new table.",
+        "status": "playable"
+      },
+      {
+        "id": "s05",
+        "title": "Redirected",
+        "target": "RedirectMe 64",
+        "binary": "redirectme64.exe",
+        "minutes": 40,
+        "xp": 400,
+        "skills": [
+          "API redirection",
+          "magic jump",
+          "hardware write breakpoints",
+          "patching a stub"
+        ],
+        "brief": "Half the import slots point into memory that belongs to no DLL. Find the one jump in the stub that decides that, and flip it.",
+        "status": "playable"
+      },
+      {
+        "id": "s06",
+        "title": "Stolen bytes",
+        "target": "StolenMe 64",
+        "binary": "stolenme64.exe",
+        "minutes": 40,
+        "xp": 400,
+        "skills": [
+          "stolen bytes",
+          "rebuilding an OEP",
+          "RIP-relative addressing",
+          "compiler start-up patterns"
+        ],
+        "brief": "You find the OEP and there is a hole in it. The protector took the program’s first instructions and runs them somewhere else.",
+        "status": "playable"
+      },
+      {
+        "id": "s07",
+        "title": "Patch it while it runs",
+        "target": "RegClean 64",
+        "binary": "regclean64.exe",
+        "extras": [
+          "loader64.exe"
+        ],
+        "minutes": 40,
+        "xp": 400,
+        "skills": [
+          "loaders",
+          "WriteProcessMemory",
+          "timing",
+          "debug loaders",
+          "patching encrypted code"
+        ],
+        "brief": "Two bytes need changing and they are encrypted in the file. Leave the file alone and change them in memory, right after the program has unpacked itself.",
+        "status": "playable"
+      },
+      {
+        "id": "s08",
+        "title": "Phone home",
+        "target": "RankSpy 64",
+        "binary": "rankspy64.exe",
+        "extras": [
+          "loader64.exe"
+        ],
+        "minutes": 45,
+        "xp": 450,
+        "skills": [
+          "server checks",
+          "protocol sniffing",
+          "server emulation",
+          "bypass vs kill",
+          "cached licences"
+        ],
+        "brief": "The licence check is not in the program. It asks a server. Play the server, then make the program stop asking.",
+        "status": "playable"
+      },
+      {
+        "id": "s09",
+        "title": "It checks itself",
+        "target": "SpyGuard 64",
+        "binary": "spyguard64.exe",
+        "extras": [
+          "loader64.exe"
+        ],
+        "minutes": 60,
+        "xp": 550,
+        "skills": [
+          "integrity checks",
+          "CRC32",
+          "x87 FPU",
+          "loader vs patcher",
+          "checksum forging"
+        ],
+        "brief": "Change one byte of this file and it refuses to start. Get past that and it breaks itself quietly a second later. Four ways through, the last one without touching a single check.",
+        "status": "playable"
+      },
+      {
+        "id": "s10",
+        "title": "Polymorphic",
+        "target": "ButtonSmith 64",
+        "binary": "buttonsmith64.exe",
+        "minutes": 60,
+        "xp": 600,
+        "skills": [
+          "polymorphic decryptors",
+          "inline patching",
+          "exception as a jump",
+          "CRC",
+          "keygen"
+        ],
+        "brief": "A stub that decrypts itself in two layers, wipes itself and reaches the program through a crash. Make its own decryptor write your patch.",
+        "status": "playable"
+      },
+      {
+        "id": "s11",
+        "title": "Before main",
+        "target": "Starfield 64",
+        "binary": "starfield64.exe",
+        "extras": [
+          "lena38.dll"
+        ],
+        "minutes": 50,
+        "xp": 550,
+        "skills": [
+          "TLS callbacks",
+          "DLL entry points",
+          "entry point in the header",
+          "ThreadHideFromDebugger",
+          "anti-debug"
+        ],
+        "brief": "You open it in the debugger and it is dead before the first instruction you can see. Three places run code before the entry point, and each one is looking for you.",
+        "status": "playable"
+      },
+      {
+        "id": "s12",
+        "title": "Layers",
+        "target": "WorldClock 64",
+        "binary": "worldclock64.exe",
+        "minutes": 75,
+        "xp": 700,
+        "skills": [
+          "multi-layer unpacking",
+          "junk code",
+          "x64dbg scripts",
+          "RDTSC",
+          "debug registers",
+          "self-restart",
+          "anti-dump"
+        ],
+        "brief": "A compressor on the outside, a protector inside, three encrypted layers, junk in every one, and a trap for each kind of breakpoint you own. Walk into all of them once, then walk around them.",
+        "status": "playable"
+      },
+      {
+        "id": "s13",
+        "title": "Hide and seek",
+        "target": "HideMe 64",
+        "binary": "hideme64.exe",
+        "minutes": 60,
+        "xp": 650,
+        "skills": [
+          "obfuscation",
+          "self-modifying code",
+          "algorithm hiding",
+          "attaching",
+          "keyfile with code",
+          "keygen"
+        ],
+        "brief": "Not packed. The code is all there and you still cannot read it, and the registration routine removes itself the moment it smells a debugger. The key it wants is a file with seven bytes of code in it.",
+        "status": "playable"
+      },
+      {
+        "id": "s14",
+        "title": "Nanomites",
+        "target": "BlinkLock 2.0 (Blinksoft)",
+        "binary": "nano64.exe",
+        "minutes": 90,
+        "xp": 650,
+        "skills": [
+          "nanomites",
+          "self-debugging",
+          "debug loop",
+          "Jcc encoding"
+        ],
+        "brief": "The serial check has no conditional jumps. Where they were there are breakpoints, and a second copy of the program, attached as debugger, decides every branch. Take the table from the parent and give the child its jumps back.",
+        "status": "playable"
+      },
+      {
+        "id": "s15",
+        "title": "No imports, no strings",
+        "target": "BlinkSync 3.1 (Blinksoft)",
+        "binary": "ghost64.exe",
+        "minutes": 90,
+        "xp": 650,
+        "skills": [
+          "API hashing",
+          "direct syscalls",
+          "PEB walking",
+          "export tables"
+        ],
+        "brief": "A 5 KB program with an empty import table and no readable text. It finds Windows by walking memory, names functions by hash, and calls the kernel itself. Your API breakpoints never fire.",
+        "status": "playable"
+      }
+    ]
+  },
+  {
+    "id": "decomp",
+    "no": 3,
+    "title": "The decompiler changes everything",
+    "era": "2019 → today · Ghidra, scripting, automation",
+    "blurb": "Assembly line by line, or a leaked IDA. Then Ghidra dropped, free. Read C, script the tools, let solvers and emulators do the grind.",
+    "missions": [
+      {
+        "id": "d01",
+        "title": "Ghidra, first contact",
+        "target": "KeygenMe 64",
+        "binary": "keygenme64.exe",
+        "extras": [
+          "ghidra_decompile.py"
+        ],
+        "minutes": 30,
+        "xp": 300,
+        "skills": [
+          "Ghidra",
+          "decompiler",
+          "function signatures",
+          "vectorised loops"
+        ],
+        "brief": "The serial routine you once read instruction by instruction, as C, in minutes. And the first lesson a decompiler teaches: it shows you what it understood, which is not always what is there.",
+        "status": "playable"
+      },
+      {
+        "id": "d02",
+        "title": "Name things",
+        "target": "WeekPlanner 64",
+        "binary": "weekplanner64.exe",
+        "extras": [
+          "ghidra_decompile.py"
+        ],
+        "minutes": 35,
+        "xp": 350,
+        "skills": [
+          "renaming",
+          "types",
+          "structs",
+          "x64 calling convention"
+        ],
+        "brief": "The decompiler hands you correct C that reads like a phone book. Names, one struct and three signatures later it reads like the source. Then you keygen it, and the vendor’s other products with it.",
+        "status": "playable"
+      },
+      {
+        "id": "d03",
+        "title": "Keygen from pseudo-code",
+        "target": "TimeClock 64",
+        "binary": "timeclock64.exe",
+        "extras": [
+          "timeclock_keygen.py"
+        ],
+        "minutes": 40,
+        "xp": 450,
+        "skills": [
+          "keygenning",
+          "Python",
+          "porting C",
+          "32-bit arithmetic",
+          "machine-locked serials"
+        ],
+        "brief": "TimeClock locks its serial to the machine. Two routines, one custom alphabet, thirty lines of decompiler C. You port them to Python line by line and learn the four ways a port goes wrong.",
+        "status": "playable"
+      },
+      {
+        "id": "d04",
+        "title": "Script the tools",
+        "target": "Whisper 64",
+        "binary": "whisper64.exe",
+        "extras": [
+          "whisper_strings.py",
+          "whisper_log.txt",
+          "whisper_all.txt"
+        ],
+        "minutes": 45,
+        "xp": 500,
+        "skills": [
+          "Ghidra scripting",
+          "x64dbg scripts",
+          "string decryption",
+          "logging breakpoints"
+        ],
+        "brief": "Not one readable string in the file. Twenty-two encrypted ones and a single routine that decrypts them. You get all of them three ways: a Ghidra script that redoes the cipher, a breakpoint that listens, and a debugger script that makes the program do the work.",
+        "status": "playable"
+      },
+      {
+        "id": "d05",
+        "title": "Hook it live",
+        "target": "Lockbox 64",
+        "binary": "lockbox64.exe",
+        "extras": [
+          "lockbox_look.js",
+          "lockbox_force.js",
+          "lockbox_pin.js",
+          "lockbox_open.js"
+        ],
+        "minutes": 45,
+        "xp": 500,
+        "skills": [
+          "Frida",
+          "dynamic instrumentation",
+          "API hooking",
+          "NativeFunction",
+          "oracle brute force"
+        ],
+        "brief": "A trial that ended, a licence tied to somebody else’s machine, a PIN behind a hash. You change no byte of the file. You change what the program is told, and then you make its own PIN check work for you 58,214 times in a blink.",
+        "status": "playable"
+      },
+      {
+        "id": "d06",
+        "title": "Emulate the hard part",
+        "target": "Relay 64",
+        "binary": "relay64.exe",
+        "extras": [
+          "relay_emu.py"
+        ],
+        "minutes": 50,
+        "xp": 550,
+        "skills": [
+          "Unicorn",
+          "emulation",
+          "PE loading by hand",
+          "TEB and PEB",
+          "stubbing imports"
+        ],
+        "brief": "This one never says “debugger found”. It just hands a different serial to anyone who watches. So you stop watching: lift two functions out of the file, build them a fake world of five pieces, and run them on a CPU that has no operating system to ask.",
+        "status": "playable"
+      },
+      {
+        "id": "d07",
+        "title": "Let the solver do it",
+        "target": "Tumbler 64",
+        "binary": "tumbler64.exe",
+        "extras": [
+          "tumbler_z3.py",
+          "tumbler_angr.py",
+          "tumbler_angr_main.py"
+        ],
+        "minutes": 55,
+        "xp": 600,
+        "skills": [
+          "Z3",
+          "SMT solving",
+          "angr",
+          "symbolic execution",
+          "bit-vectors"
+        ],
+        "brief": "No serial in memory to steal. No generator to lift. The program takes your key through six rounds of mixing and only checks where it lands. You write the rounds down once, forwards, say “make it land here”, and a machine runs them backwards for you.",
+        "status": "playable"
+      },
+      {
+        "id": "d08",
+        "title": "Follow the data",
+        "target": "Maze 64",
+        "binary": "maze64.exe",
+        "extras": [
+          "maze_count.js",
+          "maze_sidechannel.py"
+        ],
+        "minutes": 55,
+        "xp": 600,
+        "skills": [
+          "hardware access breakpoints",
+          "taint by hand",
+          "Frida Stalker",
+          "coverage",
+          "side channels"
+        ],
+        "brief": "64 handlers behind a table of pointers. 61 do nothing. Somewhere in there your code gets copied, changed, and judged. You will not read 64 functions. You follow your own bytes from buffer to buffer until they walk you to the compare. Then you do it again without looking at all, just by counting.",
+        "status": "playable"
+      },
+      {
+        "id": "d09",
+        "title": "Go back in time",
+        "target": "Courier 64",
+        "binary": "courier64.exe",
+        "minutes": 50,
+        "xp": 600,
+        "skills": [
+          "Time Travel Debugging",
+          "WinDbg",
+          "reverse execution",
+          "memory queries",
+          "recovering wiped keys"
+        ],
+        "brief": "It makes a new key every run, seals a note with it, prints the result and burns the key. The line on your screen can only be opened with a key that no longer exists. So you record the run, and walk backwards from the printed line to the moment the key was still alive.",
+        "status": "playable"
+      },
+      {
+        "id": "d10",
+        "title": "What did they fix?",
+        "target": "Notes 64 v1.0 and v1.1",
+        "binary": "notes64_v10.exe",
+        "extras": [
+          "notes64_v11.exe",
+          "welcome.bnote",
+          "ghidra_diff.py"
+        ],
+        "minutes": 55,
+        "xp": 650,
+        "skills": [
+          "patch diffing",
+          "function fingerprints",
+          "PyGhidra",
+          "reading a fix",
+          "from patch to proof"
+        ],
+        "brief": "Blinksoft shipped Notes 1.1. The changelog says “stability improvements”. Two files, 48,595 different bytes, and one of those differences is a hole they hoped nobody would notice. You find the one function that really changed, read the fix, and turn it around on every copy of 1.0 still out there.",
+        "status": "playable"
+      }
+    ]
+  },
+  {
+    "id": "modern",
+    "no": 4,
+    "title": "Modern protections",
+    "era": "2010s → today · obfuscators, VMs, anti-tamper",
+    "blurb": "What ships today and how it falls: public-key licences, white-box crypto, obfuscating compilers, code virtualisation, anti-tamper. On protectors the crew wrote, built on the same ideas as the commercial ones.",
+    "missions": [
+      {
+        "id": "m01",
+        "title": "Why keygens died",
+        "target": "BlinkNote Pro 4.0 (Blinksoft)",
+        "binary": "rsalic64.exe",
+        "minutes": 45,
+        "xp": 500,
+        "skills": [
+          "RSA licences",
+          "spotting crypto",
+          "key replacement"
+        ],
+        "brief": "The licence is signed with a key that is not in the program. You can read every instruction of the check and still not make a key. So swap the lock.",
+        "status": "playable"
+      },
+      {
+        "id": "m02",
+        "title": "The key is in the tables",
+        "target": "BlinkVault cipher (Blinksoft)",
+        "binary": "wbaes64.exe",
+        "minutes": 100,
+        "xp": 900,
+        "skills": [
+          "white-box crypto",
+          "AES internals",
+          "fault injection (DFA)"
+        ],
+        "brief": "AES with the key dissolved into 200 KB of lookup tables. No key in memory, ever. Break the tables on purpose and the wrong answers give the key away.",
+        "status": "playable"
+      },
+      {
+        "id": "m03",
+        "title": "Opaque",
+        "target": "BlinkVault 1.2 (Blinksoft)",
+        "binary": "opaque64.exe",
+        "minutes": 50,
+        "xp": 600,
+        "skills": [
+          "opaque predicates",
+          "SMT solver",
+          "binary patching"
+        ],
+        "brief": "Branches that always go one way, written so nobody can tell. Prove them with a solver, delete them, and meet the one that only looks fake.",
+        "status": "playable"
+      },
+      {
+        "id": "m04",
+        "title": "Flattened",
+        "target": "BlinkVault 1.4 (Blinksoft)",
+        "binary": "flat64.exe",
+        "minutes": 75,
+        "xp": 800,
+        "skills": [
+          "control-flow flattening",
+          "block tracing",
+          "CFG recovery"
+        ],
+        "brief": "Every block of the function hangs off one big switch. Trace the blocks, rebuild the real control flow with a script, and read the loop that was hidden.",
+        "status": "playable"
+      },
+      {
+        "id": "m05",
+        "title": "Arithmetic that lies",
+        "target": "BlinkVault 1.5 (Blinksoft)",
+        "binary": "mbacheck64.exe",
+        "minutes": 60,
+        "xp": 700,
+        "skills": [
+          "MBA",
+          "black-box probing",
+          "x64dbg scripts"
+        ],
+        "brief": "Mixed boolean-arithmetic turns x + y into twenty instructions of nonsense. Four probes per function turn it back.",
+        "status": "playable"
+      },
+      {
+        "id": "m06",
+        "title": "Build a VM",
+        "target": "OFFVM host 1.0 (OFFBY1)",
+        "binary": "vmhost64.exe",
+        "minutes": 120,
+        "xp": 800,
+        "skills": [
+          "code virtualisation",
+          "interpreters",
+          "bytecode"
+        ],
+        "brief": "Before you break Blinksoft’s virtual CPU, build the crew’s own: write the interpreter, write a serial check in its bytecode, then shuffle the opcodes and encrypt it.",
+        "status": "playable"
+      },
+      {
+        "id": "m07",
+        "title": "Break a VM",
+        "target": "BlinkVault 2.0 (Blinksoft)",
+        "binary": "vmcrack64.exe",
+        "minutes": 90,
+        "xp": 1000,
+        "skills": [
+          "devirtualisation",
+          "handler analysis",
+          "bytecode disassembler"
+        ],
+        "brief": "A check that runs inside a custom virtual CPU. Find the handlers, write the disassembler, write the keygen.",
+        "status": "playable"
+      },
+      {
+        "id": "m08",
+        "title": "Break a better VM",
+        "target": "BlinkVault 3.0 (Blinksoft)",
+        "binary": "vmlock64.exe",
+        "minutes": 120,
+        "xp": 1300,
+        "skills": [
+          "threaded dispatch",
+          "rolling keys",
+          "lifting"
+        ],
+        "brief": "No dispatcher loop, encrypted bytecode, opcodes that never look the same twice. Trace it, decrypt it, lift it to formulas.",
+        "status": "playable"
+      },
+      {
+        "id": "m09",
+        "title": "Guards guarding guards",
+        "target": "BlinkNote Pro 4.1 (Blinksoft)",
+        "binary": "guard64.exe",
+        "minutes": 60,
+        "xp": 700,
+        "skills": [
+          "anti-tamper",
+          "hardware breakpoints",
+          "integrity webs"
+        ],
+        "brief": "The program checksums its key, its code and its own checksum code. Your breakpoint counts as a patch. Find every guard and take the web down.",
+        "status": "playable"
+      },
+      {
+        "id": "m10",
+        "title": "Denuvo-style: bound to the machine",
+        "target": "BlinkNote Pro 5.0 (Blinksoft)",
+        "binary": "anchor64.exe",
+        "extras": [
+          "blinknote.lic",
+          "kestrel_box.txt",
+          "fpdump64.exe"
+        ],
+        "minutes": 150,
+        "xp": 1200,
+        "skills": [
+          "hardware binding",
+          "licence tokens",
+          "fingerprint spoofing"
+        ],
+        "brief": "A signed licence that only works on the box it was sold for, and no check to flip: the licence holds the keys the program runs on. Make kestrel’s copy run on yours.",
+        "status": "playable"
+      },
+      {
+        "id": "m11",
+        "title": "Triggers",
+        "target": "BlinkCalc 2.0 (Blinksoft)",
+        "binary": "trigger64.exe",
+        "extras": [
+          "workload.txt",
+          "short.txt"
+        ],
+        "minutes": 90,
+        "xp": 1000,
+        "skills": [
+          "delayed triggers",
+          "coverage",
+          "static cross-references"
+        ],
+        "brief": "The crack passed every test and got nuked a day later. The real check is fifty small ones that fire late, in places no five-minute test reaches. Find them all without waiting for them.",
+        "status": "playable"
+      },
+      {
+        "id": "m12",
+        "title": "Ring 0 is watching",
+        "target": "BlinkArena 1.0 + BlinkShield (Blinksoft)",
+        "binary": "ring64.exe",
+        "extras": [
+          "ringwatch.sys",
+          "peek64.exe"
+        ],
+        "minutes": 120,
+        "xp": 1300,
+        "skills": [
+          "driver reversing",
+          "IOCTL",
+          "object callbacks",
+          "kernel debug port"
+        ],
+        "brief": "The program is a shell. The serial check sits in a kernel driver, the driver weakens every handle you open to the program, and it knows about your debugger no matter what you hide. Load it in the VM, read the driver, write the keygen, then find the half they left in ring 3.",
+        "status": "playable"
+      }
+    ]
+  },
+  {
+    "id": "hero",
+    "no": 5,
+    "title": "Hero",
+    "era": "Capstone",
+    "blurb": "Everything at once. Then the other jobs these skills get you.",
+    "missions": [
+      {
+        "id": "h01",
+        "title": "Operation Glasshouse",
+        "target": "Glasshouse 64",
+        "binary": "glasshouse64.exe",
+        "extras": [
+          "glasshouse.lic",
+          "press_box.txt",
+          "glasshouse_dump.js",
+          "glasshouse_map.py",
+          "glasshouse_emu.py"
+        ],
+        "minutes": 240,
+        "xp": 2500,
+        "skills": [
+          "unpacking with Frida",
+          "mapping a dump",
+          "hardware binding",
+          "checksum guards",
+          "triggers",
+          "whole-machine emulation"
+        ],
+        "brief": "Blinksoft’s first game ships with everything they have: packed, bound to one machine, guarded, full of silent triggers. A press licence leaked, for a rig you will never touch. Build that rig out of nothing and walk the game through all five rooms.",
+        "status": "playable"
+      },
+      {
+        "id": "h02",
+        "title": "Write the protector",
+        "target": "Greets 64",
+        "binary": "greets64.exe",
+        "extras": [
+          "protector_skeleton.py",
+          "crew_attack.py"
+        ],
+        "minutes": 180,
+        "xp": 1500,
+        "skills": [
+          "PE headers by hand",
+          "adding a section",
+          "writing a stub",
+          "TLS callbacks",
+          "known-plaintext attacks"
+        ],
+        "brief": "You have taken apart a dozen protectors. Now write one: encrypt a program’s code, bolt on thirty bytes that undo it at start, keep the thing running. Then hand it to the crew and watch how long it lasts.",
+        "status": "playable"
+      },
+      {
+        "id": "h03",
+        "title": "Sample from the wild",
+        "target": "scan_0412.exe",
+        "binary": "dropper64.exe",
+        "extras": [
+          "triage.py",
+          "sample_trace.js",
+          "dump_dis.py",
+          "sample_config.py",
+          "blnk_dropper.yar"
+        ],
+        "minutes": 90,
+        "xp": 900,
+        "skills": [
+          "triage",
+          "unpacking a sample",
+          "import recovery",
+          "spotting RC4",
+          "config extraction",
+          "YARA",
+          "writing the report"
+        ],
+        "brief": "A file is going round the channel as a Glasshouse crack. It is not ours. Same skills, other job: what is it, what does it do, what does it want, and how does everyone else spot it. You answer with evidence, not with a patch.",
+        "status": "playable"
+      },
+      {
+        "id": "h04",
+        "title": "Find the bug",
+        "target": "Sprite 64",
+        "binary": "sprite64.exe",
+        "extras": [
+          "hero.bspr",
+          "sprite_fuzz.py"
+        ],
+        "minutes": 90,
+        "xp": 900,
+        "skills": [
+          "mapping a file format",
+          "fuzzing",
+          "crash triage",
+          "integer truncation",
+          "buffer overflow",
+          "proving control"
+        ],
+        "brief": "No serial, no packer, no licence. A small viewer that opens files from strangers. Somewhere in it is a mistake that lets the file decide what the program does next. Find it, understand it, and prove it with one file.",
+        "status": "playable"
+      }
+    ]
+  }
+]

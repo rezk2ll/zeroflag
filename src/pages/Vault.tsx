@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { Download } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { ALL } from '@/content/curriculum'
+import { ALL } from '@/content/acts'
 import vault from '@/content/vault.json'
 
 /** files that belong to another target's mission rather than having their own */

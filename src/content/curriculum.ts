@@ -161,13 +161,3 @@ export const ACTS: Act[] = [
 export const ALL: Mission[] = ACTS.flatMap((a) => a.missions)
 export const PLAYABLE = ALL.filter((m) => m.status === 'playable')
 export const findMission = (id: string) => ALL.find((m) => m.id === id)
-export const actOf = (id: string) => ACTS.find((a) => a.missions.some((m) => m.id === id))
-export function nextMission(id: string): Mission | undefined {
-  const i = PLAYABLE.findIndex((m) => m.id === id)
-  return i >= 0 ? PLAYABLE[i + 1] : undefined
-}
-/** a mission opens when the playable one before it is done */
-export function unlocked(id: string, done: Record<string, unknown>): boolean {
-  const i = PLAYABLE.findIndex((m) => m.id === id)
-  return i === 0 || (i > 0 && !!done[PLAYABLE[i - 1].id])
-}
