@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Chat, ChecklistStep, Debug64Step, DebugStep, HexStep, QuizStep, ReadStep, SerialStep, TableStep, UploadStep } from '@/components/steps'
 import { findMission, nextMission } from '@/content/curriculum'
+import { shownPos, shownSteps } from '@/lib/stepnav'
 import { actions, useProgress } from '@/lib/store'
 import { cn } from '@/lib/utils'
 import type { Mission as M, Step } from '@/content/types'
@@ -35,15 +36,17 @@ export default function Mission() {
   const m = findMission(id)
   const p = useProgress()
   const focus = p.settings.focus
-  const steps = useMemo(() => (m?.steps ?? []).filter((s) => !(focus && s.kind === 'chat')), [m, focus])
-  const [i, setI] = useState(() => Math.min(p.step[id] ?? 0, Math.max(steps.length - 1, 0)))
+  const all = useMemo(() => m?.steps ?? [], [m])
+  const shown = useMemo(() => shownSteps(all, focus), [all, focus])
+  const [i, setI] = useState(() => Math.min(p.step[id] ?? 0, Math.max(all.length - 1, 0)))
   const [reached, setReached] = useState(i) // steps before this one are finished
   const [hints, setHints] = useState(0)
   const [finished, setFinished] = useState(false)
   const [wasDone] = useState(() => !!p.done[id]) // done before this visit
 
-  const idx = Math.min(i, Math.max(steps.length - 1, 0))
-  const step = steps[idx]
+  const pos = shownPos(shown, i)
+  const idx = shown[pos] ?? 0
+  const step = all[idx]
   const stepDone = step ? passive(step) || reached > idx || wasDone : false
 
   useEffect(() => {
@@ -56,15 +59,16 @@ export default function Mission() {
 
   const next = useCallback(() => {
     if (!m || !stepDone) return
-    if (idx + 1 < steps.length) {
-      setReached((r) => Math.max(r, idx + 1))
-      setI(idx + 1)
+    if (pos + 1 < shown.length) {
+      const to = shown[pos + 1]
+      setReached((r) => Math.max(r, to))
+      setI(to)
     } else {
       actions.complete(m.id, m.xp, hints)
       actions.setStep(m.id, 0)
       setFinished(true)
     }
-  }, [m, stepDone, idx, steps.length, hints])
+  }, [m, stepDone, pos, shown, hints])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -75,7 +79,7 @@ export default function Mission() {
     return () => window.removeEventListener('keydown', onKey)
   }, [next, finished])
 
-  if (!m || m.status !== 'playable' || !steps.length) return <Navigate to="/" replace />
+  if (!m || m.status !== 'playable' || !shown.length) return <Navigate to="/" replace />
 
   if (finished) {
     const nx = nextMission(m.id)
@@ -129,14 +133,14 @@ export default function Mission() {
         ))}
       </div>
 
-      <div className="mb-6 flex gap-1" aria-label={`Step ${idx + 1} of ${steps.length}`}>
-        {steps.map((_, j) => (
+      <div className="mb-6 flex gap-1" aria-label={`Step ${pos + 1} of ${shown.length}`}>
+        {shown.map((j, k) => (
           <button
             key={j}
-            aria-label={`Go to step ${j + 1}`}
+            aria-label={`Go to step ${k + 1}`}
             disabled={j > reached && !wasDone}
             onClick={() => setI(j)}
-            className={cn('h-2 flex-1 rounded-full transition-colors', j < idx ? 'bg-primary' : j === idx ? 'bg-primary/60' : 'bg-muted', (j <= reached || wasDone) && 'cursor-pointer')}
+            className={cn('h-2 flex-1 rounded-full transition-colors', k < pos ? 'bg-primary' : k === pos ? 'bg-primary/60' : 'bg-muted', (j <= reached || wasDone) && 'cursor-pointer')}
           />
         ))}
       </div>
@@ -144,7 +148,7 @@ export default function Mission() {
       <div key={idx} className="pop-in space-y-5">
         <div className="flex items-center gap-2">
           <Badge variant="secondary">
-            {idx + 1} / {steps.length}
+            {pos + 1} / {shown.length}
           </Badge>
           <h1 className="text-xl font-semibold tracking-tight">{step.title}</h1>
         </div>
@@ -161,12 +165,12 @@ export default function Mission() {
       </div>
 
       <div className="mt-8 flex items-center justify-between border-t pt-4">
-        <Button variant="ghost" disabled={idx === 0} onClick={() => setI(idx - 1)}>
+        <Button variant="ghost" disabled={pos === 0} onClick={() => setI(shown[pos - 1])}>
           <ArrowLeft /> Back
         </Button>
         <span className="hidden text-xs text-muted-foreground sm:block">{stepDone ? 'Press Enter to go on' : 'Finish this step to go on'}</span>
         <Button disabled={!stepDone} onClick={next}>
-          {idx + 1 < steps.length ? 'Continue' : 'Release it'} <ArrowRight />
+          {pos + 1 < shown.length ? 'Continue' : 'Release it'} <ArrowRight />
         </Button>
       </div>
     </div>
