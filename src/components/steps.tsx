@@ -9,6 +9,7 @@ import { serialMatches } from '@/lib/serial'
 import { run, type SimProgram, type SimState } from '@/lib/sim'
 import { useProgress } from '@/lib/store'
 import { checkUpload } from '@/lib/upload'
+import { missText } from '@/lib/drill'
 import { cn } from '@/lib/utils'
 import type { ChatLine, Run64, Speaker, Step } from '@/content/types'
 
@@ -181,7 +182,7 @@ export function HexStep({ step, onDone, onHint, done }: { step: StepOf<'hex'> } 
             />
             <Button onClick={submit}>Check</Button>
           </div>
-          {bad && <Miss text={`Not yet. ${r.hint}`} />}
+          {bad && <Miss text={missText(r.ask, norm(val), norm(r.answer))} />}
           <Hints key={round} hints={[r.hint]} onHint={onHint} />
         </div>
       ) : (

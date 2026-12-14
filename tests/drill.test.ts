@@ -1,0 +1,23 @@
+// What the quick drill says to a wrong answer.
+import { describe, expect, it } from 'vitest'
+import { missText } from '@/lib/drill'
+
+const HEX = 'What is `0x7F + 1` in hex?'
+
+describe('a wrong drill answer', () => {
+  it('does not repeat the hint, which has its own button', () => {
+    expect(missText(HEX, '129', '80')).toBe('Not yet. Try again: wrong answers cost nothing.')
+    expect(missText(HEX, '7g', '80')).toMatch(/^Not yet/)
+  })
+  it('says so when the number is right but written in decimal', () => {
+    expect(missText(HEX, '128', '80')).toBe('Right number, wrong base: 128 is the decimal value. Write it in hex.')
+    expect(missText('Write decimal 255 in hex.', '255', 'ff')).toMatch(/^Right number, wrong base: 255/)
+  })
+  it('keeps that for questions that ask for hex', () => {
+    expect(missText('What is `0xFF` in decimal?', '597', '255')).toMatch(/^Not yet/) // 0x255 is 597: a coincidence
+    expect(missText('How many bytes, in hex?', '16', '1-0')).toMatch(/^Not yet/)
+  })
+  it('notices an empty box', () => {
+    expect(missText(HEX, '', '80')).toBe('Nothing typed yet.')
+  })
+})
