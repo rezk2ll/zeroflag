@@ -2,7 +2,7 @@
 // Same layout and keys as x64dbg. It is where a student rehearses before doing it on their own PC.
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import wasmUrl from 'iced-x86/iced_x86_bg.wasm?url'
-import { ArrowDownToLine, Bug, Play, RotateCcw, StepForward, Trash2, Undo2, Wrench } from 'lucide-react'
+import { ArrowDownToLine, Bug, Maximize2, Minimize2, Play, RotateCcw, StepForward, Trash2, Undo2, Wrench } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -83,6 +83,12 @@ export default function Debugger64({ binary, start, view, canPatch, canFiles, on
     if (file) boot(file, next, true)
   }
   useEffect(() => () => emuRef.current?.free(), [])
+  const [full, setFull] = useState(false)
+  useEffect(() => {
+    const sync = () => setFull(!!box.current && document.fullscreenElement === box.current)
+    document.addEventListener('fullscreenchange', sync)
+    return () => document.removeEventListener('fullscreenchange', sync)
+  }, [])
 
   const emu = emuRef.current
   const rows = emu ? emu.listing(view[0], view[1]) : []
@@ -113,6 +119,11 @@ export default function Debugger64({ binary, start, view, canPatch, canFiles, on
     f()
     after()
   }
+  const toggleFull = () => {
+    if (document.fullscreenElement) void document.exitFullscreen()
+    else void box.current?.requestFullscreen().catch(() => {})
+  }
+  const pane = full ? 'max-h-[62dvh]' : 'max-h-[380px]'
   const restart = () => boot(file, files, true)
   const undo = () => boot(file, files, false)
   const toggleBp = (a: number) =>
@@ -139,7 +150,8 @@ export default function Debugger64({ binary, start, view, canPatch, canFiles, on
   const onKey = (e: React.KeyboardEvent) => {
     if (asmOpen || (e.target as HTMLElement).tagName === 'INPUT' || (e.target as HTMLElement).tagName === 'TEXTAREA') return
     const k = e.key
-    if (k === 'F7') act(() => emu.step())
+    if (k === 'F7') act(() => emu.stepInto())
+    else if (k === 'f' && !e.ctrlKey && !e.metaKey && !e.altKey) toggleFull()
     else if (k === 'F8') act(() => emu.stepOver())
     else if (k === 'F9') act(() => emu.run(bps))
     else if (k === 'F2' && e.ctrlKey) restart()
@@ -170,7 +182,13 @@ export default function Debugger64({ binary, start, view, canPatch, canFiles, on
   const lastBox = emu.boxes[emu.boxes.length - 1]
 
   return (
-    <div ref={box} tabIndex={0} data-keys onKeyDown={onKey} className="overflow-hidden rounded-xl border bg-card font-mono text-[13px] shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-ring">
+    <div
+      ref={box}
+      tabIndex={0}
+      data-keys
+      onKeyDown={onKey}
+      className={cn('rounded-xl border bg-card font-mono text-[13px] shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-ring', full ? 'overflow-auto rounded-none' : 'overflow-hidden')}
+    >
       <div className="flex flex-wrap items-center gap-1 border-b bg-muted/40 px-2 py-1.5 font-sans">
         <Bug className="mx-1 size-4 text-primary" />
         <span className="mr-1 font-mono text-xs text-muted-foreground">{binary}</span>
@@ -180,7 +198,7 @@ export default function Debugger64({ binary, start, view, canPatch, canFiles, on
         <Button size="sm" variant="ghost" onClick={() => act(() => emu.run(bps))} disabled={over}>
           <Play /> Run<Key>F9</Key>
         </Button>
-        <Button size="sm" variant="ghost" onClick={() => act(() => emu.step())} disabled={over} title="Step into: follows calls into the program's own functions">
+        <Button size="sm" variant="ghost" onClick={() => act(() => emu.stepInto())} disabled={over} title="Step into: follows calls into the program's own functions">
           <ArrowDownToLine /> Into<Key>F7</Key>
         </Button>
         <Button size="sm" variant={over ? 'ghost' : 'default'} onClick={() => act(() => emu.stepOver())} disabled={over}>
@@ -196,6 +214,12 @@ export default function Debugger64({ binary, start, view, canPatch, canFiles, on
             </Button>
           </>
         )}
+        {document.fullscreenEnabled && (
+          <Button size="sm" variant="ghost" onClick={toggleFull} aria-pressed={full}>
+            {full ? <Minimize2 /> : <Maximize2 />} {full ? 'Exit full screen' : 'Full screen'}
+            <Key>{full ? 'Esc' : 'F'}</Key>
+          </Button>
+        )}
         <span
           className={cn(
             'ml-auto rounded px-2 py-0.5 text-xs font-medium',
@@ -209,7 +233,7 @@ export default function Debugger64({ binary, start, view, canPatch, canFiles, on
       </div>
 
       <div className="grid md:grid-cols-[1fr_250px]">
-        <div ref={list} className="relative max-h-[380px] min-w-0 overflow-auto border-b md:border-r md:border-b-0">
+        <div ref={list} className={cn('relative min-w-0 overflow-auto border-b md:border-r md:border-b-0', pane)}>
           <table className="w-full border-collapse">
             <tbody>
               {rows.map((r) => {
@@ -265,7 +289,7 @@ export default function Debugger64({ binary, start, view, canPatch, canFiles, on
           </table>
         </div>
 
-        <div className="max-h-[380px] space-y-px overflow-auto p-2 text-xs">
+        <div className={cn('space-y-px overflow-auto p-2 text-xs', pane)}>
           {R64.map((name, i) => {
             const t = emu.textAt(Number(emu.regs[i]))
             return (
@@ -369,7 +393,7 @@ export default function Debugger64({ binary, start, view, canPatch, canFiles, on
       </Tabs>
 
       <Dialog open={asmOpen} onOpenChange={setAsmOpen}>
-        <DialogContent>
+        <DialogContent container={full ? box.current : undefined}>
           <DialogHeader>
             <DialogTitle>Assemble at {hex(sel)}</DialogTitle>
             <DialogDescription>Type the new instruction. Numbers are hex, as in x64dbg.</DialogDescription>
