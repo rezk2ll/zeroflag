@@ -434,7 +434,7 @@ So “flip it” is **74 → 75**. “Force it” is **74 → EB**. “NOP it”
         win: '74, 75, EB, 90. Four bytes that cracked more software than any tool.',
         rounds: [
           { ask: 'The file has `74 0C` (a `je`). Which byte do you write over the `74` to make it a `jne`?', answer: '75', hint: 'je is 74, jne is the next one.' },
-          { ask: 'And to make that `je` jump always?', answer: 'EB', hint: 'The short `jmp`.' },
+          { ask: 'And which byte goes over the `74` to make that `je` jump always?', answer: 'EB', hint: 'The byte of the short `jmp`.' },
           { ask: 'You NOP out `75 0C`. How many `90` bytes do you write? (decimal)', answer: '2', hint: 'The jump is two bytes long: opcode and distance.' },
         ],
       },
