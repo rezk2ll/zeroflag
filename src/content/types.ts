@@ -54,7 +54,11 @@ export type Step =
       binary: string
       start: number
       view: [number, number]
+      /** a second stretch of code shown under the first, such as an empty corner to write into */
+      cave?: [number, number]
       canPatch?: boolean
+      /** the program's folder at the first start */
+      files?: Record<string, number[]>
       canFiles?: boolean
       /** text boxes of the program's window, by control id */
       fields?: { id: number; label: string }[]

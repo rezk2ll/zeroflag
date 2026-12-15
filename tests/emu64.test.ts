@@ -1,8 +1,8 @@
 // The browser CPU runs the real reverseme64.exe and keygenme64.exe and must behave like the programs do on Windows.
 import { readFileSync } from 'node:fs'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { checkCleanerPatch, checkKeyfile, checkPhonebookPatch, checkPlannerPatch, checkRegistermePatch, checkReversemePatch, checkTrialPatch, keygenmeSerial } from '@/lib/checks'
-import { Emu, assemble64, iniGet, iniSet, initIced } from '@/lib/emu64'
+import { checkCleanerPatch, checkKeyfile, checkMenustudioPatch, checkPhonebookPatch, checkPlannerPatch, checkRegistermePatch, checkReversemePatch, checkTrialPatch, keygenmeSerial } from '@/lib/checks'
+import { Emu, NOW, assemble64, iniGet, iniSet, initIced } from '@/lib/emu64'
 
 const file = new Uint8Array(readFileSync('public/bin/reverseme64.exe'))
 const enc = (s: string) => new TextEncoder().encode(s)
@@ -88,6 +88,13 @@ describe('reverseme64.exe in the browser CPU', () => {
     e.stepInto()
     expect(e.rip).toBe(0x140001001)
     expect(e.note).not.toMatch(/Windows code/)
+  })
+  it('mul with one operand fills rdx:rax', () => {
+    const e = new Emu(file, { start: START })
+    // mov rax, -1 / mov edx, 3 / mul rdx
+    e.patch(START, [0x48, 0xc7, 0xc0, 0xff, 0xff, 0xff, 0xff, 0xba, 0x03, 0x00, 0x00, 0x00, 0x48, 0xf7, 0xe2], false)
+    for (let k = 0; k < 3; k++) e.step()
+    expect([e.regs[0], e.regs[2], e.cf]).toEqual([0xfffffffffffffffdn, 2n, true])
   })
   it('lea keeps the low bits of a sum below zero', () => {
     const e = new Emu(file, { start: START })
@@ -307,6 +314,57 @@ describe('planner64.exe in the browser CPU', () => {
     expect(status(e)).toBe('Status: registered')
     expect(checkPlannerPatch(e.patchedFile())).toBeNull()
     expect(status(use(e.files))).toBe('Status: registered')
+  })
+})
+
+describe('menustudio64.exe in the browser CPU', () => {
+  const ms = new Uint8Array(readFileSync('public/bin/menustudio64.exe'))
+  // first run 40 days ago, and the expired flag set
+  const first = NOW - 40n * 864000000000n
+  const expired = Uint8Array.from([...Array.from({ length: 8 }, (_, k) => Number((first >> BigInt(k * 8)) & 0xffn)), 1, 0, 0, 0])
+  const use = (files: Record<string, Uint8Array>, patch?: [number, string][]) => {
+    const e = new Emu(ms, { start: 0x140001000, files, clicks: [{ id: 102, type: { 100: 'lol' } }] })
+    for (const [at, line] of patch ?? []) {
+      const b = assemble64(at, line)
+      if (typeof b === 'string') throw new Error(b)
+      e.patch(at, b, true)
+    }
+    e.run()
+    expect(e.status, e.note).toBe('exited')
+    return e
+  }
+  const texts = (e: Emu) => [...e.windows.values()].map((w) => w.text)
+  it('a fresh folder gets a 30-day trial, an expired one says so, and a bad code is refused', () => {
+    expect(texts(use({}))).toContain('This is a 30-day trial. You have 30 days left.')
+    const e = use({ 'menustudio.dat': expired })
+    expect(texts(e)).toContain('Your trial period has expired. Please register to continue.')
+    expect(e.boxes.map((b) => b.text)).toEqual(['This registration code is not valid.'])
+  })
+  it('sums the digits with SSE the way the CPU does: 60 passes, 59 does not', () => {
+    const code = (c: string) => {
+      const e = new Emu(ms, { start: 0x140001000, files: { 'menustudio.dat': expired }, clicks: [{ id: 102, type: { 100: c } }] })
+      e.run()
+      return e.boxes.map((b) => b.text)
+    }
+    expect(code('MS64-9999-6666')).toEqual(['Thank you for registering MenuStudio 64!'])
+    expect(code('MS64-9999-6665')).toEqual(['This registration code is not valid.'])
+  })
+  it('the cave makes any code count, passes the hand-in check, and the next start is registered', () => {
+    const e = use({ 'menustudio.dat': expired }, [
+      [0x14000e4f0, 'mov eax, 4'],
+      [0x14000e4f5, 'add rsp, 0x28'],
+      [0x14000e4f9, 'jmp 0x140001998'],
+      [0x140001991, 'jmp 0x14000e4f0'],
+    ])
+    expect(e.boxes.map((b) => b.text)).toEqual(['Thank you for registering MenuStudio 64!'])
+    expect(checkMenustudioPatch(e.patchedFile())).toBeNull()
+    const again = use(e.files, [
+      [0x14000e4f0, 'mov eax, 4'],
+      [0x14000e4f5, 'add rsp, 0x28'],
+      [0x14000e4f9, 'jmp 0x140001998'],
+      [0x140001991, 'jmp 0x14000e4f0'],
+    ])
+    expect(texts(again)[0]).toBe('MenuStudio 64 - [Untitled] - registered')
   })
 })
 
