@@ -125,6 +125,32 @@ Why it survives the restart: the goodboy writes a file, \`taskplanner.key\`, and
 `,
     },
     {
+      kind: 'debug64',
+      title: 'Guide it here',
+      intro: `
+The real \`planner64.exe\`, from WinMain, running in the page. Its window opens, you press **Register** with the serial \`12345\` and the name you type below. Watch the status line in the **output** tab, and \`taskplanner.key\` in the **files** tab after a good run.
+
+You can guide it by hand first: a breakpoint on \`14000142F\`, **F8**, and click **ZF** to flip it at each \`jne\`. Then make it stick with patches.
+
+No Windows PC? This counts for the hand-in.
+`,
+      task: 'Patch it so that `12345` ends in **“Thank you! TaskPlanner 64 is now registered.”**',
+      binary: 'planner64.exe',
+      start: 0x140001000,
+      view: [0x140001400, 0x140001530],
+      canPatch: true,
+      canFiles: true,
+      fields: [{ id: 100, label: 'Name' }],
+      clicks: [{ id: 102, type: { 101: '12345' } }],
+      goal: (r) => r.status === 'exited' && r.patched && r.boxes[0] === 'Thank you! TaskPlanner 64 is now registered.',
+      hints: [
+        'Run with **F9**: “Error 0x1F”. That is the length check at `14000142F`, the first of three `jne`.',
+        'Select each `jne` (`14000142F`, `140001439`, `140001443`) and **Assemble** `nop` with fill on: six NOPs each.',
+        '`1400014AE`: **Assemble** `mov cl, 1`, then `1400014B1`: `nop`. The table call now picks the goodboy.',
+      ],
+      win: 'Thank you, registered, and the key file is in the folder: restart and the status line still says registered.',
+    },
+    {
       kind: 'quiz',
       title: 'Out of the table',
       question: 'Somebody patches `1400014AE` with `mov cl, 2`. What happens when they click Register?',
