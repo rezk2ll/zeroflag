@@ -227,13 +227,14 @@ export default function Mission() {
         {step.kind === 'serial' && <SerialStep step={step} {...common} />}
       </div>
 
-      <div className="sticky bottom-0 z-10 flex flex-wrap items-center gap-x-4 gap-y-1 bg-primary px-3 py-1.5 text-sm text-primary-foreground lg:col-span-2">
+      <div className="sticky bottom-0 z-10 flex flex-wrap items-center gap-x-2 gap-y-1 bg-primary px-2 py-1.5 sm:gap-x-4 sm:px-3 text-sm text-primary-foreground lg:col-span-2">
         <span className="font-bold">■ {m.id}</span>
         <span>
-          step {pos + 1}/{shown.length}
+          <span className="max-sm:sr-only">step </span>
+          {pos + 1}/{shown.length}
         </span>
-        {hints > 0 && <span>{hints} hint{hints > 1 ? 's' : ''} used</span>}
-        <span>+{m.xp} XP</span>
+        {hints > 0 && <span className="max-sm:hidden">{hints} hint{hints > 1 ? 's' : ''} used</span>}
+        <span className="max-sm:hidden">+{m.xp} XP</span>
         <span className="ml-auto hidden opacity-80 sm:inline">{stepDone ? 'Enter: go on' : 'finish this step to go on'}</span>
         <button disabled={pos === 0} onClick={() => setI(shown[pos - 1])} className="px-2 py-0.5 hover:bg-primary-foreground/15 disabled:opacity-40 max-sm:ml-auto">
           &lt; back
