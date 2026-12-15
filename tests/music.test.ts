@@ -4,9 +4,13 @@ import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { gainOf } from '@/lib/music'
+import { savedMusic } from '@/lib/store'
 import { TRACKS, fileOf, neighbour, trackOf } from '@/lib/tracks'
 
 describe('the jukebox', () => {
+  it('starts a new visitor on Sleepy Snow, playing from their first click', () => {
+    expect(savedMusic()).toEqual({ on: true, volume: 50, track: 'sleepy_snow' })
+  })
   it('lists twelve tracks, each once', () => {
     expect(TRACKS.length).toBe(12)
     expect(new Set(TRACKS.map((t) => t.id)).size).toBe(12)
