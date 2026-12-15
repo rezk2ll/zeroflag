@@ -58,7 +58,7 @@ Two things that will happen, so they don't worry you:
         intro: `
 This is the **real** \`reverseme64.exe\`, the same bytes as the download, running in a small CPU inside this page. Windows functions are played by stand-ins.
 
-No Windows machine? Every Act 1 mission but c06 can be finished right here, and c06 lets you try its crack. Later acts need x64dbg.
+No Windows machine? Every Act 1 mission can be finished right here. Later acts need x64dbg.
 `,
         task: 'Press **Run** (**F9**) and read the message box it shows.',
         binary: 'reverseme64.exe',

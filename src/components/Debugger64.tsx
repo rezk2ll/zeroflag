@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Emu, R64, assemble64, hex, initIced } from '@/lib/emu64'
+import { parseBytes } from '@/components/HexEditor'
 import { fetchBin } from '@/lib/bin'
 import { jumpGutter, type Cell } from '@/lib/jumps'
 import { usePageKeys } from '@/lib/fkeys'
@@ -20,6 +21,8 @@ interface Props {
   view: [number, number]
   /** a second stretch of code shown under the first, such as an empty corner to write into */
   cave?: [number, number]
+  /** shows a memory dump tab opened at this address; with canPatch its bytes can be edited */
+  dump?: number
   canPatch?: boolean
   /** the program's folder at the first start */
   files?: Record<string, number[]>
@@ -43,6 +46,7 @@ const summary = (e: Emu, files: Record<string, Uint8Array>): Run64 => ({
   before: files,
   drawn: e.drawn,
   lists: [...e.windows.values()].filter((w) => w.cls.toUpperCase() === 'LISTBOX').map((w) => w.items),
+  title: e.windows.values().next().value?.text ?? '',
 })
 
 function Cmd({ k, label, main, ...rest }: { k?: string; label: string; main?: boolean } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
@@ -93,7 +97,7 @@ const FLAGS = [
   ['of', 'overflow'],
 ] as const
 
-export default function Debugger64({ binary, start, view, cave, canPatch, canFiles, files: initialFiles, fields, clicks, onRun }: Props) {
+export default function Debugger64({ binary, start, view, cave, dump, canPatch, canFiles, files: initialFiles, fields, clicks, onRun }: Props) {
   const [file, setFile] = useState<Uint8Array | null>(null)
   const [err, setErr] = useState('')
   const [startFiles] = useState(() => Object.fromEntries(Object.entries(initialFiles ?? {}).map(([n, b]) => [n, Uint8Array.from(b)])))
@@ -108,6 +112,10 @@ export default function Debugger64({ binary, start, view, cave, canPatch, canFil
   const [asmText, setAsmText] = useState('')
   const [asmErr, setAsmErr] = useState('')
   const [fill, setFill] = useState(true)
+  const [dumpAt, setDumpAt] = useState(dump ?? 0)
+  const [dumpGo, setDumpGo] = useState('')
+  const [dumpPut, setDumpPut] = useState('')
+  const [dumpNote, setDumpNote] = useState('')
   const [fname, setFname] = useState('Keyfile.dat')
   const [ftext, setFtext] = useState('')
   const box = useRef<HTMLDivElement>(null)
@@ -252,6 +260,29 @@ export default function Debugger64({ binary, start, view, cave, canPatch, canFil
       return null
     }
   }).filter((x) => x !== null)
+  const peek = (a: number) => {
+    try {
+      return Number(emu.read(a, 1))
+    } catch {
+      return null
+    }
+  }
+  const goDump = () => {
+    const n = parseInt(dumpGo.trim().replace(/^0x/i, ''), 16)
+    if (!/^(0x)?[0-9a-f]+$/i.test(dumpGo.trim()) || peek(n) === null) return setDumpNote(`Nothing is mapped at ${dumpGo || '(empty)'}.`)
+    setDumpAt(n)
+    setDumpNote('')
+  }
+  const poke = (b: number[] | Uint8Array | null) => {
+    if (!b || !b.length) return setDumpNote('Type text, or bytes as hex pairs like 00 00.')
+    try {
+      emu.poke(dumpAt, Array.from(b))
+    } catch (e) {
+      return setDumpNote((e as Error).message)
+    }
+    setDumpNote(`Wrote ${b.length} bytes at ${hex(dumpAt)}. What the program already read stays read: restart to see the change from the start.`)
+    redraw()
+  }
   const lastBox = emu.boxes[emu.boxes.length - 1]
   const mainWin = emu.windows.values().next().value
   const listWins = [...emu.windows.values()].filter((w) => w.cls.toUpperCase() === 'LISTBOX')
@@ -411,6 +442,7 @@ export default function Debugger64({ binary, start, view, cave, canPatch, canFil
             ['out', 'output'],
             ['api', `windows calls (${emu.calls.length})`],
             ...(canFiles ? [['files', `files (${Object.keys(files).length})`]] : []),
+            ...(dump !== undefined ? [['dump', 'dump']] : []),
             ['stack', 'stack'],
           ].map(([v, label]) => (
             <TabsTrigger
@@ -505,6 +537,50 @@ export default function Debugger64({ binary, start, view, cave, canPatch, canFil
                 Save file
               </Button>
             </div>
+          </TabsContent>
+        )}
+        {dump !== undefined && (
+          <TabsContent value="dump" className="space-y-2 px-3 pb-3">
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <Input value={dumpGo} onChange={(e) => setDumpGo(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && goDump()} className="h-7 w-36 font-mono text-xs" placeholder="address" spellCheck={false} aria-label="Dump address" />
+              <Button size="sm" variant="outline" className="h-7" onClick={goDump}>
+                Go to
+              </Button>
+            </div>
+            <div className="overflow-x-auto font-mono text-xs leading-5">
+              {Array.from({ length: 6 }, (_, r) => dumpAt + r * 16).map((a) => (
+                <div key={a} className="flex gap-3 whitespace-pre">
+                  <span className="text-muted-foreground">{hex(a, 16)}</span>
+                  <span>
+                    {Array.from({ length: 16 }, (_, k) => {
+                      const b = peek(a + k)
+                      return (
+                        <span key={k} className={cn(emu.isPatched(a + k) && 'font-bold text-destructive')}>
+                          {b === null ? '??' : b.toString(16).padStart(2, '0').toUpperCase()}
+                          {k < 15 ? ' ' : ''}
+                        </span>
+                      )
+                    })}
+                  </span>
+                  <span className="text-good">{Array.from({ length: 16 }, (_, k) => peek(a + k)).map((b) => (b !== null && b >= 0x20 && b < 0x7f ? String.fromCharCode(b) : '.')).join('')}</span>
+                </div>
+              ))}
+            </div>
+            {canPatch && (
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <span>
+                  edit at <span className="text-primary">{hex(dumpAt)}</span>
+                </span>
+                <Input value={dumpPut} onChange={(e) => setDumpPut(e.target.value)} className="h-7 min-w-48 flex-1 font-mono text-xs" placeholder="text, or hex bytes" spellCheck={false} aria-label="Bytes to write" />
+                <Button size="sm" variant="outline" className="h-7" onClick={() => poke(enc(dumpPut))}>
+                  Write text
+                </Button>
+                <Button size="sm" variant="outline" className="h-7" onClick={() => poke(parseBytes(dumpPut))}>
+                  Write hex
+                </Button>
+              </div>
+            )}
+            {dumpNote && <p className="text-xs text-muted-foreground">{dumpNote}</p>}
           </TabsContent>
         )}
         <TabsContent value="stack" className="px-3 pb-3">

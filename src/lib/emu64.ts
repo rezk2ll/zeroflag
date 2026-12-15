@@ -229,7 +229,10 @@ export class Emu {
       }
     }
     this.original = this.image.slice()
-    patches?.forEach((b, va) => (this.image[va - this.imageBase] = b))
+    patches?.forEach((b, va) => {
+      this.image[va - this.imageBase] = b
+      if (!this.isCode(va)) this.edits.set(va, b)
+    })
     this.fmt = new Formatter(FormatterSyntax.Intel)
     this.fmt.hexPrefix = '0x'
     this.fmt.hexSuffix = ''
@@ -317,13 +320,30 @@ export class Emu {
   }
 
   // ---------- patches ----------
+  // the program rewrites its own data as it runs, so a data byte counts as patched only when the student wrote it
+  private edits = new Map<number, number>()
+  private isCode(va: number) {
+    return va >= this.textFrom && va < this.textTo
+  }
   isPatched(va: number) {
+    if (!this.isCode(va)) return this.edits.has(va) && this.edits.get(va) !== this.original[va - this.imageBase]
     return this.image[va - this.imageBase] !== this.original[va - this.imageBase]
   }
   patches(): Map<number, number> {
     const m = new Map<number, number>()
     for (let va = this.textFrom; va < this.textTo; va++) if (this.isPatched(va)) m.set(va, this.image[va - this.imageBase])
+    this.edits.forEach((b, va) => this.isPatched(va) && m.set(va, b))
     return m
+  }
+  /** write bytes anywhere in the image, like x64dbg's binary edit in the dump */
+  poke(va: number, bytes: number[]) {
+    const at = va - this.imageBase
+    if (at < 0 || at + bytes.length > this.image.length) throw new Fault(`${hex(va)} is outside the program's image.`)
+    bytes.forEach((b, k) => {
+      this.image[at + k] = b
+      if (!this.isCode(va + k)) this.edits.set(va + k, b)
+    })
+    this.cache.clear()
   }
   /** write bytes into the code; with fill, the rest of the last instruction hit becomes NOPs (like x64dbg) */
   patch(va: number, bytes: number[], fill = true) {
