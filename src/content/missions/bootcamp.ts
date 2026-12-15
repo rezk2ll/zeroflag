@@ -581,7 +581,7 @@ You are going to switch that protection off once, on purpose.
         kind: 'debug',
         title: 'Now do it right',
         intro: 'Same program, fresh copy.',
-        task: 'Remove the nag so that only **BlinkNote is running.** appears.',
+        task: 'Remove the nag, this time without breaking anything. The only message left should be **BlinkNote is running.**',
         program: nag,
         canPatch: true,
         goal: (s) => shown(s, 'BlinkNote is running') && !shown(s, 'Please register'),
