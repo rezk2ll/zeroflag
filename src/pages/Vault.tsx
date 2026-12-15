@@ -4,6 +4,8 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ALL, unlocked } from '@/content/acts'
 import vault from '@/content/vault.json'
+import { binHref } from '@/lib/bin'
+import { ZIP_PASSWORD } from '@/lib/pack'
 import { useProgress } from '@/lib/store'
 
 /** files that belong to another target's mission rather than having their own */
@@ -23,7 +25,8 @@ export default function Vault() {
         <p className="mt-1 max-w-5xl text-sm leading-relaxed text-muted-foreground">
           Every practice program of the academy. All of them were written for it, and the source is in the repository. They are 64-bit Windows
           programs and they are not signed, so Windows asks once whether you are sure. The packed and protected ones can make antivirus programs
-          nervous, because malware uses packers too: keep them in a folder of their own.
+          nervous, because malware uses packers too: keep them in a folder of their own. Each one comes as a zip with the password{' '}
+          <span className="font-mono text-foreground">{ZIP_PASSWORD}</span>.
         </p>
       </div>
       <div className="grid grid-cols-1 gap-2">
@@ -57,7 +60,7 @@ export default function Vault() {
                 {(f.size / 1024).toFixed(0)} KB · {f.sha256.slice(0, 12)}…
               </span>
               <Button variant="outline" size="sm" asChild>
-                <a href={`${import.meta.env.BASE_URL}bin/${f.file}`} download>
+                <a href={binHref(f.file)} download>
                   <Download /> Download
                 </a>
               </Button>
