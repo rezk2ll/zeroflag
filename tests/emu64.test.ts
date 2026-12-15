@@ -1,7 +1,7 @@
 // The browser CPU runs the real reverseme64.exe and keygenme64.exe and must behave like the programs do on Windows.
 import { readFileSync } from 'node:fs'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { checkKeyfile, checkReversemePatch, keygenmeSerial } from '@/lib/checks'
+import { checkKeyfile, checkRegistermePatch, checkReversemePatch, keygenmeSerial } from '@/lib/checks'
 import { Emu, assemble64, initIced } from '@/lib/emu64'
 
 const file = new Uint8Array(readFileSync('public/bin/reverseme64.exe'))
@@ -108,6 +108,36 @@ describe('assemble64', () => {
     expect(b(0x140001000, 'cmp rax, -1')).toBe('48 83 f8 ff')
     expect(b(0x140001000, 'test eax, eax')).toBe('85 c0')
     expect(typeof assemble64(0x140001000, 'paddd xmm0, xmm1')).toBe('string')
+  })
+})
+
+describe('registerme64.exe in the browser CPU', () => {
+  const rm = new Uint8Array(readFileSync('public/bin/registerme64.exe'))
+  const boxes = (patch?: (e: Emu) => void) => {
+    const e = new Emu(rm, { start: 0x140001000 })
+    patch?.(e)
+    e.run()
+    return e
+  }
+  const put = (e: Emu, at: number, line: string) => {
+    const b = assemble64(at, line)
+    if (typeof b === 'string') throw new Error(b)
+    e.patch(at, b)
+  }
+  it('shows both nags, around a window that closes at once', () => {
+    const e = boxes()
+    expect(e.status, e.note).toBe('exited')
+    expect(e.boxes.map((b) => b.title)).toEqual(['RegisterMe 64 - starting nag', 'RegisterMe 64 - closing nag'])
+    expect(e.calls).toContain('GetMessageA → 0 (you closed the window)')
+  })
+  it('the crack the mission teaches kills both, and the file passes the hand-in check', () => {
+    const e = boxes((x) => {
+      put(x, 0x140001023, 'jmp 0x140001041')
+      put(x, 0x14000118c, 'jmp 0x1400011a8')
+    })
+    expect(e.boxes).toEqual([])
+    expect(e.exitCode).toBe(0)
+    expect(checkRegistermePatch(e.patchedFile())).toBeNull()
   })
 })
 
