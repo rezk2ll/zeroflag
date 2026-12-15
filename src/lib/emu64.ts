@@ -904,6 +904,17 @@ export class Emu {
         shown = `WriteFile("${h.name}", ${add.length} bytes: ${[...add].map((b) => b.toString(16).padStart(2, '0').toUpperCase()).join(' ')})`
         break
       }
+      case 'GetFileAttributesA': {
+        const name = this.cstr(N(0))
+        const there = Object.keys(this.files).some((k) => k.toLowerCase() === name.split(/[\\/]/).pop()!.toLowerCase())
+        ret = there ? 0x20n : 0xffffffffn
+        shown = `GetFileAttributesA("${name}") → ${there ? '20 (the file is there)' : 'FFFFFFFF (no such file)'}`
+        break
+      }
+      case 'EnableWindow':
+        ret = 0n
+        shown = `EnableWindow(${A(1) ? 'on' : 'off'})`
+        break
       case 'AddVectoredExceptionHandler':
         this.veh = N(1)
         ret = 0x7700n
