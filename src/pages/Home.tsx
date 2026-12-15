@@ -125,7 +125,6 @@ export default function Home() {
           {LOGO}
         </pre>
         <p className="flex flex-wrap gap-x-8 gap-y-1 text-muted-foreground">
-          <span>OFFBY1 presents</span>
           <span>reverse engineering from zero to hero</span>
           <span>you learn it by cracking things</span>
         </p>
