@@ -319,8 +319,12 @@ export default function Debugger64({ binary, start, view, cave, dump, canPatch, 
           <table className="w-full border-collapse">
             <thead className="sticky top-0 z-10 bg-card text-left text-[11px] text-muted-foreground">
               <tr className="border-b">
-                <th className="w-5" aria-label="Breakpoint" />
-                <th className="w-0" aria-label="Jumps" />
+                <th className="w-5">
+                  <span className="sr-only">Breakpoint</span>
+                </th>
+                <th className="w-0">
+                  <span className="sr-only">Jumps</span>
+                </th>
                 <th className="px-1.5 py-1 font-normal">address</th>
                 <th className={cn('hidden px-1.5 font-normal', bytesCol)}>bytes</th>
                 <th className="px-1.5 font-normal">instruction</th>
@@ -411,7 +415,7 @@ export default function Debugger64({ binary, start, view, cave, dump, canPatch, 
               >
                 <span className="font-bold">{f.toUpperCase()}</span>
                 <span>{emu[f] ? 1 : 0}</span>
-                <span className="text-[10px] opacity-70">{meaning}</span>
+                <span className="text-[10px]">{meaning}</span>
               </button>
             ))}
           </div>
