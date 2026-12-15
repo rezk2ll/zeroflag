@@ -20,6 +20,8 @@ interface Props {
   view: [number, number]
   canPatch?: boolean
   canFiles?: boolean
+  /** text boxes of the program's window, by control id: what GetDlgItemTextA reads */
+  fields?: { id: number; label: string }[]
   /** called when a run ends: `live` is what the student just saw, `clean` is the same program and files run from scratch */
   onRun?: (live: Run64, clean: Run64) => void
 }
@@ -82,10 +84,12 @@ const FLAGS = [
   ['of', 'overflow'],
 ] as const
 
-export default function Debugger64({ binary, start, view, canPatch, canFiles, onRun }: Props) {
+export default function Debugger64({ binary, start, view, canPatch, canFiles, fields, onRun }: Props) {
   const [file, setFile] = useState<Uint8Array | null>(null)
   const [err, setErr] = useState('')
   const [files, setFiles] = useState<Record<string, Uint8Array>>({})
+  const [typed, setTyped] = useState<Record<number, string>>({})
+  const typedRef = useRef(typed)
   const emuRef = useRef<Emu | null>(null)
   const [, redraw] = useReducer((n: number) => n + 1, 0)
   const [bps, setBps] = useState<Set<number>>(new Set())
@@ -116,7 +120,7 @@ export default function Debugger64({ binary, start, view, canPatch, canFiles, on
     (f: Uint8Array, fs: Record<string, Uint8Array>, keepPatches: boolean) => {
       const patches = keepPatches ? emuRef.current?.patches() : undefined
       emuRef.current?.free()
-      emuRef.current = new Emu(f, { start, files: fs }, patches)
+      emuRef.current = new Emu(f, { start, files: fs, fields: typedRef.current }, patches)
       setSel(start)
       redraw()
     },
@@ -129,6 +133,12 @@ export default function Debugger64({ binary, start, view, canPatch, canFiles, on
   const changeFiles = (next: Record<string, Uint8Array>) => {
     setFiles(next)
     if (file) boot(file, next, true)
+  }
+  // typing in the program's window starts the check again with the new text
+  const type = (id: number, text: string) => {
+    typedRef.current = { ...typedRef.current, [id]: text }
+    setTyped(typedRef.current)
+    if (file) boot(file, files, true)
   }
   useEffect(() => () => emuRef.current?.free(), [])
   const [full, setFull] = useState(false)
@@ -157,7 +167,7 @@ export default function Debugger64({ binary, start, view, canPatch, canFiles, on
   const after = () => {
     redraw()
     if (emu.status === 'paused') return setSel(emu.rip)
-    const clean = new Emu(file, { start, files }, emu.patches())
+    const clean = new Emu(file, { start, files, fields: typedRef.current }, emu.patches())
     clean.run()
     onRun?.(summary(emu, files), summary(clean, files))
     clean.free()
@@ -368,6 +378,18 @@ export default function Debugger64({ binary, start, view, canPatch, canFiles, on
         {preview && <span className={cn('mr-2 font-bold', preview.includes('not') ? 'text-muted-foreground' : 'text-good')}>{preview}.</span>}
         <span className={cn(emu.status === 'crashed' && 'text-destructive')}>{emu.note}</span>
       </div>
+
+      {fields && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t px-3 py-2 text-sm">
+          <span className="text-muted-foreground">program window:</span>
+          {fields.map((f) => (
+            <label key={f.id} className="flex items-center gap-2">
+              {f.label}
+              <Input value={typed[f.id] ?? ''} onChange={(e) => type(f.id, e.target.value)} className="h-7 w-44" spellCheck={false} autoComplete="off" />
+            </label>
+          ))}
+        </div>
+      )}
 
       <Tabs defaultValue="out" className="gap-0 border-t">
         <TabsList className="m-1.5 h-auto gap-1 bg-transparent p-0">

@@ -50,6 +50,8 @@ export type Step =
       view: [number, number]
       canPatch?: boolean
       canFiles?: boolean
+      /** text boxes of the program's window, by control id */
+      fields?: { id: number; label: string }[]
       goal: (r: Run64) => boolean
       hints: string[]
       win: string

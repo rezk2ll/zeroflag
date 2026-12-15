@@ -9,6 +9,7 @@ export type Op =
   | { k: 'r'; i: number; size: number; high: boolean }
   | { k: 'm'; base: number; index: number; scale: number; disp: bigint; size: number }
   | { k: 'i'; v: bigint }
+  | { k: 'x'; i: number }
   | { k: '?' }
 
 export interface Ins {
@@ -35,11 +36,14 @@ export interface EmuConfig {
   start: number
   /** files that exist "next to the program" */
   files?: Record<string, Uint8Array>
+  /** what the student typed into the program's window, by control id, for GetDlgItemTextA */
+  fields?: Record<number, string>
 }
 
 export const R64 = ['rax', 'rcx', 'rdx', 'rbx', 'rsp', 'rbp', 'rsi', 'rdi', 'r8', 'r9', 'r10', 'r11', 'r12', 'r13', 'r14', 'r15']
 const LEGACY = ['ax', 'cx', 'dx', 'bx', 'sp', 'bp', 'si', 'di']
 const M64 = 0xffffffffffffffffn
+const M128 = (1n << 128n) - 1n
 const API_BASE = 0x7ffb00000000
 const RET_MAGIC = 0x7ffe00001000
 const STACK_BASE = 0x100000
@@ -72,6 +76,7 @@ interface Region {
 
 export class Emu {
   regs = new BigUint64Array(16)
+  xmm: bigint[] = Array.from({ length: 16 }, () => 0n)
   rip = 0
   zf = false
   cf = false
@@ -100,12 +105,14 @@ export class Emu {
   private textFrom = 0
   private textTo = 0
   readonly files: Record<string, Uint8Array>
+  readonly fields: Record<number, string>
   readonly start: number
 
   constructor(file: Uint8Array, cfg: EmuConfig, patches?: Map<number, number>) {
     this.file = file
     this.start = cfg.start
     this.files = cfg.files ?? {}
+    this.fields = cfg.fields ?? {}
     const dv = new DataView(file.buffer, file.byteOffset, file.byteLength)
     const pe = dv.getUint32(0x3c, true)
     if (dv.getUint16(0, true) !== 0x5a4d || dv.getUint32(pe, true) !== 0x4550 || dv.getUint16(pe + 24, true) !== 0x20b) throw new Error('Not a 64-bit Windows program')
@@ -272,8 +279,10 @@ export class Emu {
     for (let i = 0; i < ins.opCount; i++) {
       const kind = ins.opKind(i)
       if (kind === OpKind.Register) {
-        const r = parseReg(Register[ins.opRegister(i)] ?? '')
-        ops.push(r ? { k: 'r', ...r } : { k: '?' })
+        const name = Register[ins.opRegister(i)] ?? ''
+        const r = parseReg(name)
+        const x = /^XMM(\d+)$/.exec(name)
+        ops.push(r ? { k: 'r', ...r } : x ? { k: 'x', i: +x[1] } : { k: '?' })
       } else if (kind === OpKind.Memory) {
         const base = ins.memoryBase
         const rip = base === Register.RIP
@@ -439,6 +448,12 @@ export class Emu {
     if (i.bad) throw new Fault(`Illegal instruction at ${hex(i.addr)}: these bytes are not a valid instruction. The program crashes here.`)
     if (i.ops.some((o) => o.k === '?')) throw new Fault(`The browser CPU does not know "${i.text}" yet. In x64dbg this instruction runs fine.`)
     const [a, b, c] = i.ops
+    if (i.ops.some((o) => o.k === 'x')) {
+      this.note = ''
+      this.sse(i)
+      this.rip = i.addr + i.len
+      return
+    }
     const size = this.size(i.ops)
     const m = mask(size)
     let next = i.addr + i.len
@@ -610,7 +625,97 @@ export class Emu {
     this.rip = next
   }
 
+  // ---------- SSE: the 128-bit instructions compilers use for loops over bytes ----------
+  private vget(o: Op): bigint {
+    if (o.k === 'x') return this.xmm[o.i]
+    if (o.k === 'm') return this.read(this.ea(o), o.size)
+    if (o.k === 'r') return this.regs[o.i] & mask(o.size)
+    if (o.k === 'i') return o.v
+    throw new Fault('operand')
+  }
+  private vset(o: Op, v: bigint) {
+    if (o.k === 'x') this.xmm[o.i] = v & M128
+    else this.set(o, v)
+  }
+  private sse(i: Ins) {
+    const [a, b, c] = i.ops
+    const lanes = (v: bigint, bits: number) => Array.from({ length: 128 / bits }, (_, k) => (v >> BigInt(k * bits)) & mask(bits / 8))
+    const join = (ls: bigint[], bits: number) => ls.reduce((v, l, k) => v | ((l & mask(bits / 8)) << BigInt(k * bits)), 0n)
+    const each = (bits: number, f: (x: bigint, y: bigint) => bigint) => {
+      const y = lanes(this.vget(b), bits)
+      this.vset(a, join(lanes(this.vget(a), bits).map((x, k) => f(x, y[k])), bits))
+    }
+    const unpackLow = (bits: number) => {
+      const x = lanes(this.vget(a), bits)
+      const y = lanes(this.vget(b), bits)
+      this.vset(a, join(x.slice(0, 64 / bits).flatMap((l, k) => [l, y[k]]), bits))
+    }
+    switch (i.mn) {
+      case 'movdqa':
+      case 'movdqu':
+      case 'movaps':
+      case 'movups':
+        this.vset(a, this.vget(b))
+        break
+      case 'movq':
+        this.vset(a, this.vget(b) & M64)
+        break
+      case 'movd':
+        this.vset(a, this.vget(b) & 0xffffffffn)
+        break
+      case 'pxor':
+        this.vset(a, this.vget(a) ^ this.vget(b))
+        break
+      case 'punpcklbw':
+        unpackLow(8)
+        break
+      case 'punpcklwd':
+        unpackLow(16)
+        break
+      case 'pmullw':
+        each(16, (x, y) => x * y)
+        break
+      case 'paddd':
+        each(32, (x, y) => x + y)
+        break
+      case 'psrld': {
+        const n = this.vget(b)
+        this.vset(a, join(lanes(this.vget(a), 32).map((x) => (n > 31n ? 0n : x >> n)), 32))
+        break
+      }
+      case 'pshufd': {
+        const src = lanes(this.vget(b), 32)
+        const imm = Number(this.vget(c))
+        this.vset(a, join([0, 1, 2, 3].map((k) => src[(imm >> (2 * k)) & 3]), 32))
+        break
+      }
+      default:
+        throw new Fault(`The browser CPU does not know "${i.text}" yet. In x64dbg this instruction runs fine.`)
+    }
+  }
+
   // ---------- Windows stand-ins ----------
+  /** the wsprintf formats our targets use: %d %i %u %x %X %s %c %%, with flags, width and the l/h size letters */
+  sprintf(fmt: string, arg: (k: number) => bigint): string {
+    let k = 0
+    return fmt.replace(/%([-0#]*)(\d*)([lh]?)([diuxXsc%])/g, (_, flags: string, width: string, _len: string, t: string) => {
+      if (t === '%') return '%'
+      const v = arg(k++)
+      const u32 = v & 0xffffffffn
+      const s =
+        t === 's'
+          ? this.cstr(Number(v & 0xffffffffffffn), 1024)
+          : t === 'c'
+            ? String.fromCharCode(Number(v & 0xffn))
+            : t === 'x' || t === 'X'
+              ? (flags.includes('#') && u32 ? '0x' : '') + (t === 'X' ? u32.toString(16).toUpperCase() : u32.toString(16))
+              : t === 'u'
+                ? u32.toString()
+                : signed(u32, 4).toString()
+      const w = Number(width || 0)
+      return flags.includes('-') ? s.padEnd(w) : s.padStart(w, flags.includes('0') ? '0' : ' ')
+    })
+  }
   private arg(n: number): bigint {
     return n < 4 ? this.regs[[1, 2, 8, 9][n]] : this.read(Number(this.regs[4]) + 8 + n * 8, 8)
   }
@@ -668,6 +773,22 @@ export class Emu {
         this.boxes.push(box)
         ret = 1n
         shown = `MessageBoxA("${box.text}")`
+        break
+      }
+      case 'GetDlgItemTextA': {
+        const text = (this.fields[N(1) & 0xffffffff] ?? '').slice(0, Math.max(N(3) - 1, 0))
+        for (let k = 0; k < text.length; k++) this.write(N(2) + k, 1, BigInt(text.charCodeAt(k) & 0xff))
+        if (N(3) > 0) this.write(N(2) + text.length, 1, 0n)
+        ret = BigInt(text.length)
+        shown = `GetDlgItemTextA(control ${N(1) & 0xffffffff}) → "${text}"`
+        break
+      }
+      case 'wsprintfA': {
+        const text = this.sprintf(this.cstr(N(1), 1024), (k) => this.arg(2 + k))
+        for (let k = 0; k < text.length; k++) this.write(N(0) + k, 1, BigInt(text.charCodeAt(k) & 0xff))
+        this.write(N(0) + text.length, 1, 0n)
+        ret = BigInt(text.length)
+        shown = `wsprintfA("${this.cstr(N(1), 80)}") → "${text}"`
         break
       }
       case 'lstrlenA':
