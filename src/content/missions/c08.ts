@@ -71,7 +71,7 @@ Not sure which ones a target uses? Right-click in the code, **Search for → Cur
       title: 'In through GetWindowTextA',
       tldr: '`bp GetWindowTextA`, click Register, Ctrl+F9, F8. Below the two reads: check 1, the success box, and then a second call.',
       body: `
-In the command bar: \`bp GetWindowTextA\`. Type a name and a code in the program and click **Register**. x64dbg stops in user32. **Ctrl+F9**, **F8**: back in the program. Two reads (name, code), and then:
+In the command bar: \`bp GetWindowTextA\`. Type a name and a code in the program and click **Register**. x64dbg stops in user32. **Ctrl+F9**, **F8**: back in the program, right after the first read (the name). Delete the API breakpoint now (Alt+B), or it stops again on the second read and on every edit box after. The second read (the code) follows, and then:
 
 - \`1400014B0\` \`call 1400015E0\`: **check 1**, is the code right?
 - \`1400014B5\` \`test eax, eax\`
@@ -83,8 +83,6 @@ In the command bar: \`bp GetWindowTextA\`. Type a name and a code in the program
 - \`14000151C\` \`test al, al\`
 - \`14000151E\` \`jne 14000153D\`
 - \`140001520\` \`lea rdx, ...\`: “Your registration information could not be verified...”
-
-Delete the API breakpoint (Alt+B) or it stops on every edit box.
 
 Now do what patchwork did. Fill the \`je\` at \`1400014B7\` with NOPs (6 bytes) and register with rubbish:
 
@@ -142,11 +140,11 @@ Three bytes: \`B0 01 C3\`. The routine now answers yes before it reads anything.
       intro: `
 The real \`cleaner64.exe\`, from WinMain, running in the page. It installs its handler, hits its own \`ud2\`, and carries on: the **windows calls** tab shows the exception going to the program's handler and coming back. Then it shows its window, you press **Register** with whatever is in the two boxes, and then **About**.
 
-Try the front door first if you like: nop the \`je\` at \`1400014B7\` and watch the doublecheck catch you. Then fix the routine that decides.
+Try the front door first if you like: nop the \`je\` at \`1400014B7\` and watch the double check catch you. Then press **undo patches** and fix only the routine that decides.
 
 No Windows PC? This counts for the hand-in.
 `,
-      task: 'With a wrong code in the boxes, make **About** say **Registered version.**, with no “could not be verified”.',
+      task: 'With a wrong code in the boxes, make **About** say **Registered version.**, with no “could not be verified”. Leave the front door alone: Register must still say “Invalid registration code.”',
       binary: 'cleaner64.exe',
       start: 0x140001000,
       view: [0x140001490, 0x1400017dc],
@@ -185,7 +183,7 @@ No Windows PC? This counts for the hand-in.
       body: `
 A patch is fine. A serial is better. Look into check 1 at \`1400015E0\`: it works a number out of the name, prints it with \`wsprintfA\` and the format \`SC-%06u\`, and compares the result with your code using \`lstrcmpA\`.
 
-**Fish:** on the original file, \`bp lstrcmpA\`, register with name \`Lena\` and any code. At the stop, RCX and RDX point to two texts: yours, and \`SC-594628\`.
+**Fish:** on the original file, \`bp lstrcmpA\`, register with name \`Lena\` and any code. At the stop, RCX points to the right code, \`SC-594628\`, and RDX to yours.
 
 **The maths**, from the loop in front of the wsprintfA:
 

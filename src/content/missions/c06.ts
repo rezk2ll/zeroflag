@@ -181,8 +181,8 @@ No Windows PC? This counts for the hand-in.
         /^[\x20-\x7e]*$/.test(r.title),
       hints: [
         'Run with **F9** first: four names, three groups, four nags and the red line. Then read the window code from `140001350`.',
-        'Entries: `1400013C3` → `jmp 0x1400014DB`. Groups: `140001480` → `jmp 0x1400014A2`. Red line: `1400013FB` → `jmp 0x14000143F`. Keep "fill with nops" on for each.',
-        'The title starts at `14000F00C`. **Go to** it in the dump, **Write text** `PhoneBook 64`, then from `14000F018` **Write hex** with 23 zeros. Then **restart** and **F9**.',
+        'Entries: `1400013C3` → `jmp 0x1400014DB`. Groups: `140001480` → `jmp 0x1400014A2`. Red line: `1400013FB` → `jmp 0x14000143F`. Keep **Fill with NOPs** ticked for each.',
+        'The title starts at `14000F00C`. **Go to** it in the dump and **Write text** `PhoneBook 64`. Then **Go to** `14000F018` and **Write hex** 23 zeros (`00 00 ...`). Then **restart** and **F9**.',
       ],
       win: 'Six names, five groups, no red, and a clean title bar. Three jumps and one string: the trial is gone.',
     },
@@ -205,7 +205,7 @@ No Windows PC? This counts for the hand-in.
       lines: [
         { who: 'patchwork', text: 'that is a release. thanks.' },
         { who: 'mov_eax', text: 'you had two ways in again: three jumps or one byte of data. always ask what the checks have in common before you patch them one by one.' },
-        { who: 'kestrel', text: 'next one counts its own runs and locks up after five. no flag to flip. you compare a good run with a bad one.' },
+        { who: 'kestrel', text: 'next one counts its own runs and goes into limited mode after five. no flag to flip. you compare a good run with a bad one.' },
       ],
     },
   ],

@@ -36,7 +36,7 @@ After the first run a file appeared next to the program: \`trial.dat\`, four byt
 
 Now make your two test states:
 
-- copy the \`trial.dat\` of a run that was still good, name it \`good.dat\`
+- copy the \`trial.dat\` from run 1, name it \`good.dat\` (not the one from run 5: it holds 5, so the next run is already over)
 - copy the one from run 6, name it \`expired.dat\`
 
 Copy either one over \`trial.dat\` and you choose which program you get. A reverser who can switch the target between “works” and “refuses” at will has already half won.
@@ -115,10 +115,10 @@ Tip: **Ctrl+F8** (animate over) steps by itself and shows you the path like a fi
     {
       kind: 'quiz',
       title: 'The lazy patch',
-      question: 'You make both jumps unconditional (`7C` → `EB`, twice) and run the patched file with an expired `trial.dat`. What does the start message say?',
-      options: ['“This is run 1 of your 5 trial runs.”', '“This is run 6 of your 5 trial runs.”', '“Your trial period is over.”'],
+      question: 'You make both jumps unconditional (`7C` → `EB`, twice) and run the patched file with `expired.dat` copied over `trial.dat`. What does the start message say?',
+      options: ['“This is run 1 of your 5 trial runs.”', '“This is run 7 of your 5 trial runs.”', '“Your trial period is over.”'],
       answer: 1,
-      explain: 'The jumps are forced, the counter is not. It still reads 5 from the file, adds 1, prints 6, saves 6. The program works, and the message tells everybody it was patched by somebody in a hurry.',
+      explain: 'The jumps are forced, the counter is not. It still reads 6 from the file, adds 1, prints 7, saves 7. The program works, and the message tells everybody it was patched by somebody in a hurry.',
     },
     {
       kind: 'read',
@@ -162,7 +162,7 @@ No Windows PC? Do the whole job here: this counts for the hand-in.
       hints: [
         'Press **F9**, then **restart**, six times. The sixth run is over: two message boxes, and `trial.dat` holds `06 00 00 00`.',
         'The counter is loaded at `1400010D7`: `mov r15d, [rbp-20]`.',
-        'Select `1400010D7`, **Assemble** `xor r15d, r15d`, keep fill on, then run again.',
+        'Select `1400010D7`, press **Space** (assemble), type `xor r15d, r15d`, keep **Fill with NOPs** ticked, then run again.',
       ],
       win: 'An expired trial.dat, and it still says run 1 of 5. You fixed the cause, not the jumps.',
     },

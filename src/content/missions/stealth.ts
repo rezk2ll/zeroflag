@@ -239,7 +239,7 @@ Read it once from top to bottom. It contains nothing you have not done by hand.
     {
       kind: 'quiz',
       title: 'Why hide was not enough',
-      question: '`hide` cleared four PEB fields, and the program still computed a wrong key. Why can a debugger command not fix `ProcessDebugPort` the same way?',
+      question: '`hide` cleared four fields in the PEB and the heap, and the program still computed a wrong key. Why can a debugger command not fix `ProcessDebugPort` the same way?',
       options: [
         'The debug port is a field of the process object in kernel memory. A user-mode debugger cannot write there. It can only change the answer after it has been copied back to the program',
         'Because the debug port is encrypted',

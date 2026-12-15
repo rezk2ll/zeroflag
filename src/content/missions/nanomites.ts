@@ -213,7 +213,7 @@ bit 11  (value 800)   OF   overflow: a signed result did not fit
         'Because x64dbg cannot log two breakpoints at once',
       ],
       answer: 0,
-      explain: 'Same lesson as “Triggers”: a run shows what ran. You could feed it more inputs until every hole has been taken once, and on a big program you would never be sure you had them all. The parent has the complete table. Take that.',
+      explain: 'A run shows what ran. You could feed it more inputs until every hole has been taken once, and on a big program you would never be sure you had them all. The parent has the complete table. Take that.',
     },
     {
       kind: 'read',
@@ -260,7 +260,7 @@ Decrypt the table from the file. \`14000F000\` is in \`.rdata\`: file offset \`D
 
 ${code(fixStarter)}
 
-Fill in \`table()\` first and run it. It prints one line per entry.
+Fill in \`table()\` first and run it. It prints one line per entry, then stops at \`fix()\`, which you fill in two steps from now.
 `,
     },
     {
@@ -378,7 +378,7 @@ ${code(`
 140001081  jne   14000108D
 `)}
 
-The hash starts at \`4E414E30\`. Per letter: upper-case it if it is \`a\` to \`z\`, xor it in, multiply by \`01000193\`, rotate left 7, then add \`5F3759DF\` on even positions or xor \`DEADC0DE\` on odd ones. First half: hash xor \`0FFB10C5\`. Second half: \`not (rol(hash, 13) + length)\`.
+The hash starts at \`4E414E30\`. Per letter: upper-case it if it is \`a\` to \`z\`, xor it in, multiply by \`01000193\`, rotate left 7, then add \`5F3759DF\` on even positions or xor \`DEADC0DE\` on odd ones. First half: hash xor \`0FFB10C5\`. Second half: \`not (rol(hash, D) + length)\`, a rotation by D hex, 13 decimal.
 `,
     },
     {

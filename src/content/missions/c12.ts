@@ -187,7 +187,7 @@ No Windows PC? This counts for the hand-in.
       hints: [
         'Run with **F9** first: “This registration code is not valid.” The score is added up at `140001991`, then `add rsp, 28` and back.',
         'In the cave: `14000E4F0` **Assemble** `mov eax, 4`, then `14000E4F5` `add rsp, 0x28`, then `14000E4F9` `jmp 0x140001998`.',
-        '`140001991`: **Assemble** `jmp 0x14000E4F0` with fill on. Then **F9**.',
+        '`140001991`: **Assemble** `jmp 0x14000E4F0` with **Fill with NOPs** ticked. Then **F9**.',
       ],
       win: 'An expired copy, the code “lol”, and a thank you. Restart: the key file is there, and the title says registered.',
     },
@@ -232,7 +232,7 @@ Two attacks on one target, and both are worth having. Patching the value fixed e
     {
       kind: 'quiz',
       title: 'No cave needed?',
-      question: 'Look at the last five instructions before `add rsp, 28`: from `140001989` (`xor eax, eax`) to the end of `add eax, r8d` they take 11 bytes. Is there a way to return 4 without a cave?',
+      question: 'Look at the last four instructions before `add rsp, 28`: from `140001989` (`xor eax, eax`) to the end of `add eax, r8d` they take 11 bytes. Is there a way to return 4 without a cave?',
       options: [
         'No. Every one of those instructions is needed',
         'Yes: overwrite those 11 bytes with `mov eax, 4` (5 bytes) and six NOPs. All they did was work out eax',

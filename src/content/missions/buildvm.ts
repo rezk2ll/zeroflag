@@ -88,7 +88,7 @@ ${code(`
 08  rol n          rotate the top value left by n & 31 bits
 09  load r         push register r & 3
 0A  store r        pop into register r & 3
-0B  jmp rel16      jump: rel is signed, 2 bytes, counted from the byte after the operand
+0B  jmp rel16      jump: rel is signed, 2 bytes (lowest first), counted from the byte after the operand
 0C  jz rel16       pop; jump if the value was 0
 0D  jnz rel16      pop; jump if the value was not 0
 0E  dup            push the top value a second time

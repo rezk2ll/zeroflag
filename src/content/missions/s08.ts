@@ -125,14 +125,14 @@ This is **server emulation**, and it is how licence servers, game servers and ac
         'The program can no longer be debugged.',
       ],
       answer: 1,
-      explain: 'A public key verifies and cannot sign. That is the point of it. So emulation alone is dead, and you are back to patching, which is what the rest of this mission does. You did the key swap once already, in **Why keygens died**.',
+      explain: 'A public key verifies and cannot sign. That is the point of it. So emulation alone is dead, and you are back to patching, which is what the rest of this mission does. You will do the key swap yourself in Act 4, in **Why keygens died**.',
     },
     {
       kind: 'read',
       title: 'It remembers',
       tldr: 'After one yes, the program writes `rankspy.ini` and never asks again. Anybody can type that file.',
       body: `
-Stop your server. Close RankSpy and start it again: **Licensed**, straight away. Your server would have printed a request, and it is not even running.
+Stop your server. Close RankSpy and start it again: **Licensed**, straight away. It asked nobody: your server is not even running.
 
 There is a new file next to the exe, \`rankspy.ini\`:
 

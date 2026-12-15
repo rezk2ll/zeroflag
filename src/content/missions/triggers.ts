@@ -149,7 +149,7 @@ Now F9 and note where you stop, again and again, until the program ends. A read 
 
 Do it once with \`short.txt\` and once with \`workload.txt\` (same \`init\` line, other file name).
 
-With the long session the second stop is inside the function at \`1400027D0\`. Scroll up from where you stopped and you see a whole trigger. This one is the first trigger of the add function at \`140001000\`:
+With the long session the second stop is inside the function at \`1400027D0\`. Scroll up from where you stopped and you see a whole trigger. They all have the same shape. Here is the first trigger of the add function at \`140001000\`:
 
 ${code(`
 140001041  mov  edx, dword ptr [140016034]     ; how often "add" has been used

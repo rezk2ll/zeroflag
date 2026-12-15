@@ -29,6 +29,12 @@ describe('curriculum', () => {
   it('names only binaries that are in the vault', () => {
     for (const m of ALL) if (m.binary) expect(() => readFileSync(`public/bin/${m.binary}`), m.id).not.toThrow()
   })
+  it('serves every extra file a mission links', () => {
+    for (const m of ALL) for (const f of m.extras ?? []) expect(() => readFileSync(`public/bin/${f}`), `${m.id} ${f}`).not.toThrow()
+  })
+  it('points students at downloads, never at paths inside the repository', () => {
+    for (const m of PLAYABLE) expect(JSON.stringify(m.steps), m.id).not.toMatch(/targets\/(tools|src|solutions)\//)
+  })
   it('has no undecodable byte in any mission program', () => {
     for (const m of PLAYABLE)
       for (const s of m.steps!) if (s.kind === 'debug') expect(disassemble(s.program).every((d) => d.kind !== 'bad'), `${m.id} ${s.title}`).toBe(true)

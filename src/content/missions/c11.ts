@@ -113,7 +113,7 @@ You changed no byte of the program. You changed what the CPU believed at four mo
 - \`14000142F\`: the \`jne\`, 6 bytes → six \`90\`
 - \`140001439\`: the \`jne\`, 6 bytes → six \`90\`
 - \`140001443\`: the \`jne\`, 6 bytes → six \`90\`
-- \`1400014AE\`: \`and cl, dil\` and \`and cl, al\`, 5 bytes together → \`mov cl, 1\` and three NOPs: \`B1 01 90 90 90\`
+- \`1400014AE\`: \`and cl, dil\` and \`and cl, al\`, 5 bytes together → \`mov cl, 1\` and three NOPs: \`B1 01 90 90 90\`. Fill with NOPs only pads the instruction you assemble over, so fill the \`and cl, al\` line with NOPs as a second step.
 
 Careful at the jumps. Each \`cmp\` is the line **before** its \`jne\`. Select the \`jne\` line, not the \`cmp\`, or you fill the wrong six bytes and the program breaks somewhere else.
 
@@ -130,11 +130,11 @@ Why it survives the restart: the goodboy writes a file, \`taskplanner.key\`, and
       intro: `
 The real \`planner64.exe\`, from WinMain, running in the page. Its window opens, you press **Register** with the serial \`12345\` and the name you type below. Watch the status line in the **output** tab, and \`taskplanner.key\` in the **files** tab after a good run.
 
-You can guide it by hand first: a breakpoint on \`14000142F\`, **F8**, and click **ZF** to flip it at each \`jne\`. Then make it stick with patches.
+You can guide it by hand first: a breakpoint on \`14000142F\`, **F8**, and click **ZF** to flip it at each \`jne\`. Registers cannot be edited here, so that walk ends at the honest “not valid”. Then make it stick with patches.
 
 No Windows PC? This counts for the hand-in.
 `,
-      task: 'Patch it so that `12345` ends in **“Thank you! TaskPlanner 64 is now registered.”**',
+      task: 'Type any name, then patch it so that `12345` ends in **“Thank you! TaskPlanner 64 is now registered.”**',
       binary: 'planner64.exe',
       start: 0x140001000,
       view: [0x140001400, 0x140001530],
@@ -145,7 +145,7 @@ No Windows PC? This counts for the hand-in.
       goal: (r) => r.status === 'exited' && r.patched && r.boxes[0] === 'Thank you! TaskPlanner 64 is now registered.',
       hints: [
         'Run with **F9**: “Error 0x1F”. That is the length check at `14000142F`, the first of three `jne`.',
-        'Select each `jne` (`14000142F`, `140001439`, `140001443`) and **Assemble** `nop` with fill on: six NOPs each.',
+        'Select each `jne` (`14000142F`, `140001439`, `140001443`) and **Assemble** `nop` with **Fill with NOPs** ticked: six NOPs each.',
         '`1400014AE`: **Assemble** `mov cl, 1`, then `1400014B1`: `nop`. The table call now picks the goodboy.',
       ],
       win: 'Thank you, registered, and the key file is in the folder: restart and the status line still says registered.',
@@ -171,7 +171,7 @@ No Windows PC? This counts for the hand-in.
       hints: [
         'Three obstacles and one answer: `14000142F`, `140001439`, `140001443`, and `1400014AE`.',
         'The jumps: select the `jne` line, **Binary → Fill with NOPs**.',
-        '`1400014AE`: Space, `mov cl, 1`, Fill with NOPs ticked. Bytes `B1 01 90 90 90`.',
+        '`1400014AE`: Space, `mov cl, 1`, Fill with NOPs ticked. That only fills the first `and`: select `and cl, al` at `1400014B1` and fill it with NOPs too. Bytes `B1 01 90 90 90`.',
       ],
       win: 'patchwork registered as “asdf” with “12345”. Thank you, registered, and still registered after a restart.',
     },
@@ -180,7 +180,7 @@ No Windows PC? This counts for the hand-in.
       title: 'Bonus: the real serial',
       tldr: 'v = v × 7 + character over the name. Serial: TP64, v mod 10000, then v / 10000 mod 10000.',
       body: `
-The numbers the three \`sete\`s compare against come from the routine at \`140001530\`. It runs over the **name**:
+The numbers the first two \`sete\`s compare against come from the routine at \`140001530\`. It runs over the **name**:
 
 - start with \`v = 0\`
 - for each character: \`v = v × 7 + character\`, kept to 32 bits

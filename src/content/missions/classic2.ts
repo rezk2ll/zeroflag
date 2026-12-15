@@ -206,7 +206,7 @@ A normal build of today has \`8160\`. The targets here have \`8100\`: both bits 
       title: 'Out',
       lines: [
         { who: 'patchwork', text: 'tested. no nags. packed and out.' },
-        { who: 'mov_eax', text: 'keep the data patch in your head. one byte in .data beat a patch in the code. the next target has four checks on one flag.' },
+        { who: 'mov_eax', text: 'keep the data patch in your head. one byte in .data beat a patch in the code. the next target has three checks on one flag.' },
         { who: 'kestrel', text: 'next: a phone book that calls itself UNREGISTERED in its own title bar. make it look paid for.' },
       ],
     },

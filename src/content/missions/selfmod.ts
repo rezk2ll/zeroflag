@@ -28,7 +28,7 @@ export const selfmod: Mission = {
       kind: 'chat',
       title: 'Garbage at the address',
       lines: [
-        { who: 'patchwork', text: 'BlinkSafe 1.0. `main` calls `140017000`, that calls `140016010`. i go look at `140016010`: `sbb al, 8D`, `out CC, eax`, `fadd`. that is not a serial check, that is noise.' },
+        { who: 'patchwork', text: 'BlinkSafe 1.0. `main` calls `140017000`, that calls `140016010`. i go look there: `sbb al, 8D`, `out CC, eax`, `fadd`. that is not a serial check, that is noise.' },
         { who: 'patchwork', text: 'so i put a breakpoint on it and run. never stops. access violation in the middle of nowhere.' },
         { who: 'mov_eax', text: 'it is encrypted in the file. gets decrypted just before the call, encrypted again right after. your breakpoint went into the ciphertext and got decrypted along with it.' },
         { who: 'patchwork', text: 'fine. breakpoint on the call instead, in the code that does the decrypting. that one stops. step in: still noise. different noise.' },
@@ -52,8 +52,8 @@ That is no problem as long as code is only executed. It becomes one the moment c
 
 BlinkSafe does both. It has two unusual sections, you can see them in the section table:
 
-- \`.blink\` at \`140016000\`, 94 bytes, flagged readable, **writable** and executable. Code sections are normally not writable. This one has to be: the program rewrites it.
-- \`.stub\` at \`140017000\`, 105 bytes. The code that unlocks \`.blink\`, calls into it and locks it again.
+- \`.blink\` at \`140016000\`, \`94\` bytes (hex, like every number in x64dbg: 148 in decimal), flagged readable, **writable** and executable. Code sections are normally not writable. This one has to be: the program rewrites it.
+- \`.stub\` at \`140017000\`, \`105\` bytes (hex). The code that unlocks \`.blink\`, calls into it and locks it again.
 
 The other kind of breakpoint is the **hardware breakpoint**. The CPU has four debug registers, DR0 to DR3. Put an address in one, and the CPU itself stops when that address is executed, read or written. Nothing is written into the program. Four at a time, no more: we tried a fifth and x64dbg refuses it.
 
@@ -304,8 +304,8 @@ To watch it live: \`bph 140016000, x\`. When it stops, the line reads \`mov eax,
       body: `
 You have the cipher, and the key is a sum over bytes that sit in the file. Nothing about this needs a debugger. Do to the file what the program does to its memory:
 
-- sum the 105 bytes of \`.stub\`: file offset \`11E00\`
-- decrypt the 94 bytes of \`.blink\` with that key: file offset \`11C00\`
+- sum the \`0x105\` bytes of \`.stub\`: file offset \`11E00\`
+- decrypt the \`0x94\` bytes of \`.blink\` with that key: file offset \`11C00\`
 - switch the decryption off, or the program takes your plain code and "decrypts" it into noise
 
 For the last point there are two places. Both calls to \`1400170C0\`, five bytes each at file offsets \`11E4C\` and \`11E6C\`. Or the routine itself: its first byte at \`11EC0\`.
@@ -346,7 +346,7 @@ The result is a normal program. Software breakpoints work in it everywhere, F8 w
 - a dump is one moment. Code that edits itself can look innocent at every moment you are likely to pick
 - when the key comes from the file, unpack the file
 
-This program does it once, with one layer and a sum you can read in seven instructions. Packers do the same thing to the whole program, in several layers, and that is the next missions: find the original entry point, dump, rebuild the imports.
+This program does it once, with one layer and a sum you can read in seven instructions. Packers do the same thing to the whole program, in several layers. That comes right after the next mission: find the original entry point, dump, rebuild the imports.
 `,
     },
   ],

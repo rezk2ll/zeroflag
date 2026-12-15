@@ -46,7 +46,7 @@ Greets 64 - OFFBY1 internal
 members only.
 \`\`\`
 
-The check compares the eight characters with a 64-bit constant. At file offset 490h:
+The check compares the eight characters with a 64-bit constant. At file offset 48Eh, the eight characters from 490h:
 
 \`\`\`
 48 b9 30 46 46 42 59 31 2d 4b     mov rcx, "0FFBY1-K"

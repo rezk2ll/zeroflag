@@ -56,7 +56,7 @@ export const vmlock: Mission = {
       title: 'What changed',
       tldr: 'Three defences: threaded dispatch, a rolling key, and more than one handler for the same job. Plus a stack where the registers were.',
       body: `
-The first VM had four weak points, and you used every one of them. This one closes three.
+The first VM had four weak points, and you used every one of them. This one closes all four.
 
 - **You found one loop and put one breakpoint on it.** Now there is no loop. Each handler ends by fetching the next opcode itself and jumping straight to the next handler. This is called **threaded dispatch**.
 - **You read the table of handlers out of the file.** Now the table is built at run time, inside the context. The file only holds the code that builds it.

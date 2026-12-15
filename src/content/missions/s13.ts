@@ -1,4 +1,4 @@
-// Act 2, last one: obfuscation and algorithm hiding. Proof: targets/solutions/test_hideme64.py, run in the lab VM:
+// Act 2: obfuscation and algorithm hiding. Proof: targets/solutions/test_hideme64.py, run in the lab VM:
 // keyfiles (good, other machine, other code bytes, short, no marker), the 152 pieces of obfuscation counted and removed in the
 // file, the trap (the cleaned file dies, and with the trap removed it runs and never registers), the checksum (one byte
 // changed, then balanced), a debugger that never stops / stops 0.3 s / only holds a hardware breakpoint, and the attach
@@ -11,6 +11,7 @@ export const s13: Mission = {
   title: 'Hide and seek',
   target: 'HideMe 64',
   binary: 'hideme64.exe',
+  extras: ['deobf40.txt'],
   minutes: 60,
   xp: 650,
   skills: ['obfuscation', 'self-modifying code', 'algorithm hiding', 'attaching', 'keyfile with code', 'keygen'],
@@ -67,7 +68,7 @@ It costs the author nothing at run time and costs you every listing.
       title: 'Clean it, and the trap',
       tldr: 'Three fixed patterns: a script NOPs them, 152 in all. Then the program crashes, because it was reading its own junk bytes as a number.',
       body: `
-Fixed byte patterns, so the x64dbg script from **Layers** works here too (\`targets/tools/deobf40.txt\`):
+Fixed byte patterns, so a script like the one from **Layers** does the work: \`deobf40.txt\`, with the mission's files:
 
 \`\`\`
 find $pos, "740475028184", $end - $pos     // je / jne over 81 84: 6 NOPs
@@ -113,7 +114,7 @@ Keep that cleaned copy for **reading**. It will never register, and the next ste
         'x64dbg scripts leave breakpoints behind.',
       ],
       answer: 1,
-      explain: 'Code is bytes, and bytes can be read as well as run. The entry point used four of them as a number, and a checksum further on adds up a few hundred more. Anything that reads the code will notice an edit, whether or not the edited bytes ever execute.',
+      explain: 'Code is bytes, and bytes can be read as well as run. The entry point used four of them as a number, and a checksum further on adds up more than a thousand. Anything that reads the code will notice an edit, whether or not the edited bytes ever execute.',
     },
     {
       kind: 'read',
@@ -282,15 +283,15 @@ By hand: \`vol C:\` in a command prompt prints the serial as \`XXXX-YYYY\`. The 
         'Then 2 bytes of the computer name (2nd and 3rd character) and 2 bytes of the C: serial.',
         'Last: `66 C7 03 56 59 FF E3`.',
       ],
-      win: 'If the window says REGISTERED to you on your own machine, you are done with Act 2.',
+      win: 'If the window says REGISTERED to you on your own machine, you are done.',
     },
     {
       kind: 'chat',
-      title: 'End of the act',
+      title: 'Showing up late',
       lines: [
         { who: 'patchwork', text: 'REGISTERED to: patchwork. on my box only. made my own key, did not touch a byte of the exe.' },
-        { who: 'mov_eax', text: 'that is the whole act in one target. the code lied to the disassembler, the program lied to the debugger, and the last piece of the algorithm was never in the binary at all. you got in by reading what it imports and by showing up late.' },
-        { who: 'kestrel', text: 'from here on the tools change. decompilers, scripts, emulators, solvers. the work stays the same: find out what it assumes about you, and stop being that.' },
+        { who: 'mov_eax', text: 'that is this act so far in one target. the code lied to the disassembler, the program lied to the debugger, and the last piece of the algorithm was never in the binary at all. you got in by reading what it imports and by showing up late.' },
+        { who: 'kestrel', text: 'two more from Blinksoft, then the tools change. the work stays the same: find out what it assumes about you, and stop being that.' },
       ],
     },
   ],

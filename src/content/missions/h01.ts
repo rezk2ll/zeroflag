@@ -250,7 +250,7 @@ Read it like a suspect list:
 - \`140002290\`: same multiplier, asks nothing. It is called once per room and stirs each board into a running value.
 - \`140002640\`: CPUID and the shared page again, and two new multipliers. It runs last, after room 5. A key that is finished only at the moment it is used: the late read from “Denuvo-style: bound to the machine”.
 
-One more is not on the list because it asks nothing: \`1400010E0\`, called at the top of \`main\`. It checksums a stretch of the program’s own code and returns the result. That result is mixed into a key. A guard.
+One more is not on the list because it asks nothing: \`1400010E0\`, called at the top of \`main\`. It checksums a stretch of the program’s own code and returns the result. That result is mixed into a key. A guard. Three more sit inside the licence and vault functions, where they run without you doing anything.
 `,
     },
     {
@@ -464,7 +464,7 @@ In all three runs the program reports nothing. With protections built like this,
       title: 'Lights out',
       lines: [
         { who: 'patchwork', text: 'phrase works. preload is unlocking on my end.' },
-        { who: 'mov_eax', text: 'count what you just did. unpacked without a debugger. rebuilt imports from memory. mapped a binary with no names. faked a whole pc out of a text file. dodged a late read, a guard and eighteen triggers without touching a byte of their code.' },
+        { who: 'mov_eax', text: 'count what you just did. unpacked without a debugger. rebuilt imports from memory. mapped a binary with no names. faked a whole pc out of a text file. dodged a late read, four guards and eighteen triggers without touching a byte of their code.' },
         { who: 'kestrel', text: 'the real ones add a virtual machine around all of it and ten thousand triggers instead of eighteen. more of the same, not something new. you know what every part is for now, and that is what the weeks go into.' },
         { who: 'kestrel', text: 'one thing left to make it stick. next time you sit on the other side of the table.' },
       ],
