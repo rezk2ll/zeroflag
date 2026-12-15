@@ -61,6 +61,7 @@ const M64 = 0xffffffffffffffffn
 const M128 = (1n << 128n) - 1n
 const API_BASE = 0x7ffb00000000
 const RET_MAGIC = 0x7ffe00001000
+const VEH_RET = 0x7ffe00002000
 const STACK_BASE = 0x100000
 const STACK_SIZE = 0x50000
 
@@ -82,7 +83,47 @@ const signBit = (v: bigint, size: number) => ((v >> BigInt(size * 8 - 1)) & 1n) 
 const signed = (v: bigint, size: number) => (signBit(v, size) ? v - (1n << BigInt(size * 8)) : v)
 export const hex = (v: bigint | number, w = 0) => v.toString(16).toUpperCase().padStart(w, '0')
 
+/** an .ini file the way GetPrivateProfileString reads it: [section] then key=value, names in any case */
+export function iniGet(text: string, section: string, key: string): string | undefined {
+  let inside = false
+  for (const line of text.split(/\r?\n/)) {
+    const s = /^\s*\[(.*)\]\s*$/.exec(line)
+    if (s) inside = s[1].trim().toLowerCase() === section.toLowerCase()
+    else if (inside) {
+      const at = line.indexOf('=')
+      if (at > 0 && line.slice(0, at).trim().toLowerCase() === key.toLowerCase()) return line.slice(at + 1).trim()
+    }
+  }
+}
+
+export function iniSet(text: string, section: string, key: string, value: string): string {
+  const lines = text ? text.split(/\r?\n/).filter((l, k, all) => l || k < all.length - 1) : []
+  let start = lines.findIndex((l) => l.trim().toLowerCase() === `[${section.toLowerCase()}]`)
+  if (start < 0) {
+    lines.push(`[${section}]`)
+    start = lines.length - 1
+  }
+  let end = lines.findIndex((l, k) => k > start && /^\s*\[/.test(l))
+  if (end < 0) end = lines.length
+  const at = lines.findIndex((l, k) => k > start && k < end && l.split('=')[0].trim().toLowerCase() === key.toLowerCase())
+  if (at >= 0) lines[at] = `${key}=${value}`
+  else lines.splice(end, 0, `${key}=${value}`)
+  return lines.join('\r\n') + '\r\n'
+}
+
 class Fault extends Error {}
+/** an exception the program may catch itself; without a handler it is a crash like any other */
+class Raised extends Fault {
+  readonly code: number
+  readonly text: string
+  readonly addr: number
+  constructor(code: number, text: string, addr: number) {
+    super(`${text} at ${hex(BigInt(addr))}, and the program installed no handler for it. The program crashes here.`)
+    this.code = code
+    this.text = text
+    this.addr = addr
+  }
+}
 
 interface Region {
   base: number
@@ -128,6 +169,8 @@ export class Emu {
   /** what the program painted with TextOutA */
   drawn: string[] = []
   private wndproc = 0
+  private veh = 0
+  private raised: { ctx: number; flags: boolean[] } | null = null
   private queue: Msg[] | null = null
   private readonly clicks: NonNullable<EmuConfig['clicks']>
 
@@ -218,6 +261,11 @@ export class Emu {
   bytes(addr: number, n: number): Uint8Array {
     const r = this.region(addr, n)
     return r.data.subarray(addr - r.base, addr - r.base + n)
+  }
+  private fileText(path: string): string {
+    const base = path.split(/[\\/]/).pop()!.toLowerCase()
+    const key = Object.keys(this.files).find((k) => k.toLowerCase() === base)
+    return key ? Array.from(this.files[key], (c) => String.fromCharCode(c)).join('') : ''
   }
   /** text plus its zero into a buffer of `size` bytes, as the Get...TextA functions do */
   private writeStr(addr: number, text: string, size: number) {
@@ -368,10 +416,14 @@ export class Emu {
 
   // ---------- operands ----------
   private ea(o: Op & { k: 'm' }): number {
+    return Number(this.ea64(o))
+  }
+  /** the full 64-bit sum: lea keeps all of it, where a Number would round away the low bits of a "negative" address */
+  private ea64(o: Op & { k: 'm' }): bigint {
     let a = o.disp
     if (o.base >= 0) a += this.regs[o.base]
     if (o.index >= 0) a += this.regs[o.index] * BigInt(o.scale)
-    return Number(a & M64)
+    return a & M64
   }
   private get(o: Op, size: number): bigint {
     if (o.k === 'r') return o.high ? (this.regs[o.i] >> 8n) & 0xffn : this.regs[o.i] & mask(o.size)
@@ -440,12 +492,50 @@ export class Emu {
         this.status = 'exited'
         this.exitCode = Number(this.regs[0] & 0xffffffffn)
         this.note = 'The function returned to Windows. The program is finished.'
-      }
+      } else if (this.rip === VEH_RET) this.resume()
     } catch (e) {
+      if (e instanceof Raised && this.raise(e)) return
       if (!(e instanceof Fault)) throw e
       this.status = 'crashed'
       this.note = e.message
     }
+  }
+  /** Windows hands an exception to the handler the program installed: a CONTEXT with every register, and EXCEPTION_POINTERS in rcx */
+  private raise(e: Raised): boolean {
+    if (!this.veh) return false
+    const ctx = (Number(this.regs[4]) - 0x800) & ~0xf
+    const rec = ctx - 0x100
+    const ptrs = rec - 0x20
+    for (let k = ptrs; k < ctx + 0x4d0; k += 8) this.write(k, 8, 0n)
+    this.write(rec, 4, BigInt(e.code))
+    this.write(rec + 0x10, 8, BigInt(e.addr))
+    this.regs.forEach((v, k) => this.write(ctx + 0x78 + k * 8, 8, v))
+    this.write(ctx + 0xf8, 8, BigInt(e.addr))
+    this.write(ptrs, 8, BigInt(rec))
+    this.write(ptrs + 8, 8, BigInt(ctx))
+    this.raised = { ctx, flags: [this.zf, this.cf, this.sf, this.of, this.pf] }
+    this.regs[4] = BigInt((ptrs - 0x40) & ~0xf)
+    this.push(BigInt(VEH_RET))
+    this.regs[1] = BigInt(ptrs)
+    this.rip = this.veh
+    this.calls.push(`${e.text} at ${hex(BigInt(e.addr))} → the program's own handler at ${hex(BigInt(this.veh))}`)
+    this.note = `${e.text} at ${hex(BigInt(e.addr))}. Windows hands it to the handler the program installed with AddVectoredExceptionHandler.`
+    return true
+  }
+  /** the handler returned: -1 means "carry on", with the registers it left in the CONTEXT */
+  private resume() {
+    const r = this.raised!
+    this.raised = null
+    if ((this.regs[0] & 0xffffffffn) !== 0xffffffffn) {
+      this.status = 'crashed'
+      this.note = 'The handler did not take the exception (EXCEPTION_CONTINUE_SEARCH). Nobody else does, so the program crashes.'
+      return
+    }
+    this.regs.forEach((_, k) => (this.regs[k] = this.read(r.ctx + 0x78 + k * 8, 8)))
+    ;[this.zf, this.cf, this.sf, this.of, this.pf] = r.flags
+    this.rip = Number(this.read(r.ctx + 0xf8, 8))
+    this.calls.push(`the handler said EXCEPTION_CONTINUE_EXECUTION → on at ${hex(BigInt(this.rip))}`)
+    this.note = `The handler fixed things up: the program carries on at ${hex(BigInt(this.rip))}.`
   }
   /** F7: a Windows function lives in a DLL this page never loads, so there is no code to follow: say so instead of looking like F8 */
   stepInto(): void {
@@ -516,7 +606,7 @@ export class Emu {
         break
       }
       case 'lea':
-        this.set(a, BigInt(this.ea(b as Op & { k: 'm' })))
+        this.set(a, this.ea64(b as Op & { k: 'm' }))
         break
       case 'push':
         this.push(a.k === 'i' ? signed(a.v & 0xffffffffn, 4) & M64 : this.get(a, 8))
@@ -640,6 +730,8 @@ export class Emu {
         break
       case 'int3':
         throw new Fault(`int3 at ${hex(i.addr)}: a breakpoint instruction with no debugger to catch it. The program crashes here.`)
+      case 'ud2':
+        throw new Raised(0xc000001d, 'EXCEPTION_ILLEGAL_INSTRUCTION', i.addr)
       default:
         if (i.flow === 'jcc') {
           const taken = this.cond(i.cc)
@@ -810,6 +902,28 @@ export class Emu {
         if (A(3)) this.write(N(3), 4, BigInt(add.length))
         ret = 1n
         shown = `WriteFile("${h.name}", ${add.length} bytes: ${[...add].map((b) => b.toString(16).padStart(2, '0').toUpperCase()).join(' ')})`
+        break
+      }
+      case 'AddVectoredExceptionHandler':
+        this.veh = N(1)
+        ret = 0x7700n
+        shown = `AddVectoredExceptionHandler(handler at ${hex(A(1))})`
+        break
+      case 'GetPrivateProfileStringA': {
+        const [sec, key, file] = [this.cstr(N(0)), this.cstr(N(1)), this.cstr(N(5))]
+        const found = iniGet(this.fileText(file), sec, key)
+        const text = (found ?? this.cstr(N(2))).slice(0, Math.max(N(4) - 1, 0))
+        this.writeStr(N(3), text, N(4))
+        ret = BigInt(text.length)
+        shown = `GetPrivateProfileStringA([${sec}] ${key}) → "${text}"${found === undefined ? ` (not in ${file.split(/[\\/]/).pop()})` : ''}`
+        break
+      }
+      case 'WritePrivateProfileStringA': {
+        const [sec, key, value, file] = [this.cstr(N(0)), this.cstr(N(1)), this.cstr(N(2), 1000), this.cstr(N(3))]
+        const name = file.split(/[\\/]/).pop()!
+        this.files[name] = Uint8Array.from(iniSet(this.fileText(file), sec, key, value), (c) => c.charCodeAt(0) & 0xff)
+        ret = 1n
+        shown = `WritePrivateProfileStringA([${sec}] ${key} = "${value}") → ${name}`
         break
       }
       case 'GetModuleFileNameA': {
@@ -1025,6 +1139,13 @@ export function assemble64(addr: number, line: string): number[] | string {
   if ((mn === 'inc' || mn === 'dec') && ops.length === 1 && okReg(r0)) {
     const rex = (wide(r0) ? 8 : 0) | (r0.i >= 8 ? 1 : 0)
     return [...(rex ? [0x40 | rex] : []), 0xff, 0xc0 | ((mn === 'inc' ? 0 : 1) << 3) | (r0.i & 7)]
+  }
+  // mov al, 1: the yes/no a function hands back lives in the lowest byte
+  if (mn === 'mov' && ops.length === 2 && r0 && r0.size === 1) {
+    const imm = num(ops[1])
+    if (imm === null || imm < -128n || imm > 255n) return 'A byte register takes a number from 0 to FF.'
+    const rex = r0.i >= 8 ? [0x41] : r0.i >= 4 && !r0.high ? [0x40] : []
+    return [...rex, 0xb0 + (r0.high ? r0.i + 4 : r0.i & 7), Number(imm & 0xffn)]
   }
   if (ops.length === 2 && okReg(r0)) {
     const RR: Record<string, number> = { add: 0x01, or: 0x09, and: 0x21, sub: 0x29, xor: 0x31, cmp: 0x39, test: 0x85, mov: 0x89 }

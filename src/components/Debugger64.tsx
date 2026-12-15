@@ -430,6 +430,13 @@ export default function Debugger64({ binary, start, view, canPatch, canFiles, fi
                   </ol>
                 ))}
               </div>
+              {[...emu.windows.values()]
+                .filter((w) => w.cls.toUpperCase() === 'STATIC' && w.id && w.text)
+                .map((w, k) => (
+                  <p key={`s${k}`} className="px-2 pb-2 text-xs text-heading">
+                    {w.text}
+                  </p>
+                ))}
               {emu.drawn.map((t, k) => (
                 <p key={k} className="px-2 pb-2 text-xs text-red-500">
                   {t}
