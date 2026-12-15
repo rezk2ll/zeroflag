@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Settings2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -13,7 +13,7 @@ import { NAV, keysOn, navTarget } from '@/lib/navkeys'
 import { ACTS } from '@/content/acts'
 import { track } from '@/lib/stats'
 import { titleFor } from '@/lib/titles'
-import { actions, rankOf, useProgress, type Settings } from '@/lib/store'
+import { actions, backup, localDay, rankOf, readBackup, useProgress, type Progress, type Settings } from '@/lib/store'
 import { cn } from '@/lib/utils'
 
 function Toggle({ k, label, hint }: { k: keyof Settings; label: string; hint: string }) {
@@ -26,6 +26,74 @@ function Toggle({ k, label, hint }: { k: keyof Settings; label: string; hint: st
       </span>
       <Switch checked={p.settings[k]} onCheckedChange={(v) => actions.setting(k, v)} className="mt-1" />
     </label>
+  )
+}
+
+function ProgressFile() {
+  const p = useProgress()
+  const pick = useRef<HTMLInputElement>(null)
+  const [pending, setPending] = useState<Progress | null>(null)
+  const [bad, setBad] = useState(false)
+
+  const save = () => {
+    const url = URL.createObjectURL(new Blob([backup(p)], { type: 'application/json' }))
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `zeroflag-${p.handle || 'progress'}-${localDay(new Date())}.json`
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
+  const load = async (f: File | undefined) => {
+    if (!f) return
+    const read = readBackup(await f.text())
+    setPending(read)
+    setBad(!read)
+  }
+
+  return (
+    <div className="space-y-2 py-3">
+      <span className="block text-sm font-medium">Your progress</span>
+      <span className="block text-sm text-muted-foreground">It lives in this browser only. Save it to a file to keep it, or to carry it to another browser.</span>
+      <div className="flex flex-wrap gap-2">
+        <Button variant="outline" size="sm" onClick={save}>
+          Save to file
+        </Button>
+        <Button variant="outline" size="sm" onClick={() => pick.current?.click()}>
+          Load from file
+        </Button>
+        <input
+          ref={pick}
+          type="file"
+          accept=".json,application/json"
+          className="hidden"
+          aria-label="Progress file"
+          onChange={(e) => {
+            void load(e.target.files?.[0])
+            e.target.value = ''
+          }}
+        />
+      </div>
+      {bad && <p className="text-sm text-destructive">That file is not a ZeroFlag progress file. Nothing changed.</p>}
+      {pending && (
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span>
+            Replace your progress with {pending.handle || 'this file'}: {Object.keys(pending.done).length} released, {pending.xp} XP?
+          </span>
+          <Button
+            size="sm"
+            onClick={() => {
+              actions.restore(pending)
+              setPending(null)
+            }}
+          >
+            Yes, load it
+          </Button>
+          <Button variant="ghost" size="sm" onClick={() => setPending(null)}>
+            Cancel
+          </Button>
+        </div>
+      )}
+    </div>
   )
 }
 
@@ -138,8 +206,9 @@ export function AppShell() {
                     </span>
                     <MusicSwitch className="mt-1" />
                   </div>
+                  <ProgressFile />
                   <div className="flex items-center justify-between gap-4 pt-3">
-                    <span className="text-sm text-muted-foreground">Progress is saved in this browser only.</span>
+                    <span className="text-sm text-muted-foreground">Start over from zero.</span>
                     {confirm ? (
                       <Button
                         variant="destructive"

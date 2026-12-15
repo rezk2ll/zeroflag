@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseSave } from '@/lib/store'
+import { backup, parseSave, readBackup } from '@/lib/store'
 import { releaseNumbers } from '@/lib/release'
 
 describe('parseSave', () => {
@@ -17,5 +17,23 @@ describe('parseSave', () => {
     expect(parseSave('{nope').done).toEqual({})
     expect(parseSave('null').done).toEqual({})
     expect(parseSave(JSON.stringify({ done: 'yes' })).done).toEqual({})
+  })
+})
+
+describe('a progress file', () => {
+  const p = parseSave(JSON.stringify({ handle: 'kes', xp: 450, done: { b01: { at: '2026-12-01', hints: 0 }, b02: { at: '2026-12-02', hints: 1 } }, step: { b03: 2 } }))
+  it('reads back what it saved', () => {
+    const back = readBackup(backup(p))!
+    expect(back.handle).toBe('kes')
+    expect(back.xp).toBe(450)
+    expect(back.done).toEqual(p.done)
+    expect(back.step).toEqual({ b03: 2 })
+  })
+  it('refuses anything that is not a ZeroFlag save, so a wrong file wipes nothing', () => {
+    expect(readBackup('{nope')).toBeNull()
+    expect(readBackup('[]')).toBeNull()
+    expect(readBackup(JSON.stringify({ handle: 'kes', xp: 450, done: {} }))).toBeNull()
+    expect(readBackup(JSON.stringify({ app: 'zeroflag', xp: -5, done: {} }))).toBeNull()
+    expect(readBackup(JSON.stringify({ app: 'zeroflag', xp: 10, done: 'all' }))).toBeNull()
   })
 })
