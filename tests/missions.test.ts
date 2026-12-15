@@ -49,6 +49,11 @@ describe('boot camp', () => {
     expect(end.regs.eax).toBe(0x10)
     expect(s.ask!.answer).toBe('10')
   })
+  it('asks for one click on a flag in the trainer debugger, where flags are buttons', () => {
+    for (const m of PLAYABLE)
+      for (const s of m.steps ?? [])
+        if (s.kind === 'debug') expect(JSON.stringify([s.intro, s.task, s.hints]), `${m.id} ${s.title}`).not.toMatch(/double-click (the )?(ZF|SF|flag)/i)
+  })
   it('b03: plain run is the badboy, flipping ZF on the je gives the goodboy', () => {
     const s = debug('b03', 1)
     expect(s.goal(run(s.program), s.program)).toBe(false)
