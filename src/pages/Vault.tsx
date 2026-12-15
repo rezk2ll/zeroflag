@@ -28,6 +28,9 @@ export default function Vault() {
           nervous, because malware uses packers too: keep them in a folder of their own. Each one comes as a zip with the password{' '}
           <span className="font-mono text-foreground">{ZIP_PASSWORD}</span>.
         </p>
+        <p className="mt-2 hidden max-w-5xl rounded-lg border border-primary/40 px-3 py-2 text-sm pointer-coarse:block">
+          On a phone or a tablet? These files need a Windows PC. Boot camp and every Act 1 mission can be finished right in the page, no download needed.
+        </p>
       </div>
       <div className="grid grid-cols-1 gap-2">
         {vault.map((f) => {
