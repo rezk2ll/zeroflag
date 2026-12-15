@@ -10,6 +10,7 @@ import { MusicMenu, MusicSwitch } from '@/components/MusicMenu'
 import { applyMusic } from '@/lib/music'
 import { ARTIST } from '@/lib/tracks'
 import { NAV, keysOn, navTarget } from '@/lib/navkeys'
+import { track } from '@/lib/stats'
 import { actions, rankOf, useProgress, type Settings } from '@/lib/store'
 import { cn } from '@/lib/utils'
 
@@ -38,6 +39,7 @@ export function AppShell() {
 
   useEffect(() => applyLook(p.settings), [p.settings])
   useEffect(() => applyMusic(p.music), [p.music])
+  useEffect(() => track(), [pathname])
 
   useEffect(() => {
     if (focus) return

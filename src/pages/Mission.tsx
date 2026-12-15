@@ -8,6 +8,7 @@ import { findMission } from '@/content/curriculum'
 import { shownPos, shownSteps, stepMark } from '@/lib/stepnav'
 import { binHref } from '@/lib/bin'
 import { isPe, ZIP_PASSWORD } from '@/lib/pack'
+import { track } from '@/lib/stats'
 import { actions, localDay, useProgress } from '@/lib/store'
 import { cn } from '@/lib/utils'
 import type { Mission as M, Step } from '@/content/types'
@@ -56,6 +57,11 @@ export default function Mission() {
     window.scrollTo({ top: 0 })
   }, [m, idx, finished])
 
+  // the funnel: which step of which mission people reach, and which missions they finish
+  useEffect(() => {
+    if (m && !wasDone) track('step', { mission: m.id, step: idx })
+  }, [m, idx, wasDone])
+
   const onDone = useCallback(() => setReached((r) => Math.max(r, idx + 1)), [idx])
   const onHint = useCallback(() => setHints((h) => h + 1), [])
 
@@ -66,11 +72,12 @@ export default function Mission() {
       setReached((r) => Math.max(r, to))
       setI(to)
     } else {
+      if (!wasDone) track('done', { mission: m.id, hints })
       actions.complete(m.id, m.xp, hints)
       actions.setStep(m.id, 0)
       setFinished(true)
     }
-  }, [m, stepDone, pos, shown, hints])
+  }, [m, stepDone, pos, shown, hints, wasDone])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
