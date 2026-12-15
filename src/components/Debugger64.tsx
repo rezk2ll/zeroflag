@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Emu, R64, assemble64, hex, initIced } from '@/lib/emu64'
+import { fetchBin } from '@/lib/bin'
 import { jumpGutter, type Cell } from '@/lib/jumps'
 import { usePageKeys } from '@/lib/fkeys'
 import { cn } from '@/lib/utils'
@@ -102,8 +103,8 @@ export default function Debugger64({ binary, start, view, canPatch, canFiles, on
 
   useEffect(() => {
     let alive = true
-    Promise.all([fetch(wasmUrl).then((r) => r.arrayBuffer()).then(initIced), fetch(`${import.meta.env.BASE_URL}bin/${binary}`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`${binary}: ${r.status}`))))])
-      .then(([, buf]) => alive && setFile(new Uint8Array(buf)))
+    Promise.all([fetch(wasmUrl).then((r) => r.arrayBuffer()).then(initIced), fetchBin(binary)])
+      .then(([, data]) => alive && setFile(data))
       .catch((e: Error) => alive && setErr(e.message))
     return () => {
       alive = false
