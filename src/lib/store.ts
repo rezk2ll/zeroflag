@@ -31,15 +31,33 @@ const fresh: Progress = {
   music: { on: true, volume: 50, track: 'sleepy_snow' },
 }
 
+// older saves kept `true` per finished mission, with no date to sort releases by
+function doneOf(v: unknown): Progress['done'] {
+  if (!v || typeof v !== 'object') return {}
+  return Object.fromEntries(
+    Object.entries(v).map(([id, d]) => {
+      const o = (d && typeof d === 'object' ? d : {}) as { at?: unknown; hints?: unknown }
+      return [id, { at: typeof o.at === 'string' ? o.at : '', hints: typeof o.hints === 'number' ? o.hints : 0 }]
+    }),
+  )
+}
+
+export function parseSave(raw: string): Progress {
+  try {
+    const p = JSON.parse(raw)
+    if (p && typeof p === 'object') return { ...fresh, ...p, done: doneOf(p.done), settings: { ...fresh.settings, ...p.settings }, music: { ...fresh.music, ...p.music } }
+  } catch {
+    /* a broken save just starts fresh */
+  }
+  return fresh
+}
+
 function load(): Progress {
   try {
     const raw = localStorage.getItem(KEY)
-    if (raw) {
-      const p = JSON.parse(raw)
-      return { ...fresh, ...p, settings: { ...fresh.settings, ...p.settings }, music: { ...fresh.music, ...p.music } }
-    }
+    if (raw) return parseSave(raw)
   } catch {
-    /* a broken save just starts fresh */
+    /* storage blocked: start fresh */
   }
   return fresh
 }
