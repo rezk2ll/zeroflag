@@ -1,6 +1,12 @@
 /** instruction names a student may type where a byte was asked for */
 const MNEMONIC = /^(jmp|je|jz|jne|jnz|jl|jle|jg|jge|ja|jb|nop|ret|call|mov|cmp|test|xor|push|pop|int3)( |$)/
 
+/** `given` is the decimal spelling of the hex `answer`, and not just the same digits */
+export function decimalOfHex(given: string, answer: string) {
+  const g = given.trim()
+  return /^[0-9]+$/.test(g) && /^[0-9a-f]+$/i.test(answer) && Number(g) === parseInt(answer, 16) && g !== answer
+}
+
 /**
  * What a wrong quick-drill answer gets told. `given` and `answer` are already normalised (lower case, no 0x).
  * The round's hint stays behind the hint button: said here too, it showed twice.
