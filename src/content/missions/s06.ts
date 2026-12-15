@@ -134,7 +134,7 @@ Stand anywhere after the stub has finished (at \`140019310\` is fine).
    \`push rbp\`
    \`mov rbp, rsp\`
    \`mov rax, [14000E080]\`
-2. Check the bytes: \`55 48 89 E5 48 8B 05 35 CE 00 00\`, and the next line is still \`mov dword [rax], 1\` at \`14000124B\`. If that line changed, you wrote too many bytes.
+2. Check the bytes: \`55 48 89 E5 48 8B 05 35 CE 00 00\`, and the next line is still \`mov dword [rax], 1\` at \`14000124B\`. If that line changed, you wrote too many bytes. If the assembler chose other bytes for the \`mov rax\`, select the eleven bytes and type them in with **Binary** → **Edit** (\`Ctrl+E\`).
 3. Scylla: type \`140001240\` into **OEP**. (Scylla offers the current RIP. The OEP box is what goes into the file, and you can type any address there.) VA \`140011CF0\`, Size \`1E0\`, **Get Imports**, **Dump**, **Fix Dump**.
 
 The dump starts at \`140001240\`, runs the three instructions in place, and never goes near \`.lena\`. We built it this way and it runs.

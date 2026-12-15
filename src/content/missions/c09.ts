@@ -144,7 +144,7 @@ No Windows PC? This counts for the hand-in. With one, **Save the file** and run 
       binary: 'typewriter64.exe',
       check: checkTypewriterPatch,
       hints: [
-        'File offset = VA − ImageBase − section RVA + PointerToRawData. Here that is `61A`.',
+        'File offset = VA − ImageBase − VirtualAddress + PointerToRawData. Here that is `61A`.',
         '**Go to** `61A`. You must see `74 36` there before you write anything.',
         'Type `90 90`, **Write**, then **Hand it in**.',
       ],
@@ -156,7 +156,7 @@ No Windows PC? This counts for the hand-in. With one, **Save the file** and run 
       question: 'Somebody opens the file in a hex editor, goes to offset `121A` (the RVA) and writes `90 90` there. What did they patch?',
       options: [
         'The same jump: the editor converts for you',
-        'Two bytes E00 further into the code than the jump: some other instruction, now broken',
+        'Two bytes C00 further into the code than the jump: some other instruction, now broken',
         'Nothing: offset 121A does not exist in the file',
       ],
       answer: 1,

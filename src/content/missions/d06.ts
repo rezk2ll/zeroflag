@@ -37,7 +37,7 @@ export const d06: Mission = {
 - \`140001000\`: fills a 256-byte table at \`140014030\` from a seed
 - \`140001060\`: mixes the name with that table for four rounds and writes \`XXXX-XXXX-XXXX\`
 
-The first one starts with
+Right after its \`push rbp\` / \`mov rbp, rsp\`, the first one does this:
 
 \`\`\`
 140001004  65 48 8b 04 25 60 00 00 00   mov rax, qword ptr gs:[0x60]

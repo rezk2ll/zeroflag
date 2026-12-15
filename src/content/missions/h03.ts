@@ -200,6 +200,8 @@ call     ExpandEnvironmentStringsA("%TEMP%\\\\blnk_stage2.bin")
 call     CreateFileA("%TEMP%\\\\blnk_stage2.bin", access 80000000, disposition 3)
 \`\`\`
 
+Your \`CreateFileA\` line shows the real folder that \`%TEMP%\` expanded to. We put \`%TEMP%\` back in to keep it short.
+
 Forty-four imports. The 29 from \`ucrtbase.dll\` are the C runtime every compiled program drags in. The 15 from kernel32 are the sample’s vocabulary:
 
 \`\`\`
@@ -250,7 +252,7 @@ mutex Local\\blnk-0412 already taken: exit code 0
       title: 'The part it did not say out loud',
       tldr: 'Two loops to 256 and a swap: RC4. The key and the encrypted block are two lea instructions away.',
       body: `
-The mutex name was in no string of the file. Something decrypted it. In the dump, \`main\` at 140001000 calls one function of its own before it touches the mutex. It is at 140001150:
+The mutex name was in no string of the file. Something decrypted it. In the dump, \`main\` at 140001000 makes one call for the compiler’s start-up, then calls 140001150, and only after that does it go near the mutex. \`python dump_dis.py sample_dump.bin 140001150 48\`:
 
 \`\`\`
 140001150  55                       push rbp

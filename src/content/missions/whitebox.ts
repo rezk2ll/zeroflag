@@ -223,7 +223,7 @@ ${code(starter)}
       title: 'The last round key',
       intro: 'From your script. It makes 128 faulty copies of the program, runs each once, and solves.',
       rounds: [
-        { ask: 'How many of the 128 faulty runs show the four-byte pattern? (hex)', answer: '80', hint: 'All of them: 128 is `80` in hex. Every fault is in a round-7 table, on purpose.' },
+        { ask: 'How many of the 128 faulty runs show the four-byte pattern? (hex)', answer: '80', hint: 'All of them: 128 is `80` in hex. Every fault is in a `T[7]` table, on purpose.' },
         { ask: 'The last round key, 32 hex digits?', answer: '2517E7B43666773BF75DAE032A8437C8', hint: 'It starts with `25` and its bytes at positions 13, 10 and 7 are `84`, `AE`, `3B`.' },
       ],
       win: 'Sixteen bytes that were in no table and never in memory. One step left: this is the key of round 10, not the key of the cipher.',
@@ -290,7 +290,7 @@ What real white boxes do against you:
 
 - **External encodings.** Input and output are scrambled too, and the unscrambling happens somewhere else in the program. Then the output is not plain AES and the equation has nothing to hold on to, until you find the other half.
 - **Fault detection.** Compute everything twice in different tables and compare, or mix the two results so that a fault in one poisons the output completely. Your four-byte pattern never shows.
-- **Guards on the tables.** Checksums over the data section. You know that game: it is the mission “Guards guarding guards”.
+- **Guards on the tables.** Checksums over the data section. You meet that game later in this act, in the mission “Guards guarding guards”.
 - **No tables in a file.** The tables are generated at run time, or the cipher runs in a virtual CPU. Then you inject faults in memory with a debugger or an emulator instead of in the file.
 
 Each of these costs you time. None changes the idea: make the cipher go wrong in a known place and listen to how it fails.

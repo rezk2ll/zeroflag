@@ -35,7 +35,7 @@ export const d03: Mission = {
       title: 'The shape',
       tldr: 'Same skeleton as WeekPlanner, so the names carry over. The serial is three pieces glued together.',
       body: `
-Load \`timeclock64.exe\`, find “Wrong serial”, go one call up. It is the function you named \`CheckSerial\` in **Name things**, at another address: same struct, same helpers. Blinksoft copies its own code, and that is why naming pays twice. Put the same names on (the addresses are in the proof script) and open the serial maker:
+Load \`timeclock64.exe\`, find “Wrong serial”, go one call up. It is the function you named \`CheckSerial\` in **Name things**, at another address: same struct, same helpers. Blinksoft copies its own code, and that is why naming pays twice. Put the same names on (same functions at new addresses: find each one bottom-up, as in **Name things**), call the two new helpers the serial maker calls \`NamePart\` (the first) and \`IdPart\` (the second), and open the serial maker:
 
 \`\`\`c
 void MakeSerial(char *out)
@@ -55,7 +55,7 @@ A number from the name, the text \`-TC-\`, and a string made from something else
 
 \`NamePart\` is WeekPlanner’s loop: capitals, skip spaces, \`character * K - 1\`, summed. K comes from the same product table, and this program asks for the row \`TC\`: \`3E9\`.
 
-New is \`IdPart\`. Its input is \`g_id\`, the same global the dialog shows in its read-only box: the machine ID, 8 hex digits made at startup from the serial number of drive C:.
+New is \`IdPart\`. Its input is the global at \`140015040\` (name it \`g_id\`, type \`char[16]\`), the same global the dialog shows in its read-only box: the machine ID, 8 hex digits made at startup from the serial number of drive C:.
 `,
     },
     {

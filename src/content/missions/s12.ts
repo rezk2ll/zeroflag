@@ -1,5 +1,5 @@
 // Act 2: a protector inside a packer. Proof: targets/solutions/test_worldclock64.py, run in the lab VM under a real (small)
-// debugger: the two processes, the compressor's exit to 140019000 and the halfway dump, every trap walked into on purpose
+// debugger: the two processes, the packer's exit to 140019000 and the halfway dump, every trap walked into on purpose
 // (timing, the CC on GetProcAddress, a hardware breakpoint during the exception, the self-restart, the window title, the ud2,
 // the flag, one changed byte before the hashes), the route to the OEP, the unreadable page, and Scylla's library for the dumps.
 // The x64dbg script (targets/tools/deobf37.txt) was run in x64dbg when the target was made; here its four patterns were
@@ -12,10 +12,11 @@ export const s12: Mission = {
   title: 'Layers',
   target: 'WorldClock 64',
   binary: 'worldclock64.exe',
+  extras: ['deobf37.txt'],
   minutes: 75,
   xp: 700,
   skills: ['multi-layer unpacking', 'junk code', 'x64dbg scripts', 'RDTSC', 'debug registers', 'self-restart', 'anti-dump'],
-  brief: 'A compressor on the outside, a protector inside, three encrypted layers, junk in every one, and a trap for each kind of breakpoint you own. Walk into all of them once, then walk around them.',
+  brief: 'A packer on the outside, a protector inside, three encrypted layers, junk in every one, and a trap for each kind of breakpoint you own. Walk into all of them once, then walk around them.',
   status: 'playable',
   steps: [
     {
@@ -29,8 +30,8 @@ export const s12: Mission = {
     },
     {
       kind: 'read',
-      title: 'Outside: the compressor',
-      tldr: 'The outer layer is a plain compressor. Four pushes, the stack trick, a `jmp rax` to 140019000. That is not the OEP. It is the protector.',
+      title: 'Outside: the packer',
+      tldr: 'The outer layer is a plain packer. Four pushes, the stack trick, a `jmp rax` to 140019000. That is not the OEP. It is the protector.',
       body: `
 First, watch it without a debugger. Open Task Manager and start \`worldclock64.exe\`. Two of them appear, and after three seconds one is gone. We checked which: the process you started exits, and the clock belongs to the one it started.
 
@@ -39,7 +40,7 @@ Now the debugger. The entry point is \`14001B000\`:
 - \`14001B000\` \`mov rax, 14001B123\`
 - \`14001B00A\` \`jmp rax\`
 
-Two lines of disguise, then a compressor with the shape you know from **Find the OEP**: save registers, unpack, restore, jump.
+Two lines of disguise, then a packer stub with the shape you know from **Find the OEP**: save registers, decrypt \`.text\`, restore, jump. (It is built in the style of PECompact, a compressor, but this one only encrypts.)
 
 - \`14001B123\` \`push rbx\` / \`push rsi\` / \`push rdi\` / \`push rbp\`
 
@@ -49,9 +50,9 @@ The stack trick: step over the pushes, put a hardware access breakpoint on the t
 
 \`140019000\` is in a section called \`.shield\` and starts with \`pushfq\` and fifteen pushes. No compiler starts a program like that. This is the second protector, and the real work.
 
-**Save your progress.** Dump here with Scylla, OEP \`140019000\`. Autosearch has little to go on (this code never calls through the import table), but the compressor left the imports to Windows, so the header still says where the table is: IAT at \`140012D90\`, size \`220\`. Type them in, Get Imports, Dump, Fix Dump.
+**Save your progress.** Dump here with Scylla, OEP \`140019000\`. Autosearch has little to go on (this code never calls through the import table), but the packer left the imports to Windows, so the header still says where the table is: IAT at \`140012D90\`, size \`220\`. Type them in, Get Imports, Dump, Fix Dump.
 
-We ran that halfway dump: it works, and still starts twice. From now on you can debug the dump and never see the compressor again. All addresses stay the same.
+We ran that halfway dump: it works, and still starts twice. From now on you can debug the dump and never see the packer again. All addresses stay the same.
 `,
     },
     {
@@ -92,7 +93,7 @@ jmp j1
 j1done:
 \`\`\`
 
-\`find\` searches from an address, \`$result\` is where it hit (0 for nothing), \`fill\` writes NOPs. Numbers are hex: \`12\` is 18 bytes. The full script with all four patterns is \`targets/tools/deobf37.txt\` in the repo. It searches memory from \`rip\` on, so run it again after each layer decrypts.
+\`find\` searches from an address, \`$result\` is where it hit (0 for nothing), \`fill\` writes NOPs. Numbers are hex: \`12\` is 18 bytes. The full script with all four patterns is \`deobf37.txt\`, with the mission's files. It searches memory from \`rip\` on, so run it again after each layer decrypts.
 
 Use it to **read** the protector. Do not use it on the run you dump from. You will see why at the end.
 `,
@@ -211,11 +212,11 @@ Two answers. Force the \`je\` at \`140019581\`. Or the lazy one, which uses the 
       body: `
 Layer 3 is the anti-debug collection. \`rbx\` points at the protector’s data the whole time, and \`[rbx+90]\` is its “detected” byte.
 
-**Windows.** \`FindWindowA\` for the classes \`OLLYDBG\`, \`WinDbgFrameClass\` and \`ID\`: found → straight to \`14001932E\`. Then it walks every window on the desktop and reads the **title**: starts with \`x64dbg\` or \`x32dbg\` → bit 2.
+**Windows.** \`FindWindowA\` for the classes \`OLLYDBG\`, \`WinDbgFrameClass\` and \`ID\`: found → straight to \`14001932E\`. Then it walks every window on the desktop and reads the **title**: \`x64dbg\` or \`x32dbg\` anywhere in it → \`or\` 2 into the flag byte.
 
 This one bites even when you are not debugging. We opened a window titled “x64dbg - File: worldclock64.exe”, attached nothing, and started the program normally: no clock. It refuses to run on a desktop where x64dbg is merely open.
 
-**The debug port.** \`NtQueryInformationProcess\` with class 7. A debugged process has a debug port, and the answer is \`FFFFFFFFFFFFFFFF\` → bit 4. We read exactly that value.
+**The debug port.** \`NtQueryInformationProcess\` with class 7. A debugged process has a debug port, and the answer is \`FFFFFFFFFFFFFFFF\` → \`or\` 4. We read exactly that value.
 
 **The exception nobody may catch.**
 
@@ -244,9 +245,9 @@ We stopped there. Debugger only: the byte was 4. With the titled window open too
       intro: 'Four quick ones.',
       rounds: [
         { ask: 'The first junk pattern makes two calls. How many bytes must `add rsp` take back? (hex)', answer: '10', hint: 'Two return addresses of 8 bytes: 16.' },
-        { ask: 'Title match is bit 2, debug port is bit 4. The flag byte with both?', answer: '6', hint: '2 + 4.' },
+        { ask: 'A title match ORs in 2, the debug port ORs in 4. The flag byte with both?', answer: '6', hint: '2 + 4.' },
         { ask: '`Sleep(BB8)`: how many milliseconds, in decimal?', answer: '3000', hint: 'B × 256 + B × 16 + 8.' },
-        { ask: 'And with a hardware breakpoint caught as well (bit 1)?', answer: '7', hint: '1 + 2 + 4.' },
+        { ask: 'Back to the flag byte: title, debug port, and a hardware breakpoint caught as well (the handler ORs in 1)?', answer: '7', hint: '1 + 2 + 4.' },
       ],
       win: 'One byte, three informers.',
     },
@@ -325,7 +326,7 @@ Then the exit, on the last page of the section:
       lines: [
         { who: 'patchwork', text: 'one process in task manager. no mutex, no restart, no shield.' },
         { who: 'mov_eax', text: 'look at what we patched: nothing. one register moved, one byte zeroed, in memory. the rest was knowing when each kind of breakpoint is allowed. a protector like this is a list of assumptions about how you work.' },
-        { who: 'kestrel', text: 'one more in this act. the next author did not pack anything. he just made the code itself unreadable.' },
+        { who: 'kestrel', text: 'next one: the author did not pack anything. he just made the code itself unreadable.' },
       ],
     },
   ],

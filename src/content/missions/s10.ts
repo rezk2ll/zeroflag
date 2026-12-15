@@ -96,7 +96,7 @@ Those bytes were already decrypted once by the first loop, and are now decrypted
 What comes out:
 
 - \`140019064\` \`lea rdx, [1400190AB]\` → \`AddVectoredExceptionHandler(1, handler)\`
-- \`14001907C\` a loop that writes zeros from \`140019000\` for 60 bytes: the first loop is gone
+- \`14001907C\` a loop that writes zeros from \`140019000\` up to \`140019060\`: both loops are gone
 - \`140019091\` a loop that writes zeros from \`1400190F0\` to the end: the stub is gone
 - \`1400190A6\` \`jmp 14001902B\`: into the zeros
 
@@ -110,7 +110,7 @@ Windows resumes the thread with the changed context. The program is now running 
 
 **One trap, measured.** A hardware breakpoint on execution exactly at \`1400017F0\` did not fire in our own small debugger: the program just ran. The same breakpoint one instruction later, at \`1400017F1\`, fired every time. The CPU marks the context of a faulting instruction with the **resume flag**, which means “skip instruction breakpoints for the next instruction”, and the handler changed only RIP. If your breakpoint at the OEP is ignored, that is why. Put it on the second instruction, or use a memory breakpoint on the \`.text\` section.
 
-At the OEP we looked at the stub: \`140019000\` and \`1400190F0\` are all zeros. Only the second loop and the handler are left.
+At the OEP we looked at the stub: from \`140019000\` to \`14001905F\` and from \`1400190F0\` on, all zeros. Only the bytes from \`140019060\` are left: the wipe and the handler.
 `,
     },
     {

@@ -57,7 +57,7 @@ Windows ships a recorder: \`tttracer.exe\` in System32. In an **administrator** 
 tttracer.exe -noUI -out C:\\traces courier64.exe
 \`\`\`
 
-On our Windows 10 machine:
+On our Windows 10 machine (our \`-out\` pointed at another folder):
 
 \`\`\`
 Launching 'C:\\zf\\public\\bin\\courier64.exe  '
@@ -147,7 +147,7 @@ You can also ask for all calls at once. The trace is a database:
 
 Three calls to \`puts\`, each with its position and its argument. Click a position in WinDbg (or \`!tt\` it) and you are there.
 
-Who called? The stack and the code before the return address:
+Who called? The stack, and the code before the return address (\`ub 1400011f7 L18\`; the four lines that matter):
 
 \`\`\`
 0:000> k 2
@@ -172,6 +172,7 @@ Child-SP          RetAddr               Call Site
       tldr: 'Breakpoint on the seal function, run backwards once. You stand at its first instruction with the key pointer in r8 and the key still in memory.',
       body: `
 \`\`\`
+0:000> bc *
 0:000> bp 140001100
 0:000> g-
 Breakpoint 0 hit
@@ -194,7 +195,7 @@ Position \`72:1E8\`. Two things on the screen:
 
 That key opens the line that was printed a little later, at \`76:D69\`. Nothing was patched and no breakpoint was guessed in advance. The run was already over when you decided where to look.
 
-You do not even need to know the function. From the \`puts\` stop, the note’s address is in \`rsi\`. Ask “who wrote this byte last?” by putting a write breakpoint on it and running backwards:
+You do not even need to know the function. Clear the breakpoints (\`bc *\`) and go back to the \`puts\` stop (\`!tt 76:D69\`): there the note’s address is in \`rsi\`. Ask “who wrote this byte last?” by putting a write breakpoint on it and running backwards:
 
 \`\`\`
 0:000> ba w1 @rsi
@@ -229,7 +230,7 @@ It lands inside the seal function, right behind the \`xor byte ptr [rcx+r9], r10
       title: 'Ask the trace',
       tldr: 'One query lists every write to the key’s 16 bytes over the whole run: where it was born, where it died, and what the wipe destroyed.',
       body: `
-Breakpoints find one moment. Queries find all of them. With the key address in \`r8\`:
+Breakpoints find one moment. Queries find all of them. Go back to the seal function’s first instruction (\`!tt 72:1E8\`), where the key address is in \`r8\` (by \`72:1F8\` the seal has already reused \`r8\`):
 
 \`\`\`
 0:000> dx -g @$cursession.TTD.Memory(@r8, @r8 + 0x10, "w").Select(m => new { When = m.TimeStart, By = m.IP, Wrote = m.Value, Was = m.OverwrittenValue, Size = m.Size })

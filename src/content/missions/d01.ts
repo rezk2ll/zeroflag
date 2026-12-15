@@ -42,7 +42,7 @@ Analysis finds the functions, follows the calls, names the imports, marks the st
 
 Now the same way in as with a debugger: **Search → For Strings**, find “Sorry, wrong serial”, double-click it. In the listing, the string has an \`XREF\` on its right: the address of the code that uses it. Double-click that. The **Decompile** window on the right now shows the function as C.
 
-Three windows matter: the **Listing** (assembly), the **Decompiler** (C), and they move together. Click a line of C and the listing jumps to the instructions it came from.
+Two windows matter: the **Listing** (assembly) and the **Decompile** window (C), and they move together. Click a line of C and the listing jumps to the instructions it came from.
 
 **Without the window.** Ghidra can run headless and be driven from Python (\`pip install pyghidra\`). Our script \`ghidra_decompile.py\` is in the downloads of this mission:
 

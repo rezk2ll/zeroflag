@@ -70,7 +70,7 @@ What that kills:
 
 - **Flipping a jump.** There is none.
 - **A keygen.** The licence is signed with RSA. You can read it with the public key, you cannot make one.
-- **Swapping the RSA key** (your crack from two missions ago). You could sign your own licence then. But what would you put in it? You do not know the six keys.
+- **Swapping the RSA key** (your crack from “Why keygens died”, done again in the guards mission). You could sign your own licence then. But what would you put in it? You do not know the six keys.
 
 What is left: kestrel's licence is real and his box is real. **Make the program read kestrel's box on every box.**
 `,
@@ -249,7 +249,7 @@ collector   start     bytes hashed
 
 Numbers are hashed as they sit in memory: lowest byte first.
 
-Fill in the starter with kestrel's values and the loop. Test: the hash of kestrel's volume serial \`7C3A91E4\` is \`4EFE6B41\`.
+Fill in the starter with kestrel's values and the loop, and save it as \`anchor64_fp.py\`: the patch script later in this mission imports it. Test: the hash of kestrel's volume serial \`7C3A91E4\` is \`4EFE6B41\`.
 
 ${code(fpStarter)}
 `,
@@ -289,7 +289,7 @@ Save it as \`C:\\ra\\spoof.txt\`. Then:
 
 The status line is clean now: \`Machine verified. Pro features unlocked.\` The text key was right.
 
-The Log says \`export code: DCA2EA74-5FE0EF41\`. On kestrel's box the code for \`hello\` is \`DCA2EA74-67A1335D\`.
+The Log says \`export code: DCA2EA74-\` and then a second half that depends on your box (on ours it was \`5FE0EF41\`). On kestrel's box the code for \`hello\` is \`DCA2EA74-67A1335D\`.
 
 First half right. Second half wrong.
 `,

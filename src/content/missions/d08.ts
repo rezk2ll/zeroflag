@@ -75,7 +75,7 @@ Start \`maze64.exe\` with the argument \`ABCDEFGHI\` (File, Change Command Line)
       body: `
 This is what we did in x64dbg, and where it stopped each time.
 
-**Hop 1.** \`bph 140017030, r, 1\`, run. Stops at \`1400017FB\`. The line above:
+**Hop 1.** \`bph 140017030, r, 1\`, run. Stops at \`1400017FB\`. The line above, and the two that matter a few lines further down:
 
 \`\`\`
 1400017F4  movzx edx, byte ptr [140017030]
@@ -105,7 +105,7 @@ Second handler: \`1400021F0\`. It adds \`al\` to each byte, and \`al\` starts at
 
 There it is. Handler \`140002BA0\` compares your twice-changed bytes with a table. At that stop \`rdx\` was \`14001125D\` and \`r8\` was \`22\`: the \`A\` you typed, after both changes.
 
-Three handlers out of 64, found in six runs of the F9 key. This is **taint tracking** done by hand: mark a value, follow every copy of it. Tools automate it. The idea is this and nothing more.
+Three handlers out of 64, found in five runs of the F9 key once your bytes were in place. This is **taint tracking** done by hand: mark a value, follow every copy of it. Tools automate it. The idea is this and nothing more.
 `,
     },
     {

@@ -22,7 +22,7 @@ export const ghost: Mission = {
       kind: 'chat',
       title: 'Nothing to hold on to',
       lines: [
-        { who: 'patchwork', text: 'BlinkSync 3.1. i learned my lesson, i ran the stealth script from last time. `bp NtQueryInformationProcess` never hits.' },
+        { who: 'patchwork', text: 'BlinkSync 3.1. i learned my lesson, i ran the stealth script from BlinkTimer. `bp NtQueryInformationProcess` never hits.' },
         { who: 'patchwork', text: 'so i went for the message. no strings. went for WriteFile. no hit. went for the imports to see what it does call. there are no imports. the table is empty.' },
         { who: 'kestrel', text: 'it prints text. it has to call something.' },
         { who: 'mov_eax', text: 'it does. it just never asks the loader for it. it finds ntdll in memory on its own, picks functions by a hash of their names, and for the kernel calls it does not even use ntdll’s code. it brings its own `syscall` instruction.' },
@@ -252,7 +252,7 @@ Restart, go to the entry point, set it, and press F9 until the program ends. Loo
     {
       kind: 'read',
       title: 'The check behind the door',
-      tldr: 'Same quiet trick as last time, through the private syscall. Fix the answer at the syscall instruction, then the compare tells the truth.',
+      tldr: 'Same quiet trick as in BlinkTimer, through the private syscall. Fix the answer at the syscall instruction, then the compare tells the truth.',
       body: `
 The first call is \`NtQueryInformationProcess(-1, 7, buffer, 8, 0)\`, by number. What happens to the answer:
 
@@ -264,7 +264,7 @@ ${code(`
 1400011D0  xor  r14d, 6B10C5ED                  ; the key. Clean: 6B10C5ED
 `)}
 
-Quiet again: under a debugger the key is \`6B10C5ED ^ 5EC0DE5A\`. \`hide\` does not help, the port lives in the kernel. Your script from the last mission does not help, it waits in ntdll.
+Quiet again: under a debugger the key is \`6B10C5ED ^ 5EC0DE5A\`. \`hide\` does not help, the port lives in the kernel. Your script from “Debugger detected” does not help, it waits in ntdll.
 
 The fix is the same idea at a different address. Stop at the \`syscall\`, remember the buffer, step over, rewrite:
 
@@ -355,6 +355,15 @@ What real ones add:
 
 And the limit of all of it: the kernel call still happens. A tool that watches from the kernel, or the CPU itself, sees \`NtWriteFile\` no matter who executed the instruction. That is the other side of this game, and it comes back in “Ring 0 is watching”.
 `,
+    },
+    {
+      kind: 'chat',
+      title: 'End of the act',
+      lines: [
+        { who: 'patchwork', text: 'no imports, no strings, no ntdll. and it still had to call the kernel. so did all of them.' },
+        { who: 'mov_eax', text: 'that is the whole act. packers, layers, traps, a debugger that lies to itself. every one of them had to run on a real CPU in the end, and you were there when it did.' },
+        { who: 'kestrel', text: 'you read all of it one instruction at a time. next act, the machine reads it back to you in C. keep the habit: the C has opinions, the instructions do not.' },
+      ],
     },
   ],
 }

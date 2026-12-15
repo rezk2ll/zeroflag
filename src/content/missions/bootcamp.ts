@@ -511,7 +511,7 @@ You could patch that jump. But a real program asks \`IsRegistered\` in ten place
 
 \`call IsRegistered\` is 5 bytes (\`E8\` and a 4-byte distance). \`mov eax, 1\` is also 5 bytes (\`B8 01 00 00 00\`). It doesn't always fit that well. When it does, it is the cleanest patch there is.
 
-**How a call finds its way back.** \`call\` does two things: it writes the address of the next instruction on the **stack**, then jumps to the function. \`ret\` takes that address off the stack again and jumps to it. The stack is a pile of 8-byte values (4 in this trainer) that the program uses for return addresses, saved registers and local variables. The register \`rsp\` points to the top of it. You will have the stack on screen in x64dbg from the next act on, and the return address on top of it tells you **who called** the function you are standing in.
+**How a call finds its way back.** \`call\` does two things: it writes the address of the next instruction on the **stack**, then jumps to the function. \`ret\` takes that address off the stack again and jumps to it. The stack is a pile of 8-byte values (4-byte in 32-bit code) that the program uses for return addresses, saved registers and local variables. The register \`rsp\` points to the top of it. You will have the stack on screen in x64dbg from the next act on, and the return address on top of it tells you **who called** the function you are standing in.
 `,
       },
       {

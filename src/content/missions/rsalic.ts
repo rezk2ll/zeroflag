@@ -285,7 +285,7 @@ def licence(name):
     return '%0256X' % pow(block(name), D, N)
 `)}
 
-The block is 128 bytes: \`00 01\`, then \`FF\` until 125 bytes minus the name are filled, one \`00\`, the name.
+The block is 128 bytes: \`00 01\`, then \`125 - len(name)\` bytes of \`FF\`, one \`00\`, the name.
 
 Test: the licence for \`abc\` starts with \`A0C3A52AD5D1EDA8\` and ends with \`E85A761E\`, and your patched program accepts it. The original refuses it.
 `,

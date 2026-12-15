@@ -59,7 +59,7 @@ ulonglong FUN_140001290(void)
 Ghidra’s own names tell you what a thing is, never what it is for:
 
 - \`FUN_\` a function, \`DAT_\` data, \`PTR_\` a pointer, \`LAB_\` a jump target: all followed by the address
-- \`local_58\` a local variable, 58 hex bytes up the stack; \`param_1\` the first argument
+- \`local_58\` a local variable, 58 hex bytes below where the stack pointer was when the function was entered; \`param_1\` the first argument
 - \`iVar1\`, \`uVar2\`, \`pcVar3\`: temporaries. The letters are the type: int, unsigned, pointer to char
 
 Six globals, three unknown functions. Start where it is cheap.
@@ -198,7 +198,7 @@ Two things the guess cannot see:
       title: 'The serial, and the catalogue',
       tldr: 'Sum of (capital letter × K − 1) over the name, spaces skipped, printed after WPK-. K comes out of a table with five products in it.',
       body: `
-With the \`wsprintfA\` signature set and \`DAT_140015190\` named \`g_work\`:
+With the \`wsprintfA\` signature set, \`DAT_140015190\` named \`g_work\` and \`FUN_140001750\` named \`ProductConstant\` (it returns \`uint\`; why that name, just below):
 
 \`\`\`c
   uVar2 = ProductConstant();
@@ -225,7 +225,7 @@ With the \`wsprintfA\` signature set and \`DAT_140015190\` named \`g_work\`:
 
 The name in capitals; for every character that is not a space, character × constant − 1, added up; the sum in decimal behind \`WPK-\`.
 
-The constant comes from \`FUN_140001750\`, which starts like this:
+The constant comes from \`ProductConstant\`, which before any naming starts like this:
 
 \`\`\`c
   if ((*PTR_DAT_140015000 != DAT_140015030) ||

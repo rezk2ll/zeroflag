@@ -129,7 +129,7 @@ From here on, in this mission: **no F2 inside the program's own code.** Hardware
       body: `
 The key swap fails, so something looks at the key besides the RSA code. Let the CPU tell you who.
 
-N is at \`14000F000\` now (128 bytes, as in the last mission: find it from the big-number code, or search for the bytes). At the entry point:
+N is at \`14000F000\` now (128 bytes, as in **Why keygens died**: find it from the big-number code, or search for the bytes). At the entry point:
 
 ${code(`
 bph 14000F000, r, 1
@@ -148,12 +148,12 @@ ${code(`
 140001043  movzx r9d, byte [rax]        ; <- the read you stopped after
 140001047  xor  r9d, ecx
 14000104A  add  r9d, 9E37
-   ...                                  ; the same three steps for bytes 1, 2, 3, then loop
+   ...                                  ; the same steps for bytes 1, 2, 3, then loop
 1400010C5  xor  ecx, [140015008]        ; xor with the number it must be
 1400010CB  mov  eax, ecx                ; return: 0 = untouched
 `)}
 
-Per byte: \`s = rol(s, 5) ^ byte\`, then \`s = s + 9E37\`. The compiler unrolled the loop to four bytes per round, which is why you see the same three instructions four times.
+Per byte: \`s = rol(s, 5) ^ byte\`, then \`s = s + 9E37\`. The compiler unrolled the loop to four bytes per round, which is why you see the same four instructions (\`rol\`, \`movzx\`, \`xor\`, \`add\`) four times.
 
 At the end it xors the sum with a stored number and returns the result. Zero means clean. That is a guard, and \`140015000\` is its table.
 `,
@@ -191,7 +191,7 @@ ${code(`
 140001002  C3      ret
 `)}
 
-Do the key swap from the last mission, write \`31 C0 C3\` at \`140001000\` (file offset \`400\`), and try your crew licence.
+Do the key swap from **Why keygens died**, write \`31 C0 C3\` at \`140001000\` (file offset \`400\`), and try your crew licence.
 `,
     },
     {
