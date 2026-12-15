@@ -158,10 +158,10 @@ export function Debugger({ program, canPatch, pseudo, onChange }: Props) {
         )}
         <span
           className={cn(
-            'ml-auto rounded px-2 py-0.5 text-xs font-medium',
-            sim.status === 'crashed' && 'bg-destructive/15 text-destructive',
-            sim.status === 'done' && 'bg-emerald-500/15 text-emerald-500',
-            (sim.status === 'ready' || sim.status === 'running') && 'bg-amber-500/15 text-amber-500',
+            'ml-auto rounded border border-current px-2 py-0.5 text-xs font-medium',
+            sim.status === 'crashed' && 'text-destructive',
+            sim.status === 'done' && 'text-emerald-500',
+            (sim.status === 'ready' || sim.status === 'running') && 'text-amber-500',
           )}
         >
           {sim.status === 'ready' ? 'Paused at start' : sim.status === 'running' ? 'Paused' : sim.status === 'done' ? 'Finished' : 'Crashed'}
@@ -175,6 +175,8 @@ export function Debugger({ program, canPatch, pseudo, onChange }: Props) {
               {rows.map((r) => {
                 const isIp = r.addr === sim.ip && !over
                 const off = r.addr - prog.base
+                // grey on the amber tint of the current line is too faint to read
+                const quiet = isIp ? 'text-foreground' : 'text-muted-foreground'
                 return (
                   <tr
                     key={r.addr}
@@ -195,10 +197,10 @@ export function Debugger({ program, canPatch, pseudo, onChange }: Props) {
                         className={cn('block size-3 rounded-full border', bps.has(r.addr) ? 'border-red-500 bg-red-500' : 'border-transparent hover:border-muted-foreground')}
                       />
                     </td>
-                    <td className={cn('px-2 py-0.5 whitespace-nowrap', bps.has(r.addr) ? 'text-red-400' : 'text-muted-foreground')}>
+                    <td className={cn('px-2 py-0.5 whitespace-nowrap', bps.has(r.addr) ? 'text-red-400' : quiet)}>
                       {isIp ? '►' : ' '} {h(r.addr, 8)}
                     </td>
-                    <td className="hidden px-2 whitespace-nowrap text-muted-foreground sm:table-cell">
+                    <td className={cn('hidden px-2 whitespace-nowrap sm:table-cell', quiet)}>
                       {r.bytes.map((b, i) => (
                         <span key={i} className={cn(b !== program.bytes[off + i] && 'font-semibold text-red-400')}>
                           {h(b, 2)}{' '}
@@ -217,7 +219,7 @@ export function Debugger({ program, canPatch, pseudo, onChange }: Props) {
                     >
                       {r.text}
                     </td>
-                    <td className="hidden w-full px-2 text-muted-foreground/80 lg:table-cell">
+                    <td className={cn('hidden w-full px-2 lg:table-cell', quiet)}>
                       {prog.comments?.[r.addr] && r.bytes.every((b, i) => b === program.bytes[off + i]) ? `; ${prog.comments[r.addr]}` : ''}
                     </td>
                   </tr>
@@ -291,6 +293,7 @@ export function Debugger({ program, canPatch, pseudo, onChange }: Props) {
           </DialogHeader>
           <Input
             autoFocus
+            aria-label="Instruction"
             value={asmText}
             onChange={(e) => setAsmText(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && doAsm()}
