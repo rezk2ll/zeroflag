@@ -28,3 +28,7 @@ Build with `targets/build.sh` (zig 0.17, Python 3 with `pefile`), copy `targets/
 - Lena151, whose 2006 tutorials started this road.
 - Music by Drozerix, public domain ([credits](public/music/CREDITS.txt)), played with [chiptune3](https://github.com/DrSnuggles/chiptune) and [libopenmpt](https://lib.openmpt.org/).
 - x86-64 decoding by [iced-x86](https://github.com/icedland/iced).
+
+## Licence
+
+Code under [MIT](LICENSE). Lessons and targets under [CC BY-NC-SA 4.0](LICENSE-CONTENT).
