@@ -148,6 +148,32 @@ Two rules for patching strings:
       explain: 'Entries, groups and the red text all ask the flag, so one byte fixes all three. The title is plain text that nothing checks. One data byte and one string: that is the whole release.',
     },
     {
+      kind: 'debug64',
+      title: 'Try the jumps here',
+      intro: `
+The real \`phonebook64.exe\`, from WinMain, running in the page. Its window paints, then you add six names and press **Add group** five times, then close it. Every click arrives as a \`WM_COMMAND\` through \`GetMessageA\` and \`DispatchMessageA\` into the window code at \`140001350\`. The **windows calls** tab shows each one.
+
+This covers the three checks. The title bar is a string in the data, which this debugger does not edit: that part, and the hand-in, happen in x64dbg.
+`,
+      task: 'Patch the code so the run keeps **all six names and five groups**, shows **no nag**, and paints **no red line**.',
+      binary: 'phonebook64.exe',
+      start: 0x140001000,
+      view: [0x140001350, 0x14000151b],
+      canPatch: true,
+      practice: true,
+      clicks: [
+        ...['Ada', 'Grace', 'Alan', 'Linus', 'Ken', 'Dennis'].map((n) => ({ id: 101, type: { 100: n } })),
+        ...Array.from({ length: 5 }, () => ({ id: 102 })),
+      ],
+      goal: (r) => r.status === 'exited' && r.patched && r.boxes.length === 0 && r.drawn.length === 0 && r.lists[0]?.length === 6 && r.lists[1]?.length === 5,
+      hints: [
+        'Run with **F9** first: four names, three groups, four nags and the red line. Then read the window code from `140001350`.',
+        'Entries: `1400013C3` → `jmp 0x1400014DB`. Groups: `140001480` → `jmp 0x1400014A2`.',
+        'Red line: `1400013FB` → `jmp 0x14000143F`. Keep "fill with nops" on for each.',
+      ],
+      win: 'Six names, five groups, no red. Three jumps and the trial is gone; only the title still says otherwise.',
+    },
+    {
       kind: 'upload',
       title: 'Ship it',
       intro: 'Upload your patched `phonebook64.exe`: no entries limit, no groups limit, no red text, and a title bar without the word UNREGISTERED. Three jumps or one flag byte, your call.',
