@@ -21,6 +21,8 @@ export interface Run64 {
   drawn: string[]
   /** the items of each list box, in the order the program made them */
   lists: string[][]
+  /** the title bar of the first window the program made */
+  title: string
 }
 
 export type Step =
@@ -56,6 +58,8 @@ export type Step =
       view: [number, number]
       /** a second stretch of code shown under the first, such as an empty corner to write into */
       cave?: [number, number]
+      /** shows a memory dump tab opened at this address; with canPatch its bytes can be edited */
+      dump?: number
       canPatch?: boolean
       /** the program's folder at the first start */
       files?: Record<string, number[]>

@@ -197,6 +197,31 @@ describe('phonebook64.exe in the browser CPU', () => {
     expect(e.drawn).toEqual([])
     expect(checkPhonebookPatch(e.patchedFile())).toMatch(/title/i)
   })
+  it('a run writes the program data, and none of it counts as a patch', () => {
+    expect(use().e.patches().size).toBe(0)
+  })
+  it('the title edited in the dump survives a restart and passes the hand-in', () => {
+    const jumps = (x: Emu) => {
+      put(x, 0x1400013c3, 'jmp 0x1400014db')
+      put(x, 0x140001480, 'jmp 0x1400014a2')
+      put(x, 0x1400013fb, 'jmp 0x14000143f')
+    }
+    const half = use((x) => {
+      jumps(x)
+      x.poke(0x14000f00c, [...enc('PhoneBook 64')])
+    }).e
+    expect(half.windows.values().next().value?.text).toBe('PhoneBook 64 - UNREGISTERED VERSION')
+    const first = use((x) => {
+      jumps(x)
+      x.poke(0x14000f00c, [...enc('PhoneBook 64'), ...Array(23).fill(0)])
+    }).e
+    const again = new Emu(pb, { start: 0x140001000, clicks }, first.patches())
+    again.run()
+    expect(again.windows.values().next().value?.text).toBe('PhoneBook 64')
+    expect(again.isPatched(0x14000f00c)).toBe(false)
+    expect(again.isPatched(0x14000f00c + 12)).toBe(true)
+    expect(checkPhonebookPatch(again.patchedFile())).toBeNull()
+  })
 })
 
 describe('trial64.exe in the browser CPU', () => {
