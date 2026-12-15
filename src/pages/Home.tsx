@@ -111,7 +111,7 @@ function Row({ m, state, release, at }: { m: Mission; state: State; release?: nu
 
 export default function Home() {
   const p = useProgress()
-  const isOpen = (m: Mission) => m.status === 'playable' && (unlocked(m.id, p.done) || ACTS.some((a) => a.missions.find((x) => x.status === 'playable')?.id === m.id))
+  const isOpen = (m: Mission) => unlocked(m.id, p.done)
   const next = PLAYABLE.find((m) => !p.done[m.id] && isOpen(m))
   const nextAct = next && ACTS.find((a) => a.missions.some((m) => m.id === next.id))
   const releases = releaseNumbers(ORDER, p.done)
