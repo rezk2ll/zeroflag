@@ -33,6 +33,14 @@ describe('reverseme64.exe in the browser CPU', () => {
     ])
     expect(rows[0].comment).toBe('"Keyfile.dat"')
   })
+  it('c01: a plain run in the page passes the run step', async () => {
+    const { findMission } = await import('@/content/curriculum')
+    const s = findMission('c01')!.steps!.find((x) => x.kind === 'debug64')!
+    if (s.kind !== 'debug64') throw new Error('no debug64 step')
+    const e = go()
+    expect(s.goal({ status: e.status, boxes: e.boxes.map((b) => b.text), exitCode: e.exitCode, patched: false, hasFiles: false })).toBe(true)
+    expect(s.goal({ status: 'paused', boxes: [], exitCode: 0, patched: false, hasFiles: false })).toBe(false)
+  })
   it('no keyfile: first badboy, exit code 1', () => {
     const e = go()
     expect(e.status).toBe('exited')

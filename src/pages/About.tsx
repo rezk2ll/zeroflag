@@ -15,7 +15,7 @@ const RULES = [
   },
   {
     t: 'Your box, not your browser',
-    b: 'The debugger in the page is for boot camp and for rehearsing. From Act 1 on, a mission is finished on your own machine with the real tools (x64dbg, Ghidra, your own scripts), and what you hand in comes from there.',
+    b: 'The debugger in the page is for boot camp and for rehearsing. From Act 1 on, a mission is meant to be finished on your own machine with the real tools (x64dbg, Ghidra, your own scripts). No Windows PC yet? The first missions of Act 1 also count a crack done in the page.',
   },
   {
     t: 'A release is a release',

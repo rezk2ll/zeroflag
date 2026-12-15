@@ -50,6 +50,23 @@ Two things that will happen, so they don't worry you:
           'I downloaded **reverseme64.exe** (link at the top of this page) into it',
           'I ran reverseme64.exe by double-clicking it, and it showed a message and closed',
         ],
+        skip: 'No Windows PC at hand? Play on in the browser',
+      },
+      {
+        kind: 'debug64',
+        title: 'Run it here too',
+        intro: `
+This is the **real** \`reverseme64.exe\`, the same bytes as the download, running in a small CPU inside this page. Windows functions are played by stand-ins.
+
+No Windows machine? This mission, c02 and c03 can be finished right here. From c04 on you need x64dbg.
+`,
+        task: 'Press **Run** (**F9**) and read the message box it shows.',
+        binary: 'reverseme64.exe',
+        start: 0x140001000,
+        view: WINMAIN,
+        goal: (r) => r.status === 'exited' && r.boxes.length > 0,
+        hints: ['Press **F9**. The **Program output** under the code shows the box.'],
+        win: 'That box is the badboy. Note its exact words.',
       },
       {
         kind: 'quiz',
