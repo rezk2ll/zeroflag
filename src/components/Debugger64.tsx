@@ -36,6 +36,7 @@ const summary = (e: Emu, files: Record<string, Uint8Array>): Run64 => ({
   exitCode: e.exitCode,
   patched: e.patches().size > 0,
   hasFiles: Object.keys(files).length > 0,
+  before: files,
   drawn: e.drawn,
   lists: [...e.windows.values()].filter((w) => w.cls.toUpperCase() === 'LISTBOX').map((w) => w.items),
 })
@@ -175,6 +176,8 @@ export default function Debugger64({ binary, start, view, canPatch, canFiles, fi
     clean.run()
     onRun?.(summary(emu, files), summary(clean, files))
     clean.free()
+    // like a real disk: what the program wrote is there on the next run
+    if (canFiles) setFiles(emu.files)
   }
   const act = (f: () => void) => {
     if (over) return
@@ -468,7 +471,7 @@ export default function Debugger64({ binary, start, view, canPatch, canFiles, fi
               <div key={n} className="flex items-center gap-2 rounded-md border px-2 py-1 font-mono text-xs">
                 <span className="font-semibold">{n}</span>
                 <span className="text-muted-foreground">{d.length} bytes</span>
-                <span className="min-w-0 flex-1 truncate">{dec(d)}</span>
+                <span className="min-w-0 flex-1 truncate">{/^[\x20-\x7e\r\n\t]*$/.test(dec(d)) ? dec(d) : Array.from(d, (b) => b.toString(16).padStart(2, '0').toUpperCase()).join(' ')}</span>
                 <Button
                   size="icon-sm"
                   variant="ghost"
