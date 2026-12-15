@@ -246,7 +246,7 @@ ${code(`
 if ((h * h) % 7 == 3)  k = 7A69C0DE
 `)}
 
-Your solver can confirm that. Ask whether the two conditions can ever differ:
+Your solver can confirm that. Ask whether the two conditions can ever differ (add \`URem\`, the unsigned remainder, to the import line):
 
 ${code(`
 x = BitVec('x', 32)

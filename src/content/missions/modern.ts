@@ -237,7 +237,7 @@ The instruction set, in our names:
         hints: [
           'Start with the easy ones. The handler that only writes 0 to `[rcx+28]` stops the loop: that is HALT. Three handlers read a 16-bit value with `movsx …, word` and add it to pc: those are the jumps.',
           'The jumps: one always adds the distance (JMP). The other two look at `[rcx+24]`, the zero flag. In one, `cmovne` replaces the distance with 0 when the flag is set, so it jumps only when the flag is clear: JNZ. The one with `cmove` is JZ.',
-          'Two handlers read 4 bytes after the register byte and move pc by 5 more: one stores the number (MOVI), one adds it (ADDI). `rol dword` is ROL, `imul` on two registers is MUL, `sete` is CMP, `add …, 1` is INC.',
+          'Two handlers read 4 bytes after the register byte and move pc past all 5 operand bytes: one stores the number (MOVI), one adds it (ADDI). `rol dword` is ROL, `imul` on two registers is MUL, `sete` is CMP, `add …, 1` is INC.',
           'LDB reads one byte through `[rcx+38]`, the name. LDI reads from `[rcx+rax*4+40]`, the inputs. The `imul …, 0AB` and `shr …, 9` in front of it are how the compiler writes "remainder of a division by 3".',
         ],
         win: 'That is the whole instruction set. You now know more about this CPU than any tool on your disk.',
@@ -423,7 +423,7 @@ This VM was built to be read. Commercial protectors use the same four parts and 
 
 The answers are the ones you used, scaled up. When handlers are too many to read, you **trace** and let tools simplify the trace: taint the input, run the handlers symbolically, and throw away everything that does not depend on your serial. That is the approach of "Symbolic Deobfuscation: From Virtualized Code Back to the Original" by Salwan, Bardin and Potet, built on the Triton framework.
 
-Those are the next missions: a VM with mutated handlers and encrypted bytecode, and a trace lifted to readable code. What you did by hand here is what those tools automate.
+That is the next mission: a VM with no dispatcher, disguised handlers and encrypted bytecode, and a listing lifted to readable formulas. What you did by hand here is what those tools automate.
 `,
       },
     ],

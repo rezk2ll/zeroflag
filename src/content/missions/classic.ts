@@ -65,7 +65,7 @@ No Windows machine? Every Act 1 mission can be finished right here. Later acts n
         start: 0x140001000,
         view: WINMAIN,
         goal: (r) => r.status === 'exited' && r.boxes.length > 0,
-        hints: ['Press **F9**. The **Program output** under the code shows the box.'],
+        hints: ['Press **F9**. The **output** tab under the code shows the box.'],
         win: 'That box is the badboy. Note its exact words.',
       },
       {
@@ -83,7 +83,7 @@ No Windows machine? Every Act 1 mission can be finished right here. Later acts n
         body: `
 Start x64dbg and press **F3** to open \`reverseme64.exe\`.
 
-The debugger stops first inside Windows itself (\`ntdll\`). Press **F9** once: now you are at the program's **entry point**, \`140001110\`, and the title bar shows the module name \`reverseme64.exe\`.
+The debugger stops first inside Windows itself (\`ntdll\`). Press **F9** until you are at the program's **entry point**, \`140001110\`, and the title bar shows the module name \`reverseme64.exe\`. On the way x64dbg may also stop at a **TLS callback**, a bit of start-up code Windows runs before the entry point: just press **F9** again.
 
 What you see is the trainer, grown up:
 
@@ -286,9 +286,9 @@ Open the program in x64dbg again and go to \`14000104F\` (**Ctrl+G**), where the
       {
         kind: 'read',
         title: 'Three more checks',
-        tldr: 'Every jump to 1400010B8 is one rule the keyfile must pass.',
+        tldr: 'Every way into 1400010B8 is one rule the keyfile must pass.',
         body: `
-Everything that jumps to \`1400010B8\` (the second badboy) is a rule. There are three:
+Every way into \`1400010B8\` (the second badboy) is a rule. There are three:
 
 - \`140001079\` \`call ReadFile\`, then \`test eax, eax\` and \`je 1400010B8\`: the file must be readable. It reads at most 46h = 70 bytes.
 - \`14000108C\` \`cmp dword ptr [rbp-4], 0x10\` then \`jb 1400010B8\`: \`[rbp-4]\` is a local variable on the stack, 4 bytes (\`dword ptr\`), and it is where ReadFile wrote **how many bytes it read**. \`jb\` means “jump if below”.

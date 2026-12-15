@@ -20,7 +20,7 @@ export const s07: Mission = {
       kind: 'chat',
       title: 'Two bytes',
       lines: [
-        { who: 'kestrel', text: '**RegClean 64**. registry cleaner, “found 1,024 problems, register to fix them”. wrapped in the protector you just spent four missions on.' },
+        { who: 'kestrel', text: '**RegClean 64**. registry cleaner, “found 1,024 problems, register to fix them”. wrapped in the protector you just spent three missions on.' },
         { who: 'patchwork', text: 'so unpack it, fix the imports, patch the dump. an hour.' },
         { who: 'mov_eax', text: 'for a two-byte patch. no. let the stub do the unpacking every time the program starts, and change the two bytes in memory when it is done. the tool for that is a loader.' },
       ],
@@ -214,8 +214,8 @@ This works here because this protector does not checksum the file. One that does
       names: ['kestrel', 'patchwork', 'OFFBY1'],
       serialFor: regcleanSerial,
       hints: [
-        'The routine starts with `x = 1505`, then for each character of the name: `x = (x * 31) XOR c`, kept to 32 bits.',
-        'The serial is `RC-`, then `x % 100000` as five decimal digits, a dash, and the letter `A` + `x % 26`.',
+        'The routine starts with `x = 1505` (hex), then for each character of the name: `x = (x * 31) XOR c`, kept to 32 bits. The 31 is decimal: x64dbg shows it as `shl 5` and a `sub`.',
+        'The serial is `RC-`, then `x % 100000` as five decimal digits, a dash, and the letter `A` + `x % 26`. Both numbers are decimal here: x64dbg shows 100000 as `186A0`.',
         'Python: `x = 0x1505`, loop `x = ((x * 31) ^ c) & 0xFFFFFFFF`, then `f"RC-{x % 100000:05d}-{chr(65 + x % 26)}"`. `Lena` gives `RC-84935-F`.',
       ],
       win: 'All three register in the untouched program, no loader running.',

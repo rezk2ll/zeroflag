@@ -292,7 +292,7 @@ ${code(`
 f(x, y) = 1*x + 1*y + 0*(x & y) + 0x0
 `)}
 
-Three shapes come up all the time. Learn to see them:
+Four shapes come up all the time. Learn to see them:
 
 ${code(`
 cx  cy  cxy

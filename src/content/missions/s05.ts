@@ -28,7 +28,7 @@ export const s05: Mission = {
     {
       kind: 'read',
       title: 'What changed',
-      tldr: 'Every second slot holds the address of a tiny piece of code the stub wrote. That code jumps to the real API.',
+      tldr: 'Every second API slot holds the address of a tiny piece of code the stub wrote. That code jumps to the real API.',
       body: `
 Same route as **Rebuild the imports**: eight pushes, hardware access breakpoint on \`RSP\`, stop at \`140018617\`, \`jmp rcx\` to the OEP \`140001240\`. The stub is the same, so every address is the same.
 
@@ -39,7 +39,7 @@ At the OEP, look at the table: dump at \`140011CF0\`, **Address** view.
 - \`140011D00\`: \`00007FF…\`, \`DispatchMessageA\`
 - \`140011D08\`: \`0000000000190020\`. No label.
 
-26 slots are real, 26 are not. The odd ones point into a block of memory that belongs to no module. Its address changes on every run, because the stub gets it from \`VirtualAlloc\`. Follow one in the disassembler:
+26 slots are real, 26 are not: every second API, counted across the whole table (the zero slot between two DLLs does not count). The strangers point into a block of memory that belongs to no module. Its address changes on every run, because the stub gets it from \`VirtualAlloc\`. Follow one in the disassembler:
 
 - \`push rbx\`
 - \`pop rbx\`: junk, does nothing
@@ -116,7 +116,7 @@ The stub writes the good address, **then** decides whether to overwrite it. Two 
         '`14001858B`: NOP the second write and leave the rest.',
       ],
       answer: 0,
-      explain: 'NOP the first write and the even slots, which were never redirected, stay empty. NOP the second write and the slots stay clean, but the stub still builds 26 redirects in memory that nobody uses, and you have changed four bytes where one does it. Making the switch itself say “off” is one byte. Changing `140018589` to `EB` works too (we ran both): then the “odd?” test always says no.',
+      explain: 'NOP the first write and the 26 slots that were never redirected stay empty. NOP the second write and the slots stay clean, but the stub still builds 26 redirects in memory that nobody uses, and you have changed four bytes where one does it. Making the switch itself say “off” is one byte. Changing `140018589` to `EB` works too (we ran both): then the “odd?” test always says no.',
     },
     {
       kind: 'read',

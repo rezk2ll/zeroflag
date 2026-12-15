@@ -153,7 +153,7 @@ Step 2 is where it goes wrong on this target. We ran Scylla’s search on it and
 
 So after **Get Imports**, look at the tree. If there are entries marked invalid, or a module shown as \`?\`, the range is wrong. Type \`140011CC0\` into **VA** and \`1C0\` into **Size**, press **Get Imports** again: three DLLs (user32, kernel32, ucrtbase), 48 functions, nothing invalid. Then Dump and Fix Dump.
 
-Where do the right numbers come from? This packer did not hide them: the PE header’s data directory number 12, “IAT”, says \`11CC0\` and \`1C0\`. When a protector wipes the header (the next mission), you find the table by following any \`call [...]\` at the OEP into the dump.
+Where do the right numbers come from? This packer did not hide them: the PE header’s data directory number 12, “IAT”, says \`11CC0\` and \`1C0\`. When a protector wipes those entries from the header (the next mission), you find the table by following any \`call [...]\` at the OEP into the dump.
 
 With this packer the plain **Dump** already runs, because the imports in the file were never damaged. Upload either file.
 `,

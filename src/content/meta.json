@@ -492,6 +492,9 @@
         "title": "Layers",
         "target": "WorldClock 64",
         "binary": "worldclock64.exe",
+        "extras": [
+          "deobf37.txt"
+        ],
         "minutes": 75,
         "xp": 700,
         "skills": [
@@ -503,7 +506,7 @@
           "self-restart",
           "anti-dump"
         ],
-        "brief": "A compressor on the outside, a protector inside, three encrypted layers, junk in every one, and a trap for each kind of breakpoint you own. Walk into all of them once, then walk around them.",
+        "brief": "A packer on the outside, a protector inside, three encrypted layers, junk in every one, and a trap for each kind of breakpoint you own. Walk into all of them once, then walk around them.",
         "status": "playable"
       },
       {
@@ -511,6 +514,9 @@
         "title": "Hide and seek",
         "target": "HideMe 64",
         "binary": "hideme64.exe",
+        "extras": [
+          "deobf40.txt"
+        ],
         "minutes": 60,
         "xp": 650,
         "skills": [
