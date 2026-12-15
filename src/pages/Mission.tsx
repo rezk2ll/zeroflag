@@ -13,6 +13,7 @@ import { actClosedBy } from '@/lib/share'
 import { track } from '@/lib/stats'
 import { actions, localDay, useProgress } from '@/lib/store'
 import { cn } from '@/lib/utils'
+import NotFound from '@/pages/NotFound'
 import type { Mission as M, Step } from '@/content/types'
 
 /** steps the student can simply read past */
@@ -90,7 +91,8 @@ export default function Mission() {
     return () => window.removeEventListener('keydown', onKey)
   }, [next, finished])
 
-  if (!m || !shown.length) return <Navigate to="/" replace />
+  if (!m) return <NotFound />
+  if (!shown.length) return <Navigate to="/" replace />
   // a shared link to a later mission shows what it is, and the way there
   if (!unlocked(m.id, p.done)) {
     const go = PLAYABLE.find((x) => !p.done[x.id] && unlocked(x.id, p.done))
@@ -190,7 +192,7 @@ export default function Mission() {
                     onClick={() => setI(j)}
                     className={cn(
                       'grid w-full grid-cols-[2.2rem_minmax(0,1fr)] px-2 py-1 text-left',
-                      state === 'now' ? 'bg-primary/10 text-primary shadow-[inset_3px_0_0_var(--primary)]' : state === 'done' ? 'text-muted-foreground hover:text-foreground' : 'text-faint',
+                      state === 'now' ? 'bg-primary/10 text-primary shadow-[inset_3px_0_0_var(--primary)]' : state === 'done' ? 'text-muted-foreground hover:text-foreground' : 'text-muted-foreground',
                     )}
                   >
                     <span aria-hidden="true">{state === 'now' ? '>' : state === 'done' ? '✓' : '·'}</span>

@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import meta from '../src/content/meta.json'
-import { outline, pages, renderPage, seo, sitemap } from '../vite.config'
+import { notFoundPage, outline, pages, renderPage, seo, sitemap } from '../vite.config'
 
 describe('crawler outline', () => {
   it('lists every act and mission', () => {
@@ -28,6 +28,16 @@ describe('crawler outline', () => {
     expect(b01).toMatch(/<meta name="description" content="Everything in a program is bytes/)
     expect(b01).not.toContain('<main>home</main>')
     expect(sitemap(ps)).toContain('<loc>https://zeroflag.ferjani.dev/m/h04</loc>')
+  })
+  it('has a not-found page that runs the app, stays out of search and out of the sitemap', () => {
+    const home = readFileSync('index.html', 'utf8').replace('<div id="root"></div>', '<div id="root"><main>home</main></div>')
+    const html = notFoundPage(home)
+    expect(html).toContain('<title>Not found | ZeroFlag</title>')
+    expect(html).toContain('<meta name="robots" content="noindex">')
+    expect(html).not.toContain('rel="canonical"')
+    expect(html).toContain('<script type="module"')
+    expect(html).toMatch(/<h1>Nothing at this address<\/h1>/)
+    expect(sitemap(pages(meta))).not.toContain('404')
   })
   it('fills the root on build only', () => {
     const p = seo()

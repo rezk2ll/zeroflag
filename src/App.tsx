@@ -4,6 +4,7 @@ import { AppShell } from '@/components/AppShell'
 import About from '@/pages/About'
 import Home from '@/pages/Home'
 import Lab from '@/pages/Lab'
+import NotFound from '@/pages/NotFound'
 import Vault from '@/pages/Vault'
 
 // the mission texts and their checks are most of the code: load them with the first mission, not with the home page
@@ -50,6 +51,7 @@ export default function App() {
           <Route path="/vault" element={<Vault />} />
           <Route path="/lab" element={<Lab />} />
           <Route path="/about" element={<About />} />
+          <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>
     </BrowserRouter>

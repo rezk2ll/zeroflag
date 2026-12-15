@@ -109,7 +109,7 @@
     --card-foreground: #2b2822;
     --popover: #faf6ec;
     --popover-foreground: #2b2822;
-    --primary: #8f5a00;
+    --primary: #875400;
     --primary-foreground: #ffffff;
     --secondary: #e4dcc8;
     --secondary-foreground: #0b0b0a;
@@ -120,28 +120,29 @@
     --destructive: #b3261e;
     --border: #d6cdb6;
     --input: #bfb49a;
-    --ring: #8f5a00;
-    --chart-1: #8f5a00;
+    --ring: #875400;
+    --chart-1: #875400;
     --chart-2: #2a6e34;
     --chart-3: #1f5f8b;
     --chart-4: #a4462a;
     --chart-5: #5f5a4e;
     --sidebar: #ece6d6;
     --sidebar-foreground: #2b2822;
-    --sidebar-primary: #8f5a00;
+    --sidebar-primary: #875400;
     --sidebar-primary-foreground: #ffffff;
     --sidebar-accent: #e4dcc8;
     --sidebar-accent-foreground: #0b0b0a;
     --sidebar-border: #d6cdb6;
-    --sidebar-ring: #8f5a00;
+    --sidebar-ring: #875400;
 }
 
 /* the debugger, crew chat and streak use fixed Tailwind shades picked for black; darken them on paper */
 .light {
-    --color-amber-400: #8f5a00;
-    --color-amber-500: #8f5a00;
+    --color-amber-400: #875400;
+    --color-amber-500: #875400;
     --color-yellow-400: #6b5200;
     --color-sky-400: #1f5f8b;
+    --color-fuchsia-400: #a800b7;
     --color-emerald-400: #2a6e34;
     --color-emerald-500: #2a6e34;
     --color-red-400: #b3261e;
