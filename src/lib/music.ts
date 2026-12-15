@@ -23,7 +23,7 @@ const files = new Map<string, Promise<ArrayBuffer>>()
 /** slider position to gain: squared, because ears hear loudness in ratios */
 export const gainOf = (volume: number) => (Math.min(100, Math.max(0, volume)) / 100) ** 2 * 0.6
 
-const url = (path: string) => new URL(path, document.baseURI).href
+const url = (path: string) => new URL(import.meta.env.BASE_URL + path, location.origin).href
 
 function bytes(t: Track) {
   let got = files.get(t.id)
