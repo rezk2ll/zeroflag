@@ -8,6 +8,8 @@ import { findMission } from '@/content/curriculum'
 import { shownPos, shownSteps, stepMark } from '@/lib/stepnav'
 import { binHref } from '@/lib/bin'
 import { isPe, ZIP_PASSWORD } from '@/lib/pack'
+import { ActShare } from '@/components/ActShare'
+import { actClosedBy } from '@/lib/share'
 import { track } from '@/lib/stats'
 import { actions, localDay, useProgress } from '@/lib/store'
 import { cn } from '@/lib/utils'
@@ -92,6 +94,7 @@ export default function Mission() {
 
   if (finished) {
     const nx = nextMission(m.id)
+    const cleared = actClosedBy(m.id)
     return (
       <div className="pop-in mx-auto max-w-xl space-y-5 py-6 text-center">
         <Trophy className="mx-auto size-10 text-primary" />
@@ -103,6 +106,7 @@ export default function Mission() {
         <div className="text-left">
           <Nfo m={m} handle={p.handle || 'recruit'} />
         </div>
+        {cleared && <ActShare act={cleared} handle={p.handle || 'recruit'} />}
         <div className="flex justify-center gap-2">
           <Button variant="outline" asChild>
             <Link to="/">All missions</Link>
