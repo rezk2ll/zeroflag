@@ -46,14 +46,17 @@ interface Win {
   cls: string
   text: string
   id: number
+  parent: number
   items: string[]
+  gone?: boolean
 }
 interface Msg {
   hwnd: number
   msg: number
+  wp?: number
   click?: NonNullable<EmuConfig['clicks']>[number]
 }
-const MSG_NAMES: Record<number, string> = { 0x2: 'WM_DESTROY', 0xf: 'WM_PAINT', 0x111: 'WM_COMMAND' }
+const MSG_NAMES: Record<number, string> = { 0x2: 'WM_DESTROY', 0xf: 'WM_PAINT', 0x111: 'WM_COMMAND', 0x113: 'WM_TIMER' }
 
 export const R64 = ['rax', 'rcx', 'rdx', 'rbx', 'rsp', 'rbp', 'rsi', 'rdi', 'r8', 'r9', 'r10', 'r11', 'r12', 'r13', 'r14', 'r15']
 const LEGACY = ['ax', 'cx', 'dx', 'bx', 'sp', 'bp', 'si', 'di']
@@ -62,6 +65,8 @@ const M128 = (1n << 128n) - 1n
 const API_BASE = 0x7ffb00000000
 const RET_MAGIC = 0x7ffe00001000
 const VEH_RET = 0x7ffe00002000
+// the clock every run sees: 15 December 2026, as a FILETIME (100 ns steps since 1601)
+export const NOW = 134417664000000000n
 const STACK_BASE = 0x100000
 const STACK_SIZE = 0x50000
 
@@ -169,6 +174,9 @@ export class Emu {
   /** what the program painted with TextOutA */
   drawn: string[] = []
   private wndproc = 0
+  private classes = new Map<string, number>()
+  private posted: Msg[] = []
+  private quit = false
   private veh = 0
   private raised: { ctx: number; flags: boolean[] } | null = null
   private queue: Msg[] | null = null
@@ -266,6 +274,12 @@ export class Emu {
     const base = path.split(/[\\/]/).pop()!.toLowerCase()
     const key = Object.keys(this.files).find((k) => k.toLowerCase() === base)
     return key ? Array.from(this.files[key], (c) => String.fromCharCode(c)).join('') : ''
+  }
+  /** a message the program caused itself (a timer, a closed window): it comes before the student's next click */
+  private post(m: Msg) {
+    if (!this.queue) return void this.posted.push(m)
+    const at = this.queue.findIndex((q) => q.click)
+    this.queue.splice(at < 0 ? this.queue.length : at, 0, m)
   }
   /** text plus its zero into a buffer of `size` bytes, as the Get...TextA functions do */
   private writeStr(addr: number, text: string, size: number) {
@@ -417,6 +431,17 @@ export class Emu {
   // ---------- operands ----------
   private ea(o: Op & { k: 'm' }): number {
     return Number(this.ea64(o))
+  }
+  /** mul/imul with one operand: rdx:rax = rax × it. Compilers divide by a constant this way */
+  private mul1(o: Op, size: number, signedMul: boolean) {
+    if (size < 4) throw new Fault('The browser CPU does not know the 8- and 16-bit one-operand multiply yet.')
+    const m = mask(size)
+    const conv = (v: bigint) => (signedMul ? signed(v, size) : v)
+    const full = conv(this.regs[0] & m) * conv(this.get(o, size))
+    const lo = full & m
+    this.set({ k: 'r', i: 0, size, high: false }, lo)
+    this.set({ k: 'r', i: 2, size, high: false }, (full >> BigInt(size * 8)) & m)
+    this.cf = this.of = signedMul ? signed(lo, size) !== full : full >> BigInt(size * 8) !== 0n
   }
   /** the full 64-bit sum: lea keeps all of it, where a Number would round away the low bits of a "negative" address */
   private ea64(o: Op & { k: 'm' }): bigint {
@@ -690,8 +715,14 @@ export class Emu {
         this.set(a, r)
         break
       }
+      case 'mul':
+        this.mul1(a, size, false)
+        break
       case 'imul': {
-        if (i.ops.length === 1) throw new Fault(`The browser CPU does not know the one-operand "${i.text}" yet.`)
+        if (i.ops.length === 1) {
+          this.mul1(a, size, true)
+          break
+        }
         const x = signed(this.get(i.ops.length === 3 ? b : a, size), size)
         const y = signed(this.get(i.ops.length === 3 ? c : b, size), size)
         const full = x * y
@@ -801,6 +832,29 @@ export class Emu {
       case 'paddd':
         each(32, (x, y) => x + y)
         break
+      case 'paddb':
+        each(8, (x, y) => x + y)
+        break
+      case 'pmaxub':
+        each(8, (x, y) => (x > y ? x : y))
+        break
+      case 'pcmpeqb':
+        each(8, (x, y) => (x === y ? 0xffn : 0n))
+        break
+      case 'pandn':
+        this.vset(a, ~this.vget(a) & this.vget(b) & M128)
+        break
+      case 'punpckhwd': {
+        const x = lanes(this.vget(a), 16)
+        const y = lanes(this.vget(b), 16)
+        this.vset(a, join(x.slice(4).flatMap((l, k) => [l, y[k + 4]]), 16))
+        break
+      }
+      case 'psrad': {
+        const n = this.vget(b) > 31n ? 31n : this.vget(b)
+        this.vset(a, join(lanes(this.vget(a), 32).map((x) => signed(x, 4) >> n), 32))
+        break
+      }
       case 'psrld': {
         const n = this.vget(b)
         this.vset(a, join(lanes(this.vget(a), 32).map((x) => (n > 31n ? 0n : x >> n)), 32))
@@ -960,11 +1014,43 @@ export class Emu {
         break
       }
       // the program's window: it paints, the student presses the buttons in `clicks`, then closes it
-      case 'RegisterClassA':
-        this.wndproc = Number(this.read(N(0) + 8, 8))
+      case 'RegisterClassA': {
+        const proc = Number(this.read(N(0) + 8, 8))
+        const cls = this.cstr(Number(this.read(N(0) + 0x40, 8) & 0xffffffffffffn), 60)
+        this.classes.set(cls.toLowerCase(), proc)
+        this.wndproc ||= proc
         ret = 1n
-        shown = `RegisterClassA → window code at ${hex(BigInt(this.wndproc))}`
+        shown = `RegisterClassA("${cls}") → window code at ${hex(BigInt(proc))}`
         break
+      }
+      case 'SetTimer':
+        this.post({ hwnd: N(0), msg: 0x113, wp: N(1) })
+        ret = A(1)
+        shown = `SetTimer(timer ${A(1)}, ${N(2)} ms)`
+        break
+      case 'DestroyWindow': {
+        const w = this.windows.get(N(0))
+        if (w) w.gone = true
+        this.post({ hwnd: N(0), msg: 0x2 })
+        ret = 1n
+        shown = `DestroyWindow("${w?.text ?? hex(A(0))}")`
+        break
+      }
+      case 'PostQuitMessage':
+        this.quit = true
+        shown = 'PostQuitMessage: the message loop ends at the next GetMessageA'
+        break
+      case 'GetSystemTimeAsFileTime':
+        this.write(N(0), 8, NOW)
+        shown = 'GetSystemTimeAsFileTime → 15 December 2026'
+        break
+      case 'lstrcpyA': {
+        const s = this.cstr(N(1), 4096)
+        this.writeStr(N(0), s, s.length + 1)
+        ret = A(0)
+        shown = `lstrcpyA("${s.slice(0, 60)}")`
+        break
+      }
       case 'IsDialogMessageA':
         ret = 0n
         shown = 'IsDialogMessageA → 0'
@@ -972,13 +1058,15 @@ export class Emu {
       case 'DispatchMessageA': {
         const m = N(0)
         const msg = Number(this.read(m + 8, 4))
-        this.calls.push(`DispatchMessageA(${MSG_NAMES[msg] ?? hex(BigInt(msg))}) → the window code at ${hex(BigInt(this.wndproc))}`)
+        const w = this.windows.get(Number(this.read(m, 8)))
+        const proc = (w && this.classes.get(w.cls.toLowerCase())) || this.wndproc
+        this.calls.push(`DispatchMessageA(${MSG_NAMES[msg] ?? hex(BigInt(msg))}) → the window code at ${hex(BigInt(proc))}`)
         // a tail call: the window code returns straight to DispatchMessageA's caller
         this.regs[1] = this.read(m, 8)
         this.regs[2] = BigInt(msg)
         this.regs[8] = this.read(m + 16, 8)
         this.regs[9] = this.read(m + 24, 8)
-        this.rip = this.wndproc
+        this.rip = proc
         this.note = `DispatchMessageA hands ${MSG_NAMES[msg] ?? 'the message'} to the window code.`
         return
       }
@@ -1030,35 +1118,35 @@ export class Emu {
       case 'ShowWindow':
       case 'UpdateWindow':
       case 'TranslateMessage':
-      case 'DispatchMessageA':
       case 'DefWindowProcA':
-      case 'PostQuitMessage':
+      case 'KillTimer':
+      case 'SetForegroundWindow':
         ret = 1n
         shown = `${name} → 1`
         break
       case 'CreateWindowExA': {
         ret = BigInt(0x10010 + this.windows.size * 2)
         const text = A(2) ? this.cstr(N(2), 200) : ''
-        this.windows.set(Number(ret), { cls: this.cstr(N(1), 60), text, id: Number(this.arg(9) & 0xffffn), items: [] })
+        this.windows.set(Number(ret), { cls: this.cstr(N(1), 60), text, id: Number(this.arg(9) & 0xffffn), parent: Number(this.arg(8) & 0xffffffffffffn), items: [] })
         shown = `CreateWindowExA("${text.slice(0, 60)}") → window ${hex(ret)}`
         break
       }
       case 'GetMessageA': {
-        if (!this.queue) {
-          const main = this.windows.keys().next().value ?? 0
-          this.queue = [{ hwnd: main, msg: 0xf }, ...this.clicks.map((click) => ({ hwnd: main, msg: 0x111, click }))]
-        }
-        const m = this.queue.shift()
+        const main = this.windows.keys().next().value ?? 0
+        if (!this.queue) this.queue = [{ hwnd: main, msg: 0xf }, ...this.posted.splice(0), ...this.clicks.map((click) => ({ hwnd: main, msg: 0x111, click }))]
+        const m = this.quit ? undefined : this.queue.shift()
         if (!m) {
           ret = 0n
-          shown = 'GetMessageA → 0 (you closed the window)'
+          shown = this.quit ? 'GetMessageA → 0 (WM_QUIT: the program closes)' : 'GetMessageA → 0 (you closed the window)'
           break
         }
         const { click } = m
         if (click?.type) Object.assign(this.fields, click.type)
-        this.write(N(0), 8, BigInt(m.hwnd))
+        // a button press goes to the window the button sits in, which may have opened after the main one
+        const hwnd = click ? ([...this.windows.values()].reverse().find((w) => w.id === click.id && !w.gone)?.parent || main) : m.hwnd
+        this.write(N(0), 8, BigInt(hwnd))
         this.write(N(0) + 8, 4, BigInt(m.msg))
-        this.write(N(0) + 16, 8, BigInt(click?.id ?? 0))
+        this.write(N(0) + 16, 8, BigInt(click?.id ?? m.wp ?? 0))
         this.write(N(0) + 24, 8, 0n)
         ret = 1n
         const label = click && [...this.windows.values()].find((w) => w.id === click.id)?.text

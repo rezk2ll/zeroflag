@@ -165,6 +165,33 @@ Run the patched file with the expired \`menustudio.dat\`, type anything, Registe
 `,
     },
     {
+      kind: 'debug64',
+      title: 'Build it here',
+      intro: `
+The real \`menustudio64.exe\`, from WinMain, running in the page with an expired \`menustudio.dat\` already in its folder. The main window comes up, the timer fires, the nag opens, and you press **Register** with the code \`lol\`.
+
+The check at \`1400018D0\` is on top. Under it, after the gap, the cave at \`14000E4F0\`: nothing but \`CC\`.
+
+No Windows PC? This counts for the hand-in.
+`,
+      task: 'Build the cave so that `lol` ends in **“Thank you for registering MenuStudio 64!”**',
+      binary: 'menustudio64.exe',
+      start: 0x140001000,
+      view: [0x1400018d0, 0x14000199b],
+      cave: [0x14000e4e0, 0x14000e510],
+      canPatch: true,
+      canFiles: true,
+      files: { 'menustudio.dat': [0x00, 0x00, 0xbc, 0x99, 0xb8, 0x6c, 0xdd, 0x01, 1, 0, 0, 0] },
+      clicks: [{ id: 102, type: { 100: 'lol' } }],
+      goal: (r) => r.status === 'exited' && r.patched && r.boxes[0] === 'Thank you for registering MenuStudio 64!',
+      hints: [
+        'Run with **F9** first: “This registration code is not valid.” The score is added up at `140001991`, then `add rsp, 28` and back.',
+        'In the cave: `14000E4F0` **Assemble** `mov eax, 4`, then `14000E4F5` `add rsp, 0x28`, then `14000E4F9` `jmp 0x140001998`.',
+        '`140001991`: **Assemble** `jmp 0x14000E4F0` with fill on. Then **F9**.',
+      ],
+      win: 'An expired copy, the code “lol”, and a thank you. Restart: the key file is there, and the title says registered.',
+    },
+    {
       kind: 'upload',
       title: 'Ship it',
       intro: 'Upload your patched `menustudio64.exe`. The check at `1400018D0` must return 4 for any code, and the stack must be right when it returns.',
