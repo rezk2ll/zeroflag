@@ -95,6 +95,17 @@ export type Step =
       win: string
     }
   | {
+      /** patch a Vault file by offset in a hex editor in the page; judged by the same check as the hand-in */
+      kind: 'hexedit'
+      title: string
+      intro: string
+      task: string
+      binary: string
+      check: (bytes: Uint8Array) => string | null
+      hints: string[]
+      win: string
+    }
+  | {
       kind: 'serial'
       title: string
       intro: string
