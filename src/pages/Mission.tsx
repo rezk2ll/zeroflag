@@ -3,7 +3,7 @@ import { Link, Navigate, useParams } from 'react-router-dom'
 import { ArrowRight, Trophy } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Chat, ChecklistStep, Debug64Step, DebugStep, HexStep, QuizStep, ReadStep, SerialStep, TableStep, UploadStep } from '@/components/steps'
-import { nextMission } from '@/content/acts'
+import { nextMission, unlocked } from '@/content/acts'
 import { findMission } from '@/content/curriculum'
 import { shownPos, shownSteps, stepMark } from '@/lib/stepnav'
 import { actions, localDay, useProgress } from '@/lib/store'
@@ -79,7 +79,7 @@ export default function Mission() {
     return () => window.removeEventListener('keydown', onKey)
   }, [next, finished])
 
-  if (!m || m.status !== 'playable' || !shown.length) return <Navigate to="/" replace />
+  if (!m || !unlocked(m.id, p.done) || !shown.length) return <Navigate to="/" replace />
 
   if (finished) {
     const nx = nextMission(m.id)

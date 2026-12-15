@@ -13,8 +13,10 @@ export function nextMission(id: string): MissionMeta | undefined {
   const i = PLAYABLE.findIndex((m) => m.id === id)
   return i >= 0 ? PLAYABLE[i + 1] : undefined
 }
-/** a mission opens when the playable one before it is done */
+const ACT_STARTS = new Set(ACTS.map((a) => a.missions.find((m) => m.status === 'playable')?.id))
+
+/** a mission opens when the playable one before it is done; the first one of each act is always open */
 export function unlocked(id: string, done: Record<string, unknown>): boolean {
   const i = PLAYABLE.findIndex((m) => m.id === id)
-  return i === 0 || (i > 0 && !!done[PLAYABLE[i - 1].id])
+  return i >= 0 && (ACT_STARTS.has(id) || !!done[PLAYABLE[i - 1].id])
 }
