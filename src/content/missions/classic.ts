@@ -455,19 +455,21 @@ No Windows PC? You can fish the serial right here, and x64dbg works the same way
         body: `
 The serial is built just above the compare. Read upwards from \`1400014BF\`.
 
+Work each line out yourself before you open its answer. Never seen an instruction? Search its name with “x86” next to it: every instruction has a reference page, and looking them up is half of this job.
+
 **The end of it** (\`1400014A2\` to \`1400014BF\`):
 
-- \`imul r8d, eax\`: total × eax (\`imul\` is multiply). Check in the debugger what eax holds here: it is the **length of the name**.
-- \`xor r8d, 0x151\`: that product xor 0x151
-- \`imul r9d, eax, 0x64\`: a second number, length × 0x64 (100 in decimal)
-- \`wsprintfA\` with the format \`"%u-%X"\`: the first number in decimal, a dash, the second in hex capitals
+- \`imul r8d, eax\` {?\`imul\` is multiply: total × eax. Check in the debugger what eax holds here: it is the **length of the name**.?}
+- \`xor r8d, 0x151\` {?That product xor 0x151.?}
+- \`imul r9d, eax, 0x64\` {?A second number: length × 0x64, which is 100 in decimal. The three-operand form puts the result in the first register and leaves eax alone.?}
+- \`wsprintfA\` with the format \`"%u-%X"\` {?Builds the text: the first number in decimal, a dash, the second in hex capitals.?}
 
 **The loop** (\`140001480\` to \`1400014A0\`) runs once per character of the name:
 
-- \`movzx r8d, byte ptr [...]\`: the character
-- \`imul r10d, r8d\` (after a copy): the character times itself
-- \`shr r8d, 1\`: the character itself shifted right by one bit, so half of the character, rounded down. Not half of the square
-- two \`add\`s put both, the square and the half character, into the running total
+- \`movzx r8d, byte ptr [...]\` {?Loads one character of the name as a number.?}
+- \`imul r10d, r8d\` (after a copy) {?The character times itself: its square.?}
+- \`shr r8d, 1\` {?Shift right by one bit: half of the character itself, rounded down. Not half of the square.?}
+- two \`add\`s {?They put both, the square and the half character, into the running total.?}
 
 Above that loop is a block full of \`xmm\` registers. That is the same loop, written by the compiler to do eight characters at a time. Skip it. Or do what people do today: open the file in **Ghidra** and let the decompiler print the loop as four lines of C. Act 3 lives there.
 

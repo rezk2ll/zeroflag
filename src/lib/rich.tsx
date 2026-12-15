@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react'
+import { Reveal } from '@/components/Reveal'
 
 const NOWRAP_UP_TO = 28
 
-/** Tiny inline markup for lesson text: **bold**, `code`, and blank lines between paragraphs. */
+/** Tiny inline markup for lesson text: **bold**, `code`, {?an explanation that opens on a click?}, and blank lines between paragraphs. */
 export function inline(text: string): ReactNode[] {
-  return text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g).map((part, i) => {
+  return text.split(/(\{\?[\s\S]+?\?\}|\*\*[^*]+\*\*|`[^`]+`)/g).map((part, i) => {
+    if (part.startsWith('{?')) return <Reveal key={i}>{inline(part.slice(2, -2))}</Reveal>
     if (part.startsWith('**')) return <strong key={i} className="font-semibold text-foreground">{part.slice(2, -2)}</strong>
     if (part.startsWith('`')) {
       const code = part.slice(1, -1)
