@@ -1,7 +1,7 @@
 // Every playable mission must be solvable the way its text says, and the checks must agree with the real targets.
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { ALL, PLAYABLE, findMission } from '@/content/curriculum'
+import { ACTS, ALL, PLAYABLE, findMission } from '@/content/curriculum'
 import { ANCHOR_SOURCES } from '@/content/missions/anchor'
 import { whitebox } from '@/content/missions/whitebox'
 import { checkRegistermePatch, anchorExport, antidebugSerial, ghostSerial, nanoSerial, checkNanoPatch, ringSerial, checkRingPatch, selfmodSerial, checkSelfmodUnsealed, triggerDigest, offvmRun, offvmSerial, checkVmProgram, checkVmSealed, checkKeyfile, checkReversemePatch, keygenmeSerial, vaToOffset, checkGuardPatch, checkOpaquePatch, checkRsaPatch, guardSum, flatSerial, mbaSerial, rsaLicence, opaqueSerial, vmcrackSerial, vmlockSerial } from '@/lib/checks'
@@ -48,6 +48,13 @@ describe('boot camp', () => {
     expect(s.goal(end, s.program)).toBe(true)
     expect(end.regs.eax).toBe(0x10)
     expect(s.ask!.answer).toBe('10')
+  })
+  it('lets every Act 1 mission be finished in the page, as c01 and the Vault promise', () => {
+    for (const m of ACTS[1].missions)
+      expect(
+        (m.steps ?? []).some((s) => (s.kind === 'debug64' && !s.practice) || s.kind === 'hexedit' || s.kind === 'serial'),
+        m.id,
+      ).toBe(true)
   })
   it('asks for one click on a flag in the trainer debugger, where flags are buttons', () => {
     for (const m of PLAYABLE)
