@@ -145,6 +145,29 @@ One more thing: the byte for \`nop\` in IL is \`00\`, not \`90\`.
       explain: 'We ran exactly that file: no nag, no window, process gone. The CLR verifies the stack before it compiles a method, and a pop on an empty stack is invalid.',
     },
     {
+      kind: 'hexedit',
+      title: 'The IL, in hex',
+      intro: `
+No dnSpyEx? IL is bytes in the file like everything else. dnSpyEx only gives them names.
+
+- \`72\` is \`ldstr\`, followed by a four-byte token
+- \`28\` is \`call\`, followed by a four-byte token
+- \`26\` is \`pop\`
+- \`00\` is \`nop\`
+
+**Find** the first \`ldstr\` of the nag, then write over all 16 bytes.
+`,
+      task: 'Turn the four nag instructions into `nop`, then **Hand it in**.',
+      binary: 'crackme64net.exe',
+      check: checkNetNag,
+      hints: [
+        '**Find** `72 2D 02 00 70`. It is the first of the 16 bytes.',
+        'From there: `72 2D 02 00 70` `72 6D 02 00 70` `28 16 00 00 0A` `26`. Sixteen bytes.',
+        'Type `00` sixteen times (spaces are fine) and **Write**. The `26` at the end must become `00` too.',
+      ],
+      win: 'Sixteen zeros. No dnSpyEx, and the runtime still accepts `Main`: nothing pushed, nothing popped.',
+    },
+    {
       kind: 'upload',
       title: 'Ship it',
       intro: 'Upload your patched `crackme64net.exe`: it must start without the nag. IL edit or recompiled method, both count.',
