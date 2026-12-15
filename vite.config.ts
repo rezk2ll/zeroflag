@@ -4,6 +4,7 @@ import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vitest/config'
 import { isPe, passwordZip, scramble } from './src/lib/pack.ts'
+import { NOT_FOUND_TITLE, PAGE_TITLES, missionTitle } from './src/lib/titles.ts'
 
 // 'wasm-unsafe-eval' lets the x64 decoder compile its WebAssembly. Inline styles stay allowed because the Radix
 // dialog injects a <style> tag to lock page scrolling.
@@ -54,14 +55,14 @@ export interface Page {
 /** every route but the home page, as its own HTML file, so search engines index each mission */
 export function pages(acts: Act[]): Page[] {
   const fixed: Page[] = [
-    { path: '/vault', title: 'The Vault: every practice program | ZeroFlag', description: 'Download the Windows practice targets of the ZeroFlag reverse engineering course: crackmes, keygenmes and protectors written for it, with their source.', body: '<main><h1>The Vault</h1><p>Every practice program of the course, as password zips.</p></main>' },
-    { path: '/lab', title: 'The Lab | ZeroFlag', description: 'Free practice in the ZeroFlag browser debugger: hex drills and small programs to step through.', body: '<main><h1>The Lab</h1></main>' },
-    { path: '/about', title: 'Crew rules | ZeroFlag', description: 'How the ZeroFlag reverse engineering course works: real targets written for it, tested missions, and your progress kept in your browser.', body: '<main><h1>Crew rules</h1></main>' },
+    { path: '/vault', title: PAGE_TITLES['/vault'], description: 'Download the Windows practice targets of the ZeroFlag reverse engineering course: crackmes, keygenmes and protectors written for it, with their source.', body: '<main><h1>The Vault</h1><p>Every practice program of the course, as password zips.</p></main>' },
+    { path: '/lab', title: PAGE_TITLES['/lab'], description: 'Free practice in the ZeroFlag browser debugger: hex drills and small programs to step through.', body: '<main><h1>The Lab</h1></main>' },
+    { path: '/about', title: PAGE_TITLES['/about'], description: 'How the ZeroFlag reverse engineering course works: real targets written for it, tested missions, and your progress kept in your browser.', body: '<main><h1>Crew rules</h1></main>' },
   ]
   const missions = acts.flatMap((a) =>
     a.missions.map((m) => ({
       path: `/m/${m.id}`,
-      title: `${m.id} ${m.title}: Act ${a.no}, ${a.title} | ZeroFlag`,
+      title: missionTitle(m, a),
       description: `${m.brief} A free reverse engineering lesson from Act ${a.no} (${a.title}) of ZeroFlag.`,
       body: `<main><h1>${esc(m.id)} · ${esc(m.title)}</h1><p>Act ${a.no}: ${esc(a.title)}</p><p>${esc(m.brief)}</p>${m.skills?.length ? `<p>Skills: ${esc(m.skills.join(', '))}</p>` : ''}<p><a href="/">All missions</a></p></main>`,
     })),
@@ -84,7 +85,7 @@ export const renderPage = (html: string, p: Page) =>
 
 /** served by the web server for any path it has no file for; the app then shows its own not-found page */
 export const notFoundPage = (home: string) =>
-  renderPage(home, { path: '/404', title: 'Not found | ZeroFlag', description: 'There is no page at this address.', body: '<main><h1>Nothing at this address</h1><p><a href="/">All missions</a></p></main>' })
+  renderPage(home, { path: '/404', title: NOT_FOUND_TITLE, description: 'There is no page at this address.', body: '<main><h1>Nothing at this address</h1><p><a href="/">All missions</a></p></main>' })
     .replace(/\s*<link rel="canonical"[^>]*>/, '')
     .replace('</title>', '</title>\n    <meta name="robots" content="noindex">')
 
