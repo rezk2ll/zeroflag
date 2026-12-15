@@ -329,11 +329,17 @@ export function ChecklistStep({ step, onDone, done }: { step: StepOf<'checklist'
           </label>
         ))}
       </div>
+      {step.skip && !done && (
+        <Button variant="outline" onClick={onDone}>
+          {step.skip}
+        </Button>
+      )}
     </div>
   )
 }
 
-export function UploadStep({ step, onDone, onHint, done }: { step: StepOf<'upload'> } & Common) {
+/** rehearsed: the mission's in-page debugger step was solved, which may stand in for the hand-in */
+export function UploadStep({ step, onDone, onHint, done, rehearsed }: { step: StepOf<'upload'>; rehearsed?: boolean } & Common) {
   const [msg, setMsg] = useState<string | null>(null)
   const [name, setName] = useState('')
   const [over, setOver] = useState(false)
@@ -369,6 +375,11 @@ export function UploadStep({ step, onDone, onHint, done }: { step: StepOf<'uploa
         </label>
       )}
       {msg && !done && <Miss text={`**${name}**: ${msg}`} />}
+      {rehearsed && !done && (
+        <Button variant="outline" onClick={onDone}>
+          No Windows PC? Count the in-page crack and go on
+        </Button>
+      )}
       {done ? <Win text={step.win} /> : <Hints hints={step.hints} onHint={onHint} />}
     </div>
   )
