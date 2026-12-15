@@ -664,6 +664,8 @@ export class Emu {
         this.vset(a, this.vget(b) & 0xffffffffn)
         break
       case 'pxor':
+      case 'xorps':
+      case 'xorpd':
         this.vset(a, this.vget(a) ^ this.vget(b))
         break
       case 'punpcklbw':
@@ -775,6 +777,28 @@ export class Emu {
         shown = `MessageBoxA("${box.text}")`
         break
       }
+      // the program's window: it opens, and the student closes it at once, so the message loop ends on its first GetMessageA
+      case 'LoadCursorA':
+      case 'LoadIconA':
+      case 'RegisterClassA':
+      case 'RegisterClassExA':
+      case 'ShowWindow':
+      case 'UpdateWindow':
+      case 'TranslateMessage':
+      case 'DispatchMessageA':
+      case 'DefWindowProcA':
+      case 'PostQuitMessage':
+        ret = 1n
+        shown = `${name} → 1`
+        break
+      case 'CreateWindowExA':
+        ret = BigInt(0x10010 + this.calls.filter((c) => c.startsWith('CreateWindowExA')).length * 2)
+        shown = `CreateWindowExA("${this.cstr(N(2), 60)}") → window ${hex(ret)}`
+        break
+      case 'GetMessageA':
+        ret = 0n
+        shown = 'GetMessageA → 0 (you closed the window)'
+        break
       case 'GetDlgItemTextA': {
         const text = (this.fields[N(1) & 0xffffffff] ?? '').slice(0, Math.max(N(3) - 1, 0))
         for (let k = 0; k < text.length; k++) this.write(N(2) + k, 1, BigInt(text.charCodeAt(k) & 0xff))

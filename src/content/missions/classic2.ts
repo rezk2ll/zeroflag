@@ -130,6 +130,27 @@ Save everything with **Ctrl+P → Patch File**, run the new file, close it. Sile
       explain: 'On 64-bit Windows the first four arguments travel in registers. Loading them and then not calling leaves the stack exactly as it was. In 32-bit code the arguments were pushed, and a nopped call left them on the stack: there you had to remove the pushes too.',
     },
     {
+      kind: 'debug64',
+      title: 'Try it here',
+      intro: `
+The real \`registerme64.exe\`, from the top of WinMain, running in the page. Its window opens and you close it at once, so the message loop ends on the first \`GetMessageA\` and the closing nag follows. The **windows calls** tab shows every step of that.
+
+No Windows PC? Crack it here: this counts for the hand-in.
+`,
+      task: 'Patch it so a run shows **no nag at all**: neither the starting one nor the closing one.',
+      binary: 'registerme64.exe',
+      start: 0x140001000,
+      view: [0x140001000, 0x1400011b0],
+      canPatch: true,
+      goal: (r) => r.status === 'exited' && r.patched && r.boxes.length === 0,
+      hints: [
+        'Run it once with **F9**: two message boxes. The starting nag is guarded by the `jne` at `140001023`.',
+        'Make that `jne` a `jmp`: select it, **Assemble**, type `jmp 0x140001041`.',
+        'The closing nag has no check. Select `14000118C` and type `jmp 0x1400011A8` to step over the whole block.',
+      ],
+      win: 'Silent run: no nag at either end. One jump forced, one block skipped.',
+    },
+    {
       kind: 'upload',
       title: 'Ship it',
       intro: 'Upload your patched `registerme64.exe`. No box at start, no box at exit. Any of the ways above, in any mix.',
