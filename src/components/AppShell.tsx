@@ -10,7 +10,9 @@ import { MusicMenu, MusicSwitch } from '@/components/MusicMenu'
 import { applyMusic } from '@/lib/music'
 import { ARTIST } from '@/lib/tracks'
 import { NAV, keysOn, navTarget } from '@/lib/navkeys'
+import { ACTS } from '@/content/acts'
 import { track } from '@/lib/stats'
+import { titleFor } from '@/lib/titles'
 import { actions, rankOf, useProgress, type Settings } from '@/lib/store'
 import { cn } from '@/lib/utils'
 
@@ -39,7 +41,10 @@ export function AppShell() {
 
   useEffect(() => applyLook(p.settings), [p.settings])
   useEffect(() => applyMusic(p.music), [p.music])
-  useEffect(() => track(), [pathname])
+  useEffect(() => {
+    document.title = titleFor(pathname, ACTS)
+    track()
+  }, [pathname])
 
   useEffect(() => {
     if (focus) return
