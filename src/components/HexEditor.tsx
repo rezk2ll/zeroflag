@@ -16,12 +16,23 @@ export function parseBytes(text: string): number[] | null {
   return Array.from({ length: t.length / 2 }, (_, k) => parseInt(t.slice(k * 2, k * 2 + 2), 16))
 }
 
+/** the first place at or after `from` where `pat` occurs, wrapping round to the start; -1 when nowhere */
+export function findBytes(data: Uint8Array, pat: number[], from: number): number {
+  const at = (i: number) => pat.every((b, j) => data[i + j] === b)
+  for (let n = 0; n + pat.length <= data.length; n++) {
+    const i = (from + n) % data.length
+    if (i + pat.length <= data.length && at(i)) return i
+  }
+  return -1
+}
+
 export default function HexEditor({ binary, onCheck }: { binary: string; onCheck: (bytes: Uint8Array) => void }) {
   const [orig, setOrig] = useState<Uint8Array | null>(null)
   const [data, setData] = useState<Uint8Array | null>(null)
   const [err, setErr] = useState('')
   const [at, setAt] = useState(0)
   const [go, setGo] = useState('')
+  const [seek, setSeek] = useState('')
   const [put, setPut] = useState('')
   const [note, setNote] = useState('')
 
@@ -45,9 +56,17 @@ export default function HexEditor({ binary, onCheck }: { binary: string; onCheck
   const top = Math.max(0, Math.min(Math.floor(at / 16) * 16 - 0x40, Math.floor((data.length - 1) / 16) * 16 - (ROWS - 1) * 16))
   const goTo = () => {
     const n = parseInt(go.replace(/^0x/i, ''), 16)
-    if (!/^(0x)?[0-9a-f]+$/i.test(go.trim()) || n >= data.length) return setNote(`There is no offset ${go || '(empty)'} in this file: it has ${h2(data.length >> 8)}${h2(data.length & 255)} bytes.`)
+    if (!/^(0x)?[0-9a-f]+$/i.test(go.trim()) || n >= data.length) return setNote(`There is no offset ${go || '(empty)'} in this file: it has ${data.length.toString(16).toUpperCase()} bytes.`)
     setAt(n)
     setNote('')
+  }
+  const find = () => {
+    const b = parseBytes(seek)
+    if (!b) return setNote('Search for bytes as hex pairs, like 72 2D 02 00 70.')
+    const i = findBytes(data, b, at + 1)
+    if (i < 0) return setNote(`${b.map(h2).join(' ')} is nowhere in this file.`)
+    setAt(i)
+    setNote(`Found at ${i.toString(16).toUpperCase()}.`)
   }
   const write = () => {
     const b = parseBytes(put)
@@ -75,6 +94,10 @@ export default function HexEditor({ binary, onCheck }: { binary: string; onCheck
         <Input value={go} onChange={(e) => setGo(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && goTo()} placeholder="offset, hex" className="h-8 w-32" spellCheck={false} aria-label="Go to offset" />
         <Button size="sm" variant="outline" onClick={goTo}>
           Go to
+        </Button>
+        <Input value={seek} onChange={(e) => setSeek(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && find()} placeholder="bytes, hex" className="h-8 w-44" spellCheck={false} aria-label="Find bytes" />
+        <Button size="sm" variant="outline" onClick={find}>
+          Find
         </Button>
       </div>
       <div className="overflow-x-auto">
