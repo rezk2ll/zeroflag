@@ -114,11 +114,12 @@ export class Emu {
   private imports = new Map<number, string>() // fake address -> name
   private iat = new Map<number, string>() // IAT slot -> name
   private cache = new Map<number, Ins>()
-  private handles = new Map<number, { data: Uint8Array; pos: number }>()
+  private handles = new Map<number, { name: string; data: Uint8Array; pos: number }>()
   private lastError = 0
   private fmt: Formatter
   private textFrom = 0
   private textTo = 0
+  /** the files next to the program; what it writes lands here */
   readonly files: Record<string, Uint8Array>
   readonly fields: Record<number, string>
   readonly start: number
@@ -133,7 +134,7 @@ export class Emu {
   constructor(file: Uint8Array, cfg: EmuConfig, patches?: Map<number, number>) {
     this.file = file
     this.start = cfg.start
-    this.files = cfg.files ?? {}
+    this.files = { ...cfg.files }
     this.fields = { ...cfg.fields }
     this.clicks = cfg.clicks ?? []
     const dv = new DataView(file.buffer, file.byteOffset, file.byteLength)
@@ -757,11 +758,14 @@ export class Emu {
     switch (name) {
       case 'CreateFileA': {
         const want = this.cstr(N(0))
-        const base = want.split(/[\\/]/).pop()!.toLowerCase()
-        const key = Object.keys(this.files).find((k) => k.toLowerCase() === base)
+        const base = want.split(/[\\/]/).pop()!
+        let key = Object.keys(this.files).find((k) => k.toLowerCase() === base.toLowerCase())
+        // CREATE_ALWAYS starts the file empty, and makes it if it is not there
+        const how = Number(this.arg(4) & 0xffn)
+        if (how === 2 || (how === 4 && !key)) this.files[(key ??= base)] = new Uint8Array(0)
         if (key) {
           ret = BigInt(0x100 + this.handles.size * 4)
-          this.handles.set(Number(ret), { data: this.files[key], pos: 0 })
+          this.handles.set(Number(ret), { name: key, data: this.files[key], pos: 0 })
         } else {
           ret = M64
           this.lastError = 2
@@ -788,6 +792,31 @@ export class Emu {
         const h = this.handles.get(N(0))
         ret = h ? BigInt(h.data.length) : 0xffffffffn
         shown = `GetFileSize → ${hex(ret)}`
+        break
+      }
+      case 'WriteFile': {
+        const h = this.handles.get(N(0))
+        if (!h) {
+          this.lastError = 6
+          shown = `WriteFile(handle ${hex(A(0))}) → 0 (that is not an open file)`
+          break
+        }
+        const add = Uint8Array.from({ length: N(2) }, (_, k) => Number(this.read(N(1) + k, 1)))
+        const out = new Uint8Array(Math.max(h.data.length, h.pos + add.length))
+        out.set(h.data)
+        out.set(add, h.pos)
+        h.data = this.files[h.name] = out
+        h.pos += add.length
+        if (A(3)) this.write(N(3), 4, BigInt(add.length))
+        ret = 1n
+        shown = `WriteFile("${h.name}", ${add.length} bytes: ${[...add].map((b) => b.toString(16).padStart(2, '0').toUpperCase()).join(' ')})`
+        break
+      }
+      case 'GetModuleFileNameA': {
+        const path = 'C:\\crackmes\\program.exe'.slice(0, Math.max(N(2) - 1, 0))
+        this.writeStr(N(1), path, N(2))
+        ret = BigInt(path.length)
+        shown = `GetModuleFileNameA → "${path}"`
         break
       }
       case 'CloseHandle':

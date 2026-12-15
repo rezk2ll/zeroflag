@@ -1,7 +1,7 @@
 // The browser CPU runs the real reverseme64.exe and keygenme64.exe and must behave like the programs do on Windows.
 import { readFileSync } from 'node:fs'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { checkKeyfile, checkPhonebookPatch, checkRegistermePatch, checkReversemePatch, keygenmeSerial } from '@/lib/checks'
+import { checkKeyfile, checkPhonebookPatch, checkRegistermePatch, checkReversemePatch, checkTrialPatch, keygenmeSerial } from '@/lib/checks'
 import { Emu, assemble64, initIced } from '@/lib/emu64'
 
 const file = new Uint8Array(readFileSync('public/bin/reverseme64.exe'))
@@ -180,6 +180,39 @@ describe('phonebook64.exe in the browser CPU', () => {
     expect(groups).toHaveLength(5)
     expect(e.drawn).toEqual([])
     expect(checkPhonebookPatch(e.patchedFile())).toMatch(/title/i)
+  })
+})
+
+describe('trial64.exe in the browser CPU', () => {
+  const tr = new Uint8Array(readFileSync('public/bin/trial64.exe'))
+  const run = (files: Record<string, Uint8Array>, patch?: string) => {
+    const e = new Emu(tr, { start: 0x140001000, files })
+    if (patch) {
+      const b = assemble64(0x1400010d7, patch)
+      if (typeof b === 'string') throw new Error(b)
+      e.patch(0x1400010d7, b, true)
+    }
+    e.run()
+    return e
+  }
+  it('counts its runs in trial.dat, and the sixth one is over', () => {
+    let files: Record<string, Uint8Array> = {}
+    const seen: string[][] = []
+    for (let k = 0; k < 6; k++) {
+      const e = run(files)
+      expect(e.status, e.note).toBe('exited')
+      seen.push(e.boxes.map((b) => b.text.split('\n')[0]))
+      files = e.files
+    }
+    expect(seen[0]).toEqual(['This is run 1 of your 5 trial runs.'])
+    expect(seen[4]).toEqual(['This is run 5 of your 5 trial runs.'])
+    expect(seen[5]).toEqual(['Your trial period is over.', 'Buy Trial 64 today and get rid of this ugly closing screen!'])
+    expect([...files['trial.dat']]).toEqual([6, 0, 0, 0])
+  })
+  it('the clean fix zeroes the counter it loads: every run is run 1, and the file passes the hand-in check', () => {
+    const e = run({ 'trial.dat': new Uint8Array([9, 0, 0, 0]) }, 'xor r15d, r15d')
+    expect(e.boxes.map((b) => b.text)).toEqual(['This is run 1 of your 5 trial runs.'])
+    expect(checkTrialPatch(e.patchedFile())).toBeNull()
   })
 })
 

@@ -15,6 +15,8 @@ export interface Run64 {
   exitCode: number
   patched: boolean
   hasFiles: boolean
+  /** the files next to the program when the run started */
+  before: Record<string, Uint8Array>
   /** what the program painted in its window */
   drawn: string[]
   /** the items of each list box, in the order the program made them */
