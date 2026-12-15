@@ -46,6 +46,20 @@ ret
 `,
 )
 
+const taste = asm(
+  BASE,
+  { 0x402000: { name: 'ShowGranted', print: 'ACCESS GRANTED. Welcome in.' }, 0x402010: { name: 'ShowDenied', print: 'ACCESS DENIED. This copy is locked.' } },
+  `
+mov eax, 0           ; 0 = locked
+cmp eax, 1           ; unlocked?
+jne 401011           ; no -> deny
+call ShowGranted
+jmp 401016
+call ShowDenied
+ret
+`,
+)
+
 const askFunction = asm(
   BASE,
   {
@@ -85,6 +99,26 @@ export const bootcamp: Mission[] = [
     brief: 'Everything in a program is bytes. Learn to read them.',
     status: 'playable',
     steps: [
+      {
+        kind: 'debug',
+        title: 'Crack this first',
+        intro: `
+No theory yet. This little program says no to you. You are going to make it say yes, right now, in a debugger.
+
+- Press **Run** (or **F9**): it shows ACCESS DENIED.
+- Click the line \`jne 401011\`, press **Space**, type \`nop\` and press **Enter**.
+- Press **Restart**, then **Run** again.
+`,
+        task: 'Make it show **ACCESS GRANTED** instead of ACCESS DENIED.',
+        program: taste,
+        canPatch: true,
+        goal: (s) => shown(s, 'ACCESS GRANTED') && !shown(s, 'ACCESS DENIED'),
+        hints: [
+          'The line `jne 401011` decides: it jumps to the deny message. `nop` means “do nothing”, so it never jumps.',
+          'After the patch, press **Restart** (Ctrl+F2) so the program starts from the top, then **Run** (F9).',
+        ],
+        win: 'You just cracked a program: one instruction changed, and the lock is gone. That jump was the whole protection. The rest of boot camp explains every piece of what you did, and from Act 1 on you do it to real Windows programs.',
+      },
       {
         kind: 'chat',
         title: 'You got an invite',
