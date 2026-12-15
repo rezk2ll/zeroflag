@@ -19,10 +19,30 @@ const LOGO = `███████╗███████╗██████
 
 const ORDER = ALL.map((m) => m.id)
 
-function Welcome() {
+function HandleForm() {
   const [name, setName] = useState('')
   const clean = name.replace(/[^\x21-\x7e]/g, '').slice(0, 16)
   const ok = clean.length >= 2
+  return (
+    <form
+      className="flex flex-wrap items-center gap-3"
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (ok) actions.setHandle(clean)
+      }}
+    >
+      <label htmlFor="handle" className="text-heading">
+        handle:
+      </label>
+      <Input id="handle" value={clean} onChange={(e) => setName(e.target.value)} placeholder="like n0p or byte_bandit" className="w-56" spellCheck={false} autoComplete="off" />
+      <Button type="submit" variant="outline" disabled={!ok}>
+        join the crew
+      </Button>
+    </form>
+  )
+}
+
+function Welcome() {
   return (
     <section aria-labelledby="recruit" className="space-y-4 border-[3px] border-double border-primary p-5 sm:p-6">
       <div className="text-muted-foreground">─── OFFBY1 IS RECRUITING ───</div>
@@ -33,21 +53,11 @@ function Welcome() {
         The crew is one reverser short. You come in as a lurker with a debugger and one small job: a check to patch. Clear it and the jobs get
         bigger. Serials, keygens, packers, then the protections that ship today. Nobody asks what you know. They look at what you release.
       </p>
-      <form
-        className="flex flex-wrap items-center gap-3"
-        onSubmit={(e) => {
-          e.preventDefault()
-          if (ok) actions.setHandle(clean)
-        }}
-      >
-        <label htmlFor="handle" className="text-heading">
-          handle:
-        </label>
-        <Input id="handle" value={clean} onChange={(e) => setName(e.target.value)} placeholder="like n0p or byte_bandit" className="w-56" spellCheck={false} autoComplete="off" />
-        <Button type="submit" size="lg" disabled={!ok} className="font-bold">
-          &gt; JOIN THE CREW_
-        </Button>
-      </form>
+      <Button size="lg" asChild className="font-bold">
+        <Link to="/m/b01">&gt; CRACK SOMETHING NOW_</Link>
+      </Button>
+      <p className="text-sm text-muted-foreground">No sign-up. Want your name on your releases? Pick a handle, now or later:</p>
+      <HandleForm />
     </section>
   )
 }
@@ -116,7 +126,7 @@ export default function Home() {
   const nextAct = next && ACTS.find((a) => a.missions.some((m) => m.id === next.id))
   const releases = releaseNumbers(ORDER, p.done)
   const state = (m: Mission): State =>
-    m.status === 'soon' ? 'soon' : p.done[m.id] ? 'done' : !p.handle || !isOpen(m) ? 'locked' : m.id === next?.id ? 'next' : 'open'
+    m.status === 'soon' ? 'soon' : p.done[m.id] ? 'done' : !isOpen(m) ? 'locked' : m.id === next?.id ? 'next' : 'open'
 
   return (
     <div className="space-y-10">
@@ -130,7 +140,7 @@ export default function Home() {
         </p>
       </header>
 
-      {!p.handle ? (
+      {!p.handle && !Object.keys(p.done).length && !Object.keys(p.step).length ? (
         <Welcome />
       ) : (
         <section aria-labelledby="next" className="flex flex-wrap items-center justify-between gap-5 border-[3px] border-double border-primary p-5 sm:p-6">
@@ -154,12 +164,17 @@ export default function Home() {
               </Button>
             </>
           ) : (
-            <h2 id="next">All released, {p.handle}. More targets are in the pipe.</h2>
+            <h2 id="next">All released, {p.handle || 'recruit'}. More targets are in the pipe.</h2>
+          )}
+          {!p.handle && (
+            <div className="basis-full">
+              <HandleForm />
+            </div>
           )}
         </section>
       )}
 
-      {p.handle && <Rank xp={p.xp} />}
+      {(p.handle || p.xp > 0) && <Rank xp={p.xp} />}
 
       {ACTS.map((a) => {
         const playable = a.missions.filter((m) => m.status === 'playable')
