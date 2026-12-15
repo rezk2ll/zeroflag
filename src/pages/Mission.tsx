@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { use, useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { ArrowRight, Trophy } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Chat, ChecklistStep, Debug64Step, DebugStep, HexEditStep, HexStep, QuizStep, ReadStep, SerialStep, TableStep, UploadStep } from '@/components/steps'
 import { PLAYABLE, nextMission, unlocked } from '@/content/acts'
-import { findMission } from '@/content/curriculum'
+import { loadMission } from '@/content/load'
 import { shownPos, shownSteps, stepMark } from '@/lib/stepnav'
 import { binHref } from '@/lib/bin'
 import { isPe, ZIP_PASSWORD } from '@/lib/pack'
@@ -39,7 +39,7 @@ function Nfo({ m, handle }: { m: M; handle: string }) {
 
 export default function Mission() {
   const { id = '' } = useParams()
-  const m = findMission(id)
+  const m = use(loadMission(id))
   const p = useProgress()
   const focus = p.settings.focus
   const all = useMemo(() => m?.steps ?? [], [m])
