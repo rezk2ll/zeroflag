@@ -2,8 +2,9 @@ import { Link } from 'react-router-dom'
 import { Download } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { ALL } from '@/content/acts'
+import { ALL, unlocked } from '@/content/acts'
 import vault from '@/content/vault.json'
+import { useProgress } from '@/lib/store'
 
 /** files that belong to another target's mission rather than having their own */
 const EXTRA: Record<string, string> = {
@@ -14,6 +15,7 @@ const EXTRA: Record<string, string> = {
 }
 
 export default function Vault() {
+  const p = useProgress()
   return (
     <div className="space-y-5">
       <div>
@@ -34,7 +36,7 @@ export default function Vault() {
                 {used.length ? (
                   <span className="flex flex-wrap gap-1.5">
                     {used.map((m) =>
-                      m.status === 'playable' ? (
+                      unlocked(m.id, p.done) ? (
                         <Link key={m.id} to={`/m/${m.id}`}>
                           <Badge variant="secondary" className="hover:bg-accent">
                             {m.title}
