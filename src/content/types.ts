@@ -15,6 +15,10 @@ export interface Run64 {
   exitCode: number
   patched: boolean
   hasFiles: boolean
+  /** what the program painted in its window */
+  drawn: string[]
+  /** the items of each list box, in the order the program made them */
+  lists: string[][]
 }
 
 export type Step =
@@ -52,6 +56,10 @@ export type Step =
       canFiles?: boolean
       /** text boxes of the program's window, by control id */
       fields?: { id: number; label: string }[]
+      /** buttons pressed, in order, once the program's window is up */
+      clicks?: { id: number; type?: Record<number, string> }[]
+      /** solving it here does not stand in for the hand-in: part of the crack needs x64dbg */
+      practice?: boolean
       goal: (r: Run64) => boolean
       hints: string[]
       win: string

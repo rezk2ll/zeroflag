@@ -299,7 +299,7 @@ export function Debug64Step({ step, onDone, onHint, done }: { step: StepOf<'debu
         {inline(step.task)}
       </div>
       <Suspense fallback={<div className="rounded-xl border bg-card p-6 text-sm text-muted-foreground">Loading the debugger…</div>}>
-        <Debugger64 binary={step.binary} start={step.start} view={step.view} canPatch={step.canPatch} canFiles={step.canFiles} fields={step.fields} onRun={onRun} />
+        <Debugger64 binary={step.binary} start={step.start} view={step.view} canPatch={step.canPatch} canFiles={step.canFiles} fields={step.fields} clicks={step.clicks} onRun={onRun} />
       </Suspense>
       {msg && !done && <Miss text={msg} />}
       {done ? <Win text={step.win} /> : <Hints hints={step.hints} onHint={onHint} />}

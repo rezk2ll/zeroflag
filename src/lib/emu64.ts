@@ -38,7 +38,22 @@ export interface EmuConfig {
   files?: Record<string, Uint8Array>
   /** what the student typed into the program's window, by control id, for GetDlgItemTextA */
   fields?: Record<number, string>
+  /** buttons the student presses once the window is up, by control id, each after typing `type` into its boxes */
+  clicks?: { id: number; type?: Record<number, string> }[]
 }
+
+interface Win {
+  cls: string
+  text: string
+  id: number
+  items: string[]
+}
+interface Msg {
+  hwnd: number
+  msg: number
+  click?: NonNullable<EmuConfig['clicks']>[number]
+}
+const MSG_NAMES: Record<number, string> = { 0x2: 'WM_DESTROY', 0xf: 'WM_PAINT', 0x111: 'WM_COMMAND' }
 
 export const R64 = ['rax', 'rcx', 'rdx', 'rbx', 'rsp', 'rbp', 'rsi', 'rdi', 'r8', 'r9', 'r10', 'r11', 'r12', 'r13', 'r14', 'r15']
 const LEGACY = ['ax', 'cx', 'dx', 'bx', 'sp', 'bp', 'si', 'di']
@@ -107,12 +122,20 @@ export class Emu {
   readonly files: Record<string, Uint8Array>
   readonly fields: Record<number, string>
   readonly start: number
+  /** the program's windows, by handle; the first one is the main window */
+  windows = new Map<number, Win>()
+  /** what the program painted with TextOutA */
+  drawn: string[] = []
+  private wndproc = 0
+  private queue: Msg[] | null = null
+  private readonly clicks: NonNullable<EmuConfig['clicks']>
 
   constructor(file: Uint8Array, cfg: EmuConfig, patches?: Map<number, number>) {
     this.file = file
     this.start = cfg.start
     this.files = cfg.files ?? {}
-    this.fields = cfg.fields ?? {}
+    this.fields = { ...cfg.fields }
+    this.clicks = cfg.clicks ?? []
     const dv = new DataView(file.buffer, file.byteOffset, file.byteLength)
     const pe = dv.getUint32(0x3c, true)
     if (dv.getUint16(0, true) !== 0x5a4d || dv.getUint32(pe, true) !== 0x4550 || dv.getUint16(pe + 24, true) !== 0x20b) throw new Error('Not a 64-bit Windows program')
@@ -194,6 +217,11 @@ export class Emu {
   bytes(addr: number, n: number): Uint8Array {
     const r = this.region(addr, n)
     return r.data.subarray(addr - r.base, addr - r.base + n)
+  }
+  /** text plus its zero into a buffer of `size` bytes, as the Get...TextA functions do */
+  private writeStr(addr: number, text: string, size: number) {
+    for (let k = 0; k < text.length; k++) this.write(addr + k, 1, BigInt(text.charCodeAt(k) & 0xff))
+    if (size > 0) this.write(addr + text.length, 1, 0n)
   }
   /** zero-terminated text at addr, or '' if that is not readable text */
   cstr(addr: number, max = 260): string {
@@ -777,10 +805,73 @@ export class Emu {
         shown = `MessageBoxA("${box.text}")`
         break
       }
-      // the program's window: it opens, and the student closes it at once, so the message loop ends on its first GetMessageA
+      // the program's window: it paints, the student presses the buttons in `clicks`, then closes it
+      case 'RegisterClassA':
+        this.wndproc = Number(this.read(N(0) + 8, 8))
+        ret = 1n
+        shown = `RegisterClassA → window code at ${hex(BigInt(this.wndproc))}`
+        break
+      case 'IsDialogMessageA':
+        ret = 0n
+        shown = 'IsDialogMessageA → 0'
+        break
+      case 'DispatchMessageA': {
+        const m = N(0)
+        const msg = Number(this.read(m + 8, 4))
+        this.calls.push(`DispatchMessageA(${MSG_NAMES[msg] ?? hex(BigInt(msg))}) → the window code at ${hex(BigInt(this.wndproc))}`)
+        // a tail call: the window code returns straight to DispatchMessageA's caller
+        this.regs[1] = this.read(m, 8)
+        this.regs[2] = BigInt(msg)
+        this.regs[8] = this.read(m + 16, 8)
+        this.regs[9] = this.read(m + 24, 8)
+        this.rip = this.wndproc
+        this.note = `DispatchMessageA hands ${MSG_NAMES[msg] ?? 'the message'} to the window code.`
+        return
+      }
+      case 'GetWindowTextA': {
+        const w = this.windows.get(N(0))
+        const text = (w ? (this.fields[w.id] ?? w.text) : '').slice(0, Math.max(N(2) - 1, 0))
+        this.writeStr(N(1), text, N(2))
+        ret = BigInt(text.length)
+        shown = `GetWindowTextA → "${text}"`
+        break
+      }
+      case 'SetWindowTextA': {
+        const w = this.windows.get(N(0))
+        const text = this.cstr(N(1), 1000)
+        if (w) {
+          w.text = text
+          if (w.id in this.fields) this.fields[w.id] = text
+        }
+        ret = 1n
+        shown = `SetWindowTextA("${text}")`
+        break
+      }
+      case 'SendMessageA': {
+        const w = this.windows.get(N(0))
+        if (N(1) === 0x180 && w) {
+          w.items.push(this.cstr(N(3), 200))
+          ret = BigInt(w.items.length - 1)
+          shown = `SendMessageA(LB_ADDSTRING, "${w.items.at(-1)}")`
+        } else shown = `SendMessageA(${hex(A(1))})`
+        break
+      }
+      case 'BeginPaint':
+        ret = 0x5000n
+        shown = 'BeginPaint → a place to draw'
+        break
+      case 'TextOutA': {
+        const text = this.cstr(N(3), Number(this.arg(4) & 0xffffn))
+        this.drawn.push(text)
+        ret = 1n
+        shown = `TextOutA("${text}")`
+        break
+      }
+      case 'SetTextColor':
+      case 'SetBkMode':
+      case 'EndPaint':
       case 'LoadCursorA':
       case 'LoadIconA':
-      case 'RegisterClassA':
       case 'RegisterClassExA':
       case 'ShowWindow':
       case 'UpdateWindow':
@@ -791,18 +882,40 @@ export class Emu {
         ret = 1n
         shown = `${name} → 1`
         break
-      case 'CreateWindowExA':
-        ret = BigInt(0x10010 + this.calls.filter((c) => c.startsWith('CreateWindowExA')).length * 2)
-        shown = `CreateWindowExA("${this.cstr(N(2), 60)}") → window ${hex(ret)}`
+      case 'CreateWindowExA': {
+        ret = BigInt(0x10010 + this.windows.size * 2)
+        const text = A(2) ? this.cstr(N(2), 200) : ''
+        this.windows.set(Number(ret), { cls: this.cstr(N(1), 60), text, id: Number(this.arg(9) & 0xffffn), items: [] })
+        shown = `CreateWindowExA("${text.slice(0, 60)}") → window ${hex(ret)}`
         break
-      case 'GetMessageA':
-        ret = 0n
-        shown = 'GetMessageA → 0 (you closed the window)'
+      }
+      case 'GetMessageA': {
+        if (!this.queue) {
+          const main = this.windows.keys().next().value ?? 0
+          this.queue = [{ hwnd: main, msg: 0xf }, ...this.clicks.map((click) => ({ hwnd: main, msg: 0x111, click }))]
+        }
+        const m = this.queue.shift()
+        if (!m) {
+          ret = 0n
+          shown = 'GetMessageA → 0 (you closed the window)'
+          break
+        }
+        const { click } = m
+        if (click?.type) Object.assign(this.fields, click.type)
+        this.write(N(0), 8, BigInt(m.hwnd))
+        this.write(N(0) + 8, 4, BigInt(m.msg))
+        this.write(N(0) + 16, 8, BigInt(click?.id ?? 0))
+        this.write(N(0) + 24, 8, 0n)
+        ret = 1n
+        const label = click && [...this.windows.values()].find((w) => w.id === click.id)?.text
+        shown = click
+          ? `GetMessageA → WM_COMMAND (you pressed "${label ?? click.id}"${click.type ? ` after typing "${Object.values(click.type).join('", "')}"` : ''})`
+          : `GetMessageA → ${MSG_NAMES[m.msg]}`
         break
+      }
       case 'GetDlgItemTextA': {
         const text = (this.fields[N(1) & 0xffffffff] ?? '').slice(0, Math.max(N(3) - 1, 0))
-        for (let k = 0; k < text.length; k++) this.write(N(2) + k, 1, BigInt(text.charCodeAt(k) & 0xff))
-        if (N(3) > 0) this.write(N(2) + text.length, 1, 0n)
+        this.writeStr(N(2), text, N(3))
         ret = BigInt(text.length)
         shown = `GetDlgItemTextA(control ${N(1) & 0xffffffff}) → "${text}"`
         break

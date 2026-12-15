@@ -22,6 +22,8 @@ interface Props {
   canFiles?: boolean
   /** text boxes of the program's window, by control id: what GetDlgItemTextA reads */
   fields?: { id: number; label: string }[]
+  /** buttons pressed once the program's window is up */
+  clicks?: { id: number; type?: Record<number, string> }[]
   /** called when a run ends: `live` is what the student just saw, `clean` is the same program and files run from scratch */
   onRun?: (live: Run64, clean: Run64) => void
 }
@@ -34,6 +36,8 @@ const summary = (e: Emu, files: Record<string, Uint8Array>): Run64 => ({
   exitCode: e.exitCode,
   patched: e.patches().size > 0,
   hasFiles: Object.keys(files).length > 0,
+  drawn: e.drawn,
+  lists: [...e.windows.values()].filter((w) => w.cls.toUpperCase() === 'LISTBOX').map((w) => w.items),
 })
 
 function Cmd({ k, label, main, ...rest }: { k?: string; label: string; main?: boolean } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
@@ -84,7 +88,7 @@ const FLAGS = [
   ['of', 'overflow'],
 ] as const
 
-export default function Debugger64({ binary, start, view, canPatch, canFiles, fields, onRun }: Props) {
+export default function Debugger64({ binary, start, view, canPatch, canFiles, fields, clicks, onRun }: Props) {
   const [file, setFile] = useState<Uint8Array | null>(null)
   const [err, setErr] = useState('')
   const [files, setFiles] = useState<Record<string, Uint8Array>>({})
@@ -120,11 +124,11 @@ export default function Debugger64({ binary, start, view, canPatch, canFiles, fi
     (f: Uint8Array, fs: Record<string, Uint8Array>, keepPatches: boolean) => {
       const patches = keepPatches ? emuRef.current?.patches() : undefined
       emuRef.current?.free()
-      emuRef.current = new Emu(f, { start, files: fs, fields: typedRef.current }, patches)
+      emuRef.current = new Emu(f, { start, files: fs, fields: typedRef.current, clicks }, patches)
       setSel(start)
       redraw()
     },
-    [start],
+    [start, clicks],
   )
   useEffect(() => {
     if (file) boot(file, {}, false)
@@ -167,7 +171,7 @@ export default function Debugger64({ binary, start, view, canPatch, canFiles, fi
   const after = () => {
     redraw()
     if (emu.status === 'paused') return setSel(emu.rip)
-    const clean = new Emu(file, { start, files, fields: typedRef.current }, emu.patches())
+    const clean = new Emu(file, { start, files, fields: typedRef.current, clicks }, emu.patches())
     clean.run()
     onRun?.(summary(emu, files), summary(clean, files))
     clean.free()
@@ -241,6 +245,8 @@ export default function Debugger64({ binary, start, view, canPatch, canFiles, fi
     }
   }).filter((x) => x !== null)
   const lastBox = emu.boxes[emu.boxes.length - 1]
+  const mainWin = emu.windows.values().next().value
+  const listWins = [...emu.windows.values()].filter((w) => w.cls.toUpperCase() === 'LISTBOX')
 
   return (
     <div
@@ -408,7 +414,26 @@ export default function Debugger64({ binary, start, view, canPatch, canFiles, fi
             </TabsTrigger>
           ))}
         </TabsList>
-        <TabsContent value="out" className="px-3 pb-3">
+        <TabsContent value="out" className="flex flex-wrap items-start gap-3 px-3 pb-3">
+          {clicks && mainWin && (
+            <div className="min-w-64 border-[3px] border-double border-foreground/60 bg-background text-sm">
+              <div className="bg-foreground/15 px-2 py-0.5 text-xs text-heading">{mainWin.text}</div>
+              <div className="flex gap-3 p-2">
+                {listWins.map((w, k) => (
+                  <ol key={k} className="min-h-16 w-32 border px-1.5 py-1 text-xs">
+                    {w.items.map((t, j) => (
+                      <li key={j}>{t}</li>
+                    ))}
+                  </ol>
+                ))}
+              </div>
+              {emu.drawn.map((t, k) => (
+                <p key={k} className="px-2 pb-2 text-xs text-red-500">
+                  {t}
+                </p>
+              ))}
+            </div>
+          )}
           {lastBox ? (
             <div role="alert" className="inline-block min-w-64 border-[3px] border-double border-foreground/60 bg-background">
               <div className="flex justify-between gap-4 bg-foreground/15 px-2 py-0.5 text-xs text-heading">
@@ -421,8 +446,9 @@ export default function Debugger64({ binary, start, view, canPatch, canFiles, fi
               </div>
             </div>
           ) : (
-            <p className="text-sm text-muted-foreground">Nothing shown yet. The program's message boxes appear here.</p>
+            !clicks && <p className="text-sm text-muted-foreground">Nothing shown yet. The program's message boxes appear here.</p>
           )}
+          {clicks && emu.boxes.length > 1 && <p className="w-full text-xs text-muted-foreground">{emu.boxes.length} message boxes so far: all of them are in [windows calls].</p>}
         </TabsContent>
         <TabsContent value="api" className="px-3 pb-3">
           {emu.calls.length ? (

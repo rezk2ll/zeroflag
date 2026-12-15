@@ -218,7 +218,7 @@ export default function Mission() {
         {step.kind === 'debug64' && <Debug64Step step={step} {...common} />}
         {step.kind === 'table' && <TableStep step={step} {...common} />}
         {step.kind === 'checklist' && <ChecklistStep step={step} {...common} />}
-        {step.kind === 'upload' && <UploadStep step={step} rehearsed={all.some((s, j) => j < idx && s.kind === 'debug64' && reached > j)} {...common} />}
+        {step.kind === 'upload' && <UploadStep step={step} rehearsed={all.some((s, j) => j < idx && s.kind === 'debug64' && !s.practice && reached > j)} {...common} />}
         {step.kind === 'serial' && <SerialStep step={step} {...common} />}
       </div>
 

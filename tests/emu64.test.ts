@@ -1,7 +1,7 @@
 // The browser CPU runs the real reverseme64.exe and keygenme64.exe and must behave like the programs do on Windows.
 import { readFileSync } from 'node:fs'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { checkKeyfile, checkRegistermePatch, checkReversemePatch, keygenmeSerial } from '@/lib/checks'
+import { checkKeyfile, checkPhonebookPatch, checkRegistermePatch, checkReversemePatch, keygenmeSerial } from '@/lib/checks'
 import { Emu, assemble64, initIced } from '@/lib/emu64'
 
 const file = new Uint8Array(readFileSync('public/bin/reverseme64.exe'))
@@ -138,6 +138,48 @@ describe('registerme64.exe in the browser CPU', () => {
     expect(e.boxes).toEqual([])
     expect(e.exitCode).toBe(0)
     expect(checkRegistermePatch(e.patchedFile())).toBeNull()
+  })
+})
+
+describe('phonebook64.exe in the browser CPU', () => {
+  const pb = new Uint8Array(readFileSync('public/bin/phonebook64.exe'))
+  const names = ['Ada', 'Grace', 'Alan', 'Linus', 'Ken', 'Dennis']
+  const clicks = [...names.map((n) => ({ id: 101, type: { 100: n } })), ...Array.from({ length: 5 }, () => ({ id: 102 }))]
+  const use = (patch?: (e: Emu) => void) => {
+    const e = new Emu(pb, { start: 0x140001000, clicks })
+    patch?.(e)
+    e.run()
+    const [entries, groups] = [...e.windows.values()].filter((w) => w.cls === 'LISTBOX').map((w) => w.items)
+    return { e, entries, groups }
+  }
+  const put = (e: Emu, at: number, line: string) => {
+    const b = assemble64(at, line)
+    if (typeof b === 'string') throw new Error(b)
+    e.patch(at, b, true)
+  }
+  it('the trial: four entries, three groups, a nag for each extra click, and the red line', () => {
+    const { e, entries, groups } = use()
+    expect(e.status, e.note).toBe('exited')
+    expect(entries).toEqual(names.slice(0, 4))
+    expect(groups).toEqual(['Group 1', 'Group 2', 'Group 3'])
+    expect(e.boxes.map((b) => b.text.split('\n')[0])).toEqual([
+      ...Array(2).fill('The unregistered version is limited to 4 entries.'),
+      ...Array(2).fill('The unregistered version is limited to 3 groups.'),
+    ])
+    expect(e.drawn).toEqual(['Thank you for trying PhoneBook 64. Please register!'])
+    expect(e.windows.values().next().value?.text).toBe('PhoneBook 64 - UNREGISTERED VERSION')
+  })
+  it('the three jumps from the mission lift both limits and the red line', () => {
+    const { e, entries, groups } = use((x) => {
+      put(x, 0x1400013c3, 'jmp 0x1400014db')
+      put(x, 0x140001480, 'jmp 0x1400014a2')
+      put(x, 0x1400013fb, 'jmp 0x14000143f')
+    })
+    expect(e.boxes).toEqual([])
+    expect(entries).toEqual(names)
+    expect(groups).toHaveLength(5)
+    expect(e.drawn).toEqual([])
+    expect(checkPhonebookPatch(e.patchedFile())).toMatch(/title/i)
   })
 })
 
