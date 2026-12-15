@@ -18,7 +18,11 @@ interface Props {
   binary: string
   start: number
   view: [number, number]
+  /** a second stretch of code shown under the first, such as an empty corner to write into */
+  cave?: [number, number]
   canPatch?: boolean
+  /** the program's folder at the first start */
+  files?: Record<string, number[]>
   canFiles?: boolean
   /** text boxes of the program's window, by control id: what GetDlgItemTextA reads */
   fields?: { id: number; label: string }[]
@@ -89,10 +93,11 @@ const FLAGS = [
   ['of', 'overflow'],
 ] as const
 
-export default function Debugger64({ binary, start, view, canPatch, canFiles, fields, clicks, onRun }: Props) {
+export default function Debugger64({ binary, start, view, cave, canPatch, canFiles, files: initialFiles, fields, clicks, onRun }: Props) {
   const [file, setFile] = useState<Uint8Array | null>(null)
   const [err, setErr] = useState('')
-  const [files, setFiles] = useState<Record<string, Uint8Array>>({})
+  const [startFiles] = useState(() => Object.fromEntries(Object.entries(initialFiles ?? {}).map(([n, b]) => [n, Uint8Array.from(b)])))
+  const [files, setFiles] = useState<Record<string, Uint8Array>>(startFiles)
   const [typed, setTyped] = useState<Record<number, string>>({})
   const typedRef = useRef(typed)
   const emuRef = useRef<Emu | null>(null)
@@ -132,7 +137,7 @@ export default function Debugger64({ binary, start, view, canPatch, canFiles, fi
     [start, clicks],
   )
   useEffect(() => {
-    if (file) boot(file, {}, false)
+    if (file) boot(file, startFiles, false)
   }, [file, boot])
   // files change in the same click that restarts the machine, so no handler ever sees a stale one
   const changeFiles = (next: Record<string, Uint8Array>) => {
@@ -154,7 +159,7 @@ export default function Debugger64({ binary, start, view, canPatch, canFiles, fi
   }, [])
 
   const emu = emuRef.current
-  const rows = emu ? emu.listing(view[0], view[1]) : []
+  const rows = emu ? [...emu.listing(view[0], view[1]), ...(cave ? emu.listing(cave[0], cave[1]) : [])] : []
 
   useEffect(() => {
     const row = ipRow.current
