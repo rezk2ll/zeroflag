@@ -6,6 +6,8 @@ import { Chat, ChecklistStep, Debug64Step, DebugStep, HexStep, QuizStep, ReadSte
 import { nextMission, unlocked } from '@/content/acts'
 import { findMission } from '@/content/curriculum'
 import { shownPos, shownSteps, stepMark } from '@/lib/stepnav'
+import { binHref } from '@/lib/bin'
+import { isPe, ZIP_PASSWORD } from '@/lib/pack'
 import { actions, localDay, useProgress } from '@/lib/store'
 import { cn } from '@/lib/utils'
 import type { Mission as M, Step } from '@/content/types'
@@ -131,11 +133,12 @@ export default function Mission() {
           <ul className="space-y-1 text-sm">
             {files.map((f) => (
               <li key={f}>
-                <a href={`${import.meta.env.BASE_URL}bin/${f}`} download className="break-all text-primary hover:underline">
+                <a href={binHref(f)} download className="break-all text-primary hover:underline">
                   ↓ {f}
                 </a>
               </li>
             ))}
+            {files.some(isPe) && <li className="text-muted-foreground">zip password: {ZIP_PASSWORD}</li>}
           </ul>
         )}
         <nav aria-label="Steps">

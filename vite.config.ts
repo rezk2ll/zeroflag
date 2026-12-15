@@ -1,8 +1,9 @@
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vitest/config'
+import { isPe, passwordZip, scramble } from './src/lib/pack.ts'
 
 // 'wasm-unsafe-eval' lets the x64 decoder compile its WebAssembly. Inline styles stay allowed because the Radix
 // dialog injects a <style> tag to lock page scrolling.
@@ -50,13 +51,33 @@ export const seo = (): Plugin => ({
     html.replace('<div id="root"></div>', `<div id="root">${outline(JSON.parse(readFileSync('src/content/meta.json', 'utf8')))}</div>`),
 })
 
+/** in the built bin/, every Windows binary becomes a password zip to download and a scrambled copy for the debugger */
+export function packBin(dir: string) {
+  for (const file of readdirSync(dir).filter(isPe)) {
+    const data = new Uint8Array(readFileSync(path.join(dir, file)))
+    writeFileSync(path.join(dir, `${file}.zip`), passwordZip(file, data))
+    writeFileSync(path.join(dir, `${file}.x`), scramble(data))
+    rmSync(path.join(dir, file))
+  }
+}
+
+export const pack = (): Plugin => {
+  let out = 'dist'
+  return {
+    name: 'pack',
+    apply: 'build',
+    configResolved: (c) => void (out = path.resolve(c.root, c.build.outDir)),
+    closeBundle: () => packBin(path.join(out, 'bin')),
+  }
+}
+
 // small fonts would be inlined as data: URLs, which font-src 'self' refuses
 export const inlineAsset = (file: string) => (/\.(woff2?|ttf|otf)$/.test(file) ? false : undefined)
 
 export default defineConfig({
   base: './',
   build: { assetsInlineLimit: inlineAsset },
-  plugins: [react(), tailwindcss(), csp(), seo()],
+  plugins: [react(), tailwindcss(), csp(), seo(), pack()],
   resolve: { alias: { '@': path.resolve(import.meta.dirname, './src') } },
   test: { include: ['tests/**/*.test.ts'] },
   server: { port: 5199, strictPort: true, host: '127.0.0.1' },
