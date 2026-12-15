@@ -35,18 +35,18 @@ export default function Vault() {
           return (
             <div key={f.file} className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border px-3 py-2.5">
               <span className="w-44 font-mono text-sm font-medium">{f.file}</span>
-              <div className="min-w-0 flex-1 text-sm text-muted-foreground">
+              <div className="min-w-56 flex-1 text-sm text-muted-foreground">
                 {used.length ? (
                   <span className="flex flex-wrap gap-1.5">
                     {used.map((m) =>
                       unlocked(m.id, p.done) ? (
                         <Link key={m.id} to={`/m/${m.id}`}>
-                          <Badge variant="secondary" className="hover:bg-accent">
+                          <Badge variant="secondary" className="h-auto whitespace-normal hover:bg-accent">
                             {m.title}
                           </Badge>
                         </Link>
                       ) : (
-                        <Badge key={m.id} variant="outline">
+                        <Badge key={m.id} variant="outline" className="h-auto whitespace-normal">
                           {m.title}
                         </Badge>
                       ),
