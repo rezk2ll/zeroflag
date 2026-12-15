@@ -52,6 +52,22 @@ export function parseSave(raw: string): Progress {
   return fresh
 }
 
+/** a progress file to keep or carry to another browser */
+export const backup = (p: Progress) => JSON.stringify({ app: 'zeroflag', ...p }, null, 1)
+
+/** the progress in a file saved by `backup`, or null for any other file */
+export function readBackup(raw: string): Progress | null {
+  try {
+    const o = JSON.parse(raw)
+    if (!o || typeof o !== 'object' || o.app !== 'zeroflag') return null
+    if (typeof o.xp !== 'number' || o.xp < 0 || !o.done || typeof o.done !== 'object' || Array.isArray(o.done)) return null
+    const { app: _, ...rest } = o
+    return parseSave(JSON.stringify(rest))
+  } catch {
+    return null
+  }
+}
+
 function load(): Progress {
   try {
     const raw = localStorage.getItem(KEY)
@@ -112,6 +128,10 @@ export const actions = {
   },
   reset() {
     set({ ...fresh, settings: state.settings, music: state.music })
+  },
+  // the look and the music belong to this browser, not to the file
+  restore(p: Progress) {
+    set({ ...p, settings: state.settings, music: state.music })
   },
 }
 
