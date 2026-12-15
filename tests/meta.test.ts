@@ -1,10 +1,23 @@
 import { describe, expect, it } from 'vitest'
 import { ACTS as META, nextMission, unlocked } from '@/content/acts'
 import { ACTS } from '@/content/curriculum'
+import files from '@/content/files.json'
+import { loadMission, missionsOf } from '@/content/load'
 
 describe('meta.json', () => {
   it('matches the curriculum without steps (run `npm run meta` after editing a mission)', () => {
     expect(META).toEqual(JSON.parse(JSON.stringify(ACTS, (k, v) => (k === 'steps' ? undefined : v))))
+  })
+  it('files.json names the file of every mission (run `npm run meta` after adding one)', () => {
+    const mods = import.meta.glob<Record<string, unknown>>('../src/content/missions/*.ts', { eager: true })
+    const want: Record<string, string> = {}
+    for (const [path, mod] of Object.entries(mods)) for (const m of missionsOf(mod)) want[m.id] = path.split('/').pop()!.slice(0, -3)
+    expect(files).toEqual(want)
+    expect(Object.keys(files).sort()).toEqual(META.flatMap((a) => a.missions.map((m) => m.id)).sort())
+  })
+  it('loads one mission with its steps, and nothing for an unknown id', async () => {
+    expect((await loadMission('c06'))?.steps.length).toBeGreaterThan(3)
+    expect(await loadMission('zz99')).toBeUndefined()
   })
   it('opens missions in play order', () => {
     expect(unlocked('b01', {})).toBe(true)
