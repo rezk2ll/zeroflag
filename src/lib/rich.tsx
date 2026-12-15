@@ -1,15 +1,20 @@
 import type { ReactNode } from 'react'
 
+const NOWRAP_UP_TO = 28
+
 /** Tiny inline markup for lesson text: **bold**, `code`, and blank lines between paragraphs. */
 export function inline(text: string): ReactNode[] {
   return text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g).map((part, i) => {
     if (part.startsWith('**')) return <strong key={i} className="font-semibold text-foreground">{part.slice(2, -2)}</strong>
-    if (part.startsWith('`'))
+    if (part.startsWith('`')) {
+      const code = part.slice(1, -1)
+      // a short chip stays in one piece; a long one may still wrap, or it would push a phone screen wide
       return (
-        <code key={i} className="rounded bg-muted px-1.5 py-0.5 font-mono text-[0.9em] text-primary">
-          {part.slice(1, -1)}
+        <code key={i} className={`rounded bg-muted px-1.5 py-0.5 font-mono text-[0.9em] text-primary${code.length <= NOWRAP_UP_TO ? ' whitespace-nowrap' : ''}`}>
+          {code}
         </code>
       )
+    }
     return part
   })
 }

@@ -451,23 +451,23 @@ No Windows PC? You can fish the serial right here, and x64dbg works the same way
       {
         kind: 'read',
         title: 'Read the algorithm',
-        tldr: 'Per character: square it, add half of it. Then multiply by the length, xor, and print.',
+        tldr: 'A short loop turns the name into one number. Four lines after it turn that number into the serial.',
         body: `
 The serial is built just above the compare. Read upwards from \`1400014BF\`.
 
 **The end of it** (\`1400014A2\` to \`1400014BF\`):
 
 - \`imul r8d, eax\`: total × eax (\`imul\` is multiply). Check in the debugger what eax holds here: it is the **length of the name**.
-- \`xor r8d, 0x151\`
-- \`imul r9d, eax, 0x64\`: a second number, length × 64h
+- \`xor r8d, 0x151\`: that product xor 0x151
+- \`imul r9d, eax, 0x64\`: a second number, length × 0x64 (100 in decimal)
 - \`wsprintfA\` with the format \`"%u-%X"\`: the first number in decimal, a dash, the second in hex capitals
 
 **The loop** (\`140001480\` to \`1400014A0\`) runs once per character of the name:
 
 - \`movzx r8d, byte ptr [...]\`: the character
 - \`imul r10d, r8d\` (after a copy): the character times itself
-- \`shr r8d, 1\`: the character shifted right by one bit, which is the same as halved
-- two \`add\`s put both into the running total
+- \`shr r8d, 1\`: the character itself shifted right by one bit, so half of the character, rounded down. Not half of the square
+- two \`add\`s put both, the square and the half character, into the running total
 
 Above that loop is a block full of \`xmm\` registers. That is the same loop, written by the compiler to do eight characters at a time. Skip it. Or do what people do today: open the file in **Ghidra** and let the decompiler print the loop as four lines of C. Act 3 lives there.
 
@@ -480,7 +480,7 @@ All numbers are 32 bits. If your language has bigger numbers, cut the total back
         question: 'For the name `AB` (A = 65, B = 66), what is the total before the multiply?',
         options: ['65² + 66² = 8581', '65² + 32 + 66² + 33 = 8646', '(65 + 66)² = 17161'],
         answer: 1,
-        explain: 'Each character adds its square and its half (rounded down). Times the length 2 is 17292, xor 151h gives 17117, and the second part is 2 × 100 = C8h. Serial: `17117-C8`.',
+        explain: 'Each character adds its square, plus half of the character itself (rounded down). Times the length 2 is 17292, xor 151h gives 17117, and the second part is 2 × 100 = C8h. Serial: `17117-C8`.',
       },
       {
         kind: 'serial',
