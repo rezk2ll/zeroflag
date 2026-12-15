@@ -43,7 +43,7 @@ describe('a register read in decimal', () => {
   })
 })
 
-describe('explanations that open on a click', () => {
+describe('hints that open on a click', () => {
   it('turns {?text?} into a reveal, with code and bold still working inside and around it', async () => {
     const { inline } = await import('@/lib/rich')
     const { Reveal } = await import('@/components/Reveal')

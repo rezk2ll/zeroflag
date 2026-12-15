@@ -1,12 +1,24 @@
-import { useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
+import { Popover } from 'radix-ui'
 
-/** An explanation the student opens on purpose: work it out first, then check. Written {?like this?} in lesson text. */
+/** A hint the student opens on purpose, so the page gives nothing away by itself. Written {?like this?} in lesson text. */
 export function Reveal({ children }: { children: ReactNode }) {
-  const [open, setOpen] = useState(false)
-  if (open) return <span className="pop-in text-foreground">{children}</span>
   return (
-    <button type="button" onClick={() => setOpen(true)} className="border border-dashed px-1.5 text-[0.9em] text-muted-foreground hover:border-primary hover:text-primary">
-      what does it do?
-    </button>
+    <Popover.Root>
+      <Popover.Trigger className="border border-dashed px-1.5 text-[0.9em] text-muted-foreground hover:border-primary hover:text-primary data-[state=open]:border-primary data-[state=open]:text-primary">
+        hint
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content
+          side="top"
+          align="start"
+          sideOffset={6}
+          collisionPadding={12}
+          className="pop-in z-50 max-w-[min(28rem,calc(100vw-1.5rem))] border bg-popover p-3 font-mono text-sm leading-relaxed text-popover-foreground shadow-lg outline-none"
+        >
+          {children}
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
   )
 }
