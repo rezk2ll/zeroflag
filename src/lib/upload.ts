@@ -1,7 +1,5 @@
-import type { Step } from '@/content/types'
-
 // The checks read offsets straight from the upload, so a truncated or hand-edited file can make them throw.
-export function checkUpload(step: Extract<Step, { kind: 'upload' }>, bytes: Uint8Array): string | null {
+export function checkUpload(step: { check: (bytes: Uint8Array) => string | null }, bytes: Uint8Array): string | null {
   try {
     return step.check(bytes)
   } catch (e) {

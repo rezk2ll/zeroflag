@@ -15,6 +15,7 @@ import type { ChatLine, Run64, Speaker, Step } from '@/content/types'
 
 // the real-program debugger brings a decoder of almost 2 MB: load it only when a mission needs it
 const Debugger64 = lazy(() => import('@/components/Debugger64'))
+const HexEditor = lazy(() => import('@/components/HexEditor'))
 
 type StepOf<K extends Step['kind']> = Extract<Step, { kind: K }>
 interface Common {
@@ -300,6 +301,29 @@ export function Debug64Step({ step, onDone, onHint, done }: { step: StepOf<'debu
       </div>
       <Suspense fallback={<div className="rounded-xl border bg-card p-6 text-sm text-muted-foreground">Loading the debugger…</div>}>
         <Debugger64 binary={step.binary} start={step.start} view={step.view} cave={step.cave} files={step.files} canPatch={step.canPatch} canFiles={step.canFiles} fields={step.fields} clicks={step.clicks} onRun={onRun} />
+      </Suspense>
+      {msg && !done && <Miss text={msg} />}
+      {done ? <Win text={step.win} /> : <Hints hints={step.hints} onHint={onHint} />}
+    </div>
+  )
+}
+
+export function HexEditStep({ step, onDone, onHint, done }: { step: StepOf<'hexedit'> } & Common) {
+  const [msg, setMsg] = useState('')
+  const check = (bytes: Uint8Array) => {
+    const err = checkUpload(step, bytes)
+    setMsg(err ?? '')
+    if (!err) onDone()
+  }
+  return (
+    <div className="space-y-4">
+      <Rich text={step.intro} className="text-[15px]" />
+      <div className="rounded-lg border border-primary/30 bg-primary/10 px-4 py-3 text-sm">
+        <span className="font-semibold text-primary">Your task: </span>
+        {inline(step.task)}
+      </div>
+      <Suspense fallback={<div className="rounded-xl border bg-card p-6 text-sm text-muted-foreground">Loading the hex editor…</div>}>
+        <HexEditor binary={step.binary} onCheck={check} />
       </Suspense>
       {msg && !done && <Miss text={msg} />}
       {done ? <Win text={step.win} /> : <Hints hints={step.hints} onHint={onHint} />}
