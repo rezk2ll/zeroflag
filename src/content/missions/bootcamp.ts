@@ -369,10 +369,10 @@ A debugger lets you change things while the program is paused. Including the fla
 
 This is how you test an idea before you patch anything: stop on the jump, flip the flag, see where it goes. Costs nothing, breaks nothing.
 `,
-        task: 'Get **Access granted!** without knowing the password. Step to the `je` line, **double-click ZF** to make it 1, and go on.',
+        task: 'Get **Access granted!** without knowing the password. Step to the `je` line, **click ZF** to make it 1, and go on.',
         program: decision,
         goal: (s) => shown(s, 'Access granted') && !shown(s, 'Wrong'),
-        hints: ['Press F8 three times: the ► must be on the `je` line.', 'Now double-click the ZF row on the right. The line under the code changes to “Jump is taken”.', 'Press F8 until the program is finished.'],
+        hints: ['Press F8 three times: the ► must be on the `je` line.', 'Now click the ZF row on the right (x64dbg wants a double-click there). The line under the code changes to “Jump is taken”.', 'Press F8 until the program is finished.'],
         win: 'The program thinks the passwords matched. You never touched the password. You changed the **decision**. It only holds for this run, though. Next mission: make it stick.',
       },
       {

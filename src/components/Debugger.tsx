@@ -240,12 +240,19 @@ export function Debugger({ program, canPatch, pseudo, onChange }: Props) {
             <span className="text-muted-foreground">EIP</span>
             <span>{h(sim.ip, 8)}</span>
           </div>
-          <div className="pt-1 font-sans text-[11px] text-muted-foreground">Flags (double-click to flip)</div>
+          <div className="pt-1 font-sans text-[11px] text-muted-foreground">Flags (click to flip)</div>
           {(['zf', 'sf'] as const).map((f) => (
-            <div key={f} onDoubleClick={() => flip(f)} className="flex cursor-pointer justify-between rounded select-none hover:bg-accent" title="Double-click to flip">
+            <button
+              key={f}
+              type="button"
+              aria-pressed={sim[f]}
+              onClick={() => flip(f)}
+              className="flex w-full cursor-pointer justify-between rounded select-none hover:bg-accent"
+              title="Click to flip"
+            >
               <span className="text-muted-foreground">{f.toUpperCase()}</span>
               <span className={cn(prev && prev[f] !== sim[f] && 'font-semibold text-red-400')}>{sim[f] ? 1 : 0}</span>
-            </div>
+            </button>
           ))}
         </div>
       </div>
