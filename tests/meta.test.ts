@@ -12,8 +12,11 @@ describe('meta.json', () => {
     expect(unlocked('b02', { b01: true })).toBe(true)
     expect(nextMission('b01')?.id).toBe('b02')
   })
-  it('opens the first mission of each act, and nothing unplayable', () => {
-    for (const a of META) expect(unlocked(a.missions.find((m) => m.status === 'playable')!.id, {})).toBe(true)
+  it('opens an act only after the last mission of the one before, and nothing unplayable', () => {
+    const [boot, classic] = META
+    const first = classic.missions[0].id
+    expect(unlocked(first, {})).toBe(false)
+    expect(unlocked(first, { [boot.missions.at(-1)!.id]: true })).toBe(true)
     expect(unlocked('nope', {})).toBe(false)
   })
 })
