@@ -66,7 +66,8 @@ export type Step =
       hints: string[]
       win: string
     }
-  | { kind: 'checklist'; title: string; intro: string; items: string[] }
+  /** skip: label of a way past the setup for those who go on in the browser */
+  | { kind: 'checklist'; title: string; intro: string; items: string[]; skip?: string }
   | {
       kind: 'upload'
       title: string
