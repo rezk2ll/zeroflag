@@ -54,7 +54,7 @@ export function AppShell() {
   return (
     <div className="min-h-screen">
       <header className="sticky top-0 z-40 border-b border-dashed bg-background/90 backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-7xl items-center gap-3 px-4 sm:gap-6 sm:px-6">
+        <div className="mx-auto flex h-14 max-w-7xl items-center gap-2 px-3 sm:gap-6 sm:px-6">
           <Link to="/" aria-label="ZeroFlag, missions" className="font-display text-3xl leading-none tracking-widest text-primary">
             ZF
           </Link>
@@ -84,7 +84,7 @@ export function AppShell() {
               ))}
             </nav>
           )}
-          <div className="ml-auto flex items-center gap-3 text-sm">
+          <div className="ml-auto flex items-center gap-1 text-sm sm:gap-3">
             <div className="hidden items-center gap-2 text-muted-foreground md:flex" title={rank.next ? `Next rank: ${rank.next.name} at ${rank.next.xp} XP` : undefined}>
               {p.handle && (
                 <>
