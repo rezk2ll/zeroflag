@@ -11,7 +11,7 @@ export function payload(name: string | undefined, data: Record<string, string | 
     payload: {
       website: WEBSITE,
       hostname: w.location.hostname,
-      url: w.location.hash.slice(1) || '/',
+      url: w.location.pathname,
       language: w.navigator.language,
       screen: `${w.screen.width}x${w.screen.height}`,
       referrer: w.document.referrer,

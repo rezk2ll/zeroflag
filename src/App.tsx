@@ -1,5 +1,5 @@
 import { Component, Suspense, lazy, type ReactNode } from 'react'
-import { HashRouter, Route, Routes, useParams } from 'react-router-dom'
+import { BrowserRouter, Route, Routes, useParams } from 'react-router-dom'
 import { AppShell } from '@/components/AppShell'
 import About from '@/pages/About'
 import Home from '@/pages/Home'
@@ -42,7 +42,7 @@ function MissionRoute() {
 
 export default function App() {
   return (
-    <HashRouter>
+    <BrowserRouter>
       <Routes>
         <Route element={<AppShell />}>
           <Route path="/" element={<Home />} />
@@ -52,6 +52,6 @@ export default function App() {
           <Route path="/about" element={<About />} />
         </Route>
       </Routes>
-    </HashRouter>
+    </BrowserRouter>
   )
 }

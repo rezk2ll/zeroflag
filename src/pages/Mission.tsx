@@ -3,7 +3,7 @@ import { Link, Navigate, useParams } from 'react-router-dom'
 import { ArrowRight, Trophy } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Chat, ChecklistStep, Debug64Step, DebugStep, HexStep, QuizStep, ReadStep, SerialStep, TableStep, UploadStep } from '@/components/steps'
-import { nextMission, unlocked } from '@/content/acts'
+import { PLAYABLE, nextMission, unlocked } from '@/content/acts'
 import { findMission } from '@/content/curriculum'
 import { shownPos, shownSteps, stepMark } from '@/lib/stepnav'
 import { binHref } from '@/lib/bin'
@@ -90,7 +90,31 @@ export default function Mission() {
     return () => window.removeEventListener('keydown', onKey)
   }, [next, finished])
 
-  if (!m || !unlocked(m.id, p.done) || !shown.length) return <Navigate to="/" replace />
+  if (!m || !shown.length) return <Navigate to="/" replace />
+  // a shared link to a later mission shows what it is, and the way there
+  if (!unlocked(m.id, p.done)) {
+    const go = PLAYABLE.find((x) => !p.done[x.id] && unlocked(x.id, p.done))
+    return (
+      <div className="mx-auto max-w-2xl space-y-4 py-6">
+        <p className="text-muted-foreground">─── LOCKED JOB ───</p>
+        <h1 className="font-display text-4xl leading-none text-heading">
+          {m.id} · {m.title}
+        </h1>
+        <p>{m.brief}</p>
+        <p className="text-sm text-muted-foreground">
+          {m.target && `${m.target} · `}about {m.minutes} min · {m.skills.join(', ')}
+        </p>
+        <p className="text-sm">Missions open in order: finish the ones before it first.</p>
+        {go && (
+          <Button asChild>
+            <Link to={`/m/${go.id}`}>
+              {p.done[PLAYABLE[0].id] ? 'Continue' : 'Start'} with {go.id}: {go.title} <ArrowRight />
+            </Link>
+          </Button>
+        )}
+      </div>
+    )
+  }
 
   if (finished) {
     const nx = nextMission(m.id)
