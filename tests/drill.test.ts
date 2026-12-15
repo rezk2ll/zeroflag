@@ -1,6 +1,6 @@
 // What the quick drill says to a wrong answer.
 import { describe, expect, it } from 'vitest'
-import { missText } from '@/lib/drill'
+import { decimalOfHex, missText } from '@/lib/drill'
 
 const HEX = 'What is `0x7F + 1` in hex?'
 
@@ -27,5 +27,18 @@ describe('a wrong drill answer', () => {
   })
   it('notices an empty box', () => {
     expect(missText(HEX, '', '80')).toBe('Nothing typed yet.')
+  })
+})
+
+describe('a register read in decimal', () => {
+  it('is the hex answer written as a decimal number', () => {
+    expect(decimalOfHex('16', '10')).toBe(true)
+    expect(decimalOfHex(' 255 ', 'FF')).toBe(true)
+  })
+  it('is not a wrong number, a hex spelling, or a value that reads the same in both bases', () => {
+    expect(decimalOfHex('17', '10')).toBe(false)
+    expect(decimalOfHex('0x10', '10')).toBe(false)
+    expect(decimalOfHex('9', '9')).toBe(false)
+    expect(decimalOfHex('', '10')).toBe(false)
   })
 })

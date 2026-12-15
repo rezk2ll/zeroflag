@@ -420,7 +420,8 @@ export default function Debugger64({ binary, start, view, cave, dump, canPatch, 
 
       <div aria-live="polite" className="min-h-8 border-t bg-muted/30 px-3 py-1.5 text-sm">
         <span className="mr-2 text-primary">&gt;</span>
-        {preview && <span className={cn('mr-2 font-bold', preview.includes('not') ? 'text-muted-foreground' : 'text-good')}>{preview}.</span>}
+        {preview && <span className={cn('font-bold', preview.includes('not') ? 'text-muted-foreground' : 'text-good')}>{preview}.</span>}
+        {preview && ' '}
         <span className={cn(emu.status === 'crashed' && 'text-destructive')}>{emu.note}</span>
       </div>
 

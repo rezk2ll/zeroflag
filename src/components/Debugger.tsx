@@ -249,7 +249,8 @@ export function Debugger({ program, canPatch, pseudo, onChange }: Props) {
       </div>
 
       <div className="min-h-8 border-t bg-muted/30 px-3 py-1.5 font-sans text-sm">
-        {preview && <span className={cn('mr-2 font-mono font-semibold', preview.includes('not') ? 'text-muted-foreground' : 'text-emerald-500')}>{preview}.</span>}
+        {preview && <span className={cn('font-mono font-semibold', preview.includes('not') ? 'text-muted-foreground' : 'text-emerald-500')}>{preview}.</span>}
+        {preview && ' '}
         <span className={cn(sim.status === 'crashed' && 'text-destructive')}>{sim.note ?? 'Press F8 to run one instruction.'}</span>
       </div>
 

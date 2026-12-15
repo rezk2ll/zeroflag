@@ -9,7 +9,7 @@ import { serialMatches } from '@/lib/serial'
 import { run, type SimProgram, type SimState } from '@/lib/sim'
 import { useProgress } from '@/lib/store'
 import { checkUpload } from '@/lib/upload'
-import { missText } from '@/lib/drill'
+import { decimalOfHex, missText } from '@/lib/drill'
 import { cn } from '@/lib/utils'
 import type { ChatLine, Run64, Speaker, Step } from '@/content/types'
 
@@ -239,7 +239,9 @@ export function DebugStep({ step, onDone, onHint, done }: { step: StepOf<'debug'
       fired.current = true
       setMsg(null)
       onDone()
-    } else setMsg({ ok: false, text: 'That is not what the register shows. Step again and read it off the right-hand pane.' })
+    } else if (step.ask && decimalOfHex(answer, step.ask.answer))
+      setMsg({ ok: false, text: `Right number, wrong base: ${answer.trim()} is the decimal value. Registers show hex: type it the way the pane shows it.` })
+    else setMsg({ ok: false, text: 'That is not what the register shows. Step again and read it off the right-hand pane.' })
   }
 
   return (
