@@ -58,7 +58,7 @@ Two things that will happen, so they don't worry you:
         intro: `
 This is the **real** \`reverseme64.exe\`, the same bytes as the download, running in a small CPU inside this page. Windows functions are played by stand-ins.
 
-No Windows machine? This mission, c02 and c03 can be finished right here. From c04 on you need x64dbg.
+No Windows machine? This mission and c02 to c04 can be finished right here. From c05 on you need x64dbg.
 `,
         task: 'Press **Run** (**F9**) and read the message box it shows.',
         binary: 'reverseme64.exe',
@@ -414,6 +414,30 @@ That is **serial fishing**. You didn't read one line of the algorithm, and you h
 
 It only works on lazy checks. This one builds the right serial and compares it with yours, so the right one has to be in memory. A smarter check never builds it: it grinds **your** serial through the maths and compares the result with a constant. Nothing to fish there. You meet those in Act 4.
 `,
+      },
+      {
+        kind: 'debug64',
+        title: 'Fish it here',
+        intro: `
+Below is the **real** \`keygenme64.exe\`, paused at the start of its \`check\` function: the code that runs when you click **Check**. The two boxes under the code are the program's name and serial fields.
+
+No Windows PC? You can fish the serial right here, and x64dbg works the same way when you have it.
+`,
+        task: 'Type your handle and any serial, put a breakpoint on `1400014CC` (click the dot left of the address), press **Run** and read the text next to **RCX**.',
+        binary: 'keygenme64.exe',
+        start: 0x140001350,
+        view: [0x140001350, 0x14000151b],
+        fields: [
+          { id: 106, label: 'name' },
+          { id: 107, label: 'serial' },
+        ],
+        goal: (r) => r.boxes.some((b) => b.startsWith('Sorry, wrong serial') || b.startsWith('Well done')),
+        hints: [
+          'Fill both boxes first: with an empty one the program only says “Please enter a name and a serial.”',
+          'The run stops on the breakpoint at `1400014CC`. The **windows calls** tab also shows what `wsprintfA` built just before.',
+          'Press **Run** again to let the check finish and show its message.',
+        ],
+        win: 'You watched the right serial sit in memory. Now enter it in the next step.',
       },
       {
         kind: 'serial',

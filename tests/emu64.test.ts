@@ -1,7 +1,7 @@
-// The browser CPU runs the real reverseme64.exe and must behave like the program does on Windows.
+// The browser CPU runs the real reverseme64.exe and keygenme64.exe and must behave like the programs do on Windows.
 import { readFileSync } from 'node:fs'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { checkKeyfile, checkReversemePatch } from '@/lib/checks'
+import { checkKeyfile, checkReversemePatch, keygenmeSerial } from '@/lib/checks'
 import { Emu, assemble64, initIced } from '@/lib/emu64'
 
 const file = new Uint8Array(readFileSync('public/bin/reverseme64.exe'))
@@ -108,5 +108,32 @@ describe('assemble64', () => {
     expect(b(0x140001000, 'cmp rax, -1')).toBe('48 83 f8 ff')
     expect(b(0x140001000, 'test eax, eax')).toBe('85 c0')
     expect(typeof assemble64(0x140001000, 'paddd xmm0, xmm1')).toBe('string')
+  })
+})
+
+describe('keygenme64.exe in the browser CPU', () => {
+  const kg = new Uint8Array(readFileSync('public/bin/keygenme64.exe'))
+  const CHECK = 0x140001350
+  const check = (name: string, serial: string) => {
+    const e = new Emu(kg, { start: CHECK, fields: { 106: name, 107: serial } })
+    e.run()
+    return e
+  }
+  it('builds the serial keygenmeSerial computes, on the scalar and the SSE loop', () => {
+    for (const name of ['abc', 'tester', 'kestrel', 'mov_eax', 'patchwork', 'byte_bandit_1234']) {
+      const e = check(name, 'nope')
+      expect(e.status, `${name}: ${e.note}`).toBe('exited')
+      expect(e.calls.find((c) => c.startsWith('wsprintfA'))).toContain(`"${keygenmeSerial(name)}"`)
+      expect(e.boxes.map((b) => b.text)).toEqual(['Sorry, wrong serial. Try again!'])
+    }
+  })
+  it('takes the right serial, and asks for both fields', () => {
+    expect(check('patchwork', keygenmeSerial('patchwork')).boxes.map((b) => b.text)).toEqual(['Well done! Now write a keygen :)'])
+    expect(check('', '').boxes.map((b) => b.text)).toEqual(['Please enter a name and a serial.'])
+  })
+  it('formats like wsprintfA', () => {
+    const e = new Emu(kg, { start: CHECK })
+    const args = [4294967295n, 0x1f4n, 65n, -5n & 0xffffffffffffffffn, 0x1f4n]
+    expect(e.sprintf('%u-%X %c %d %08x %%', (k) => args[k])).toBe('4294967295-1F4 A -5 000001f4 %')
   })
 })
