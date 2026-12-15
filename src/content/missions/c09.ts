@@ -133,6 +133,24 @@ Other bytes do the same job. \`74 00\` keeps the jump and gives it distance zero
 `,
     },
     {
+      kind: 'hexedit',
+      title: 'Patch it here',
+      intro: `
+A hex editor on a fresh copy of \`typewriter64.exe\`, right in the page. Like HxD: rows of 16 bytes, the offset on the left, the text on the right.
+
+No Windows PC? This counts for the hand-in. With one, **Save the file** and run it.
+`,
+      task: 'Go to the offset of the `je` at `14000121A`, check the two bytes there, and write the patch. Then **Hand it in**.',
+      binary: 'typewriter64.exe',
+      check: checkTypewriterPatch,
+      hints: [
+        'File offset = VA − ImageBase − section RVA + PointerToRawData. Here that is `61A`.',
+        '**Go to** `61A`. You must see `74 36` there before you write anything.',
+        'Type `90 90`, **Write**, then **Hand it in**.',
+      ],
+      win: 'Two bytes at the right offset, found with a calculator. No debugger touched it.',
+    },
+    {
       kind: 'quiz',
       title: 'Wrong number',
       question: 'Somebody opens the file in a hex editor, goes to offset `121A` (the RVA) and writes `90 90` there. What did they patch?',
