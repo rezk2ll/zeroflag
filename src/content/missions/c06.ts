@@ -149,29 +149,42 @@ Two rules for patching strings:
     },
     {
       kind: 'debug64',
-      title: 'Try the jumps here',
+      title: 'Crack it here',
       intro: `
 The real \`phonebook64.exe\`, from WinMain, running in the page. Its window paints, then you add six names and press **Add group** five times, then close it. Every click arrives as a \`WM_COMMAND\` through \`GetMessageA\` and \`DispatchMessageA\` into the window code at \`140001350\`. The **windows calls** tab shows each one.
 
-This covers the three checks. The title bar is a string in the data, which this debugger does not edit: that part, and the hand-in, happen in x64dbg.
+The title bar is a string in the data. The **dump** tab shows memory from \`14000F000\`, and edits it the way x64dbg's binary edit does (**Ctrl+E** there).
+
+No Windows PC? This counts for the hand-in.
 `,
-      task: 'Patch the code so the run keeps **all six names and five groups**, shows **no nag**, and paints **no red line**.',
+      task: 'Patch it so the run keeps **all six names and five groups**, shows **no nag**, paints **no red line**, and the title bar no longer says **UNREGISTERED**.',
       binary: 'phonebook64.exe',
       start: 0x140001000,
       view: [0x140001350, 0x14000151b],
+      dump: 0x14000f000,
       canPatch: true,
-      practice: true,
       clicks: [
         ...['Ada', 'Grace', 'Alan', 'Linus', 'Ken', 'Dennis'].map((n) => ({ id: 101, type: { 100: n } })),
         ...Array.from({ length: 5 }, () => ({ id: 102 })),
       ],
-      goal: (r) => r.status === 'exited' && r.patched && r.boxes.length === 0 && r.drawn.length === 0 && r.lists[0]?.length === 6 && r.lists[1]?.length === 5,
+      goal: (r) =>
+        r.status === 'exited' &&
+        r.patched &&
+        r.boxes.length === 0 &&
+        r.drawn.length === 0 &&
+        r.lists[0]?.length === 6 &&
+        r.lists[1]?.length === 5 &&
+        // the old string has 35 characters and a zero: longer means its zero was overwritten and the next string runs on
+        r.title.trim() !== '' &&
+        r.title.length <= 35 &&
+        !/unregistered/i.test(r.title) &&
+        /^[\x20-\x7e]*$/.test(r.title),
       hints: [
         'Run with **F9** first: four names, three groups, four nags and the red line. Then read the window code from `140001350`.',
-        'Entries: `1400013C3` → `jmp 0x1400014DB`. Groups: `140001480` → `jmp 0x1400014A2`.',
-        'Red line: `1400013FB` → `jmp 0x14000143F`. Keep "fill with nops" on for each.',
+        'Entries: `1400013C3` → `jmp 0x1400014DB`. Groups: `140001480` → `jmp 0x1400014A2`. Red line: `1400013FB` → `jmp 0x14000143F`. Keep "fill with nops" on for each.',
+        'The title starts at `14000F00C`. **Go to** it in the dump, **Write text** `PhoneBook 64`, then from `14000F018` **Write hex** with 23 zeros. Then **restart** and **F9**.',
       ],
-      win: 'Six names, five groups, no red. Three jumps and the trial is gone; only the title still says otherwise.',
+      win: 'Six names, five groups, no red, and a clean title bar. Three jumps and one string: the trial is gone.',
     },
     {
       kind: 'upload',
