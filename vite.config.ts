@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
@@ -27,13 +28,35 @@ export const csp = (): Plugin => ({
   ],
 })
 
+type Act = { no: number; title: string; era: string; blurb: string; missions: { id: string; title: string; brief: string }[] }
+
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+
+export const outline = (acts: Act[]) =>
+  [
+    '<main><h1>ZeroFlag: reverse engineering from zero to hero</h1><p>You learn it by cracking things: patch a check, fish a serial, write a keygen, unpack a protector, beat a code VM.</p>',
+    ...acts.map(
+      (a) =>
+        `<section><h2>Act ${a.no}: ${esc(a.title)}</h2><p>${esc(a.era)}. ${esc(a.blurb)}</p><ul>${a.missions.map((m) => `<li>${esc(m.id)} ${esc(m.title)}: ${esc(m.brief)}</li>`).join('')}</ul></section>`,
+    ),
+    '</main>',
+  ].join('')
+
+// crawlers and link previews that run no script still read the course outline; React replaces it on mount
+export const seo = (): Plugin => ({
+  name: 'seo',
+  apply: 'build',
+  transformIndexHtml: (html) =>
+    html.replace('<div id="root"></div>', `<div id="root">${outline(JSON.parse(readFileSync('src/content/meta.json', 'utf8')))}</div>`),
+})
+
 // small fonts would be inlined as data: URLs, which font-src 'self' refuses
 export const inlineAsset = (file: string) => (/\.(woff2?|ttf|otf)$/.test(file) ? false : undefined)
 
 export default defineConfig({
   base: './',
   build: { assetsInlineLimit: inlineAsset },
-  plugins: [react(), tailwindcss(), csp()],
+  plugins: [react(), tailwindcss(), csp(), seo()],
   resolve: { alias: { '@': path.resolve(import.meta.dirname, './src') } },
   test: { include: ['tests/**/*.test.ts'] },
   server: { port: 5199, strictPort: true, host: '127.0.0.1' },
