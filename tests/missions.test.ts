@@ -68,6 +68,13 @@ describe('boot camp', () => {
     // the jump distance worked out in c02
     expect(0x1400010df - (0x140001040 + 5)).toBe(0x9a)
   })
+  it('b01 opens with a crack that the nop its task spells out solves', () => {
+    const s = debug('b01', 0)
+    expect(ALL.find((m) => m.id === 'b01')!.steps![0]).toBe(s)
+    expect(s.goal(run(s.program), s.program)).toBe(false)
+    const p = asmAt(s.program, 0x401008, 'nop')
+    expect(s.goal(run(p), p)).toBe(true)
+  })
   it('b04: nop, je and mov eax,1 all crack it; the original does not', () => {
     const s = debug('b04', 0)
     expect(s.goal(run(s.program), s.program)).toBe(false)
