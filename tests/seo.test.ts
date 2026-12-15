@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import meta from '../src/content/meta.json'
+import { titleFor } from '../src/lib/titles'
 import { notFoundPage, outline, pages, renderPage, seo, sitemap } from '../vite.config'
 
 describe('crawler outline', () => {
@@ -38,6 +39,12 @@ describe('crawler outline', () => {
     expect(html).toContain('<script type="module"')
     expect(html).toMatch(/<h1>Nothing at this address<\/h1>/)
     expect(sitemap(pages(meta))).not.toContain('404')
+  })
+  it('the app retitles the tab on navigation with the title the built page has', () => {
+    for (const p of pages(meta)) expect(titleFor(p.path, meta), p.path).toBe(p.title)
+    expect(titleFor('/', meta)).toBe(readFileSync('index.html', 'utf8').match(/<title>([^<]*)/)![1])
+    expect(titleFor('/m/c06/', meta)).toBe(titleFor('/m/c06', meta))
+    expect(titleFor('/m/zz99', meta)).toBe('Not found | ZeroFlag')
   })
   it('fills the root on build only', () => {
     const p = seo()
