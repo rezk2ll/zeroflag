@@ -1,8 +1,8 @@
 // The browser CPU runs the real reverseme64.exe and keygenme64.exe and must behave like the programs do on Windows.
 import { readFileSync } from 'node:fs'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { checkKeyfile, checkPhonebookPatch, checkRegistermePatch, checkReversemePatch, checkTrialPatch, keygenmeSerial } from '@/lib/checks'
-import { Emu, assemble64, initIced } from '@/lib/emu64'
+import { checkCleanerPatch, checkKeyfile, checkPhonebookPatch, checkRegistermePatch, checkReversemePatch, checkTrialPatch, keygenmeSerial } from '@/lib/checks'
+import { Emu, assemble64, iniGet, iniSet, initIced } from '@/lib/emu64'
 
 const file = new Uint8Array(readFileSync('public/bin/reverseme64.exe'))
 const enc = (s: string) => new TextEncoder().encode(s)
@@ -89,6 +89,13 @@ describe('reverseme64.exe in the browser CPU', () => {
     expect(e.rip).toBe(0x140001001)
     expect(e.note).not.toMatch(/Windows code/)
   })
+  it('lea keeps the low bits of a sum below zero', () => {
+    const e = new Emu(file, { start: START })
+    e.patch(START, [0x31, 0xc9, 0x44, 0x8d, 0x41, 0xd0], false) // xor ecx, ecx / lea r8d, [rcx-0x30]
+    e.step()
+    e.step()
+    expect(e.regs[8]).toBe(0xffffffd0n)
+  })
   it('bytes that are no instruction crash the program, with the address', () => {
     const e = go({}, (x) => x.patch(0x140001040, [0x06], false)) // 06 is not valid in 64-bit code
     expect(e.status).toBe('crashed')
@@ -107,6 +114,8 @@ describe('assemble64', () => {
     expect(b(0x140001000, 'mov rdi, rax')).toBe('48 89 c7')
     expect(b(0x140001000, 'cmp rax, -1')).toBe('48 83 f8 ff')
     expect(b(0x140001000, 'test eax, eax')).toBe('85 c0')
+    expect(b(0x140001000, 'mov al, 1')).toBe('b0 01')
+    expect(b(0x140001000, 'mov r8b, 0xff')).toBe('41 b0 ff')
     expect(typeof assemble64(0x140001000, 'paddd xmm0, xmm1')).toBe('string')
   })
 })
@@ -213,6 +222,56 @@ describe('trial64.exe in the browser CPU', () => {
     const e = run({ 'trial.dat': new Uint8Array([9, 0, 0, 0]) }, 'xor r15d, r15d')
     expect(e.boxes.map((b) => b.text)).toEqual(['This is run 1 of your 5 trial runs.'])
     expect(checkTrialPatch(e.patchedFile())).toBeNull()
+  })
+})
+
+describe('cleaner64.exe in the browser CPU', () => {
+  const cl = new Uint8Array(readFileSync('public/bin/cleaner64.exe'))
+  const serial = (name: string) => {
+    let h = 0x5c64
+    for (const ch of name) h = (h * 33 + (ch.charCodeAt(0) | 0x20)) >>> 0
+    return `SC-${String(h % 1000000).padStart(6, '0')}`
+  }
+  const use = (code: string, patch?: [number, string][]) => {
+    const e = new Emu(cl, { start: 0x140001000, clicks: [{ id: 102, type: { 100: 'patchwork', 101: code } }, { id: 103 }] })
+    for (const [at, line] of patch ?? []) {
+      const b = assemble64(at, line)
+      if (typeof b === 'string') throw new Error(b)
+      e.patch(at, b, true)
+    }
+    e.run()
+    expect(e.status, e.note).toBe('exited')
+    return e
+  }
+  it('catches its own ud2 and runs on', () => {
+    const e = use('SC-000000')
+    expect(e.calls.some((c) => c.startsWith('EXCEPTION_ILLEGAL_INSTRUCTION at 140001030'))).toBe(true)
+    expect(e.calls).toContain('the handler said EXCEPTION_CONTINUE_EXECUTION → on at 140001032')
+    expect(e.boxes.map((b) => b.text)).toEqual(['Invalid registration code.', 'SpyCleaner 64\nThis copy is NOT registered.'])
+  })
+  it('the right code is written to cleaner.ini, and the real check reads it back', () => {
+    const e = use(serial('patchwork'))
+    expect(e.boxes.map((b) => b.text)).toEqual(['Registration successful. Thank you!', 'SpyCleaner 64\nRegistered version.'])
+    expect(iniGet(String.fromCharCode(...e.files['cleaner.ini']), 'License', 'Serial')).toBe(serial('patchwork'))
+  })
+  it('the front door alone is caught by the doublecheck', () => {
+    const e = use('SC-000000', [[0x1400014b7, 'nop']])
+    expect(e.boxes.map((b) => b.text.split('\n')[0])).toEqual(['Registration successful. Thank you!', 'Your registration information could not be verified.', 'SpyCleaner 64'])
+    expect(e.boxes.at(-1)?.text).toContain('NOT registered')
+  })
+  it('mov al, 1 / ret at the real check registers it, and passes the hand-in check', () => {
+    const e = use('SC-000000', [
+      [0x140001690, 'mov al, 1'],
+      [0x140001692, 'ret'],
+    ])
+    expect(e.boxes.at(-1)?.text).toBe('SpyCleaner 64\nRegistered version.')
+    expect(checkCleanerPatch(e.patchedFile())).toBeNull()
+  })
+  it('reads and writes ini text', () => {
+    const t = iniSet(iniSet('', 'License', 'Name', 'a'), 'license', 'NAME', 'b')
+    expect(t).toBe('[License]\r\nNAME=b\r\n')
+    expect(iniGet(t, 'LICENSE', 'name')).toBe('b')
+    expect(iniGet(t, 'Other', 'name')).toBeUndefined()
   })
 })
 

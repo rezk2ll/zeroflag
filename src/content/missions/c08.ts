@@ -137,6 +137,35 @@ Three bytes: \`B0 01 C3\`. The routine now answers yes before it reads anything.
 `,
     },
     {
+      kind: 'debug64',
+      title: 'Both doors, here',
+      intro: `
+The real \`cleaner64.exe\`, from WinMain, running in the page. It installs its handler, hits its own \`ud2\`, and carries on: the **windows calls** tab shows the exception going to the program's handler and coming back. Then it shows its window, you press **Register** with whatever is in the two boxes, and then **About**.
+
+Try the front door first if you like: nop the \`je\` at \`1400014B7\` and watch the doublecheck catch you. Then fix the routine that decides.
+
+No Windows PC? This counts for the hand-in.
+`,
+      task: 'With a wrong code in the boxes, make **About** say **Registered version.**, with no “could not be verified”.',
+      binary: 'cleaner64.exe',
+      start: 0x140001000,
+      view: [0x140001490, 0x1400017dc],
+      canPatch: true,
+      fields: [
+        { id: 100, label: 'Name' },
+        { id: 101, label: 'Code' },
+      ],
+      clicks: [{ id: 102 }, { id: 103 }],
+      goal: (r) =>
+        r.status === 'exited' && r.patched && r.boxes[0] === 'Invalid registration code.' && r.boxes.at(-1) === 'SpyCleaner 64\nRegistered version.',
+      hints: [
+        'Run with **F9**: “Invalid registration code.”, then About says NOT registered. The front door does not matter: the start-up and About ask `140001690`.',
+        'Select `140001690`, **Assemble** `mov al, 1`.',
+        'Then select the next line, `140001692`, and **Assemble** `ret`. Run again.',
+      ],
+      win: 'Wrong code, and About says Registered version. Three bytes in the routine that decides.',
+    },
+    {
       kind: 'upload',
       title: 'Ship it',
       intro: 'Upload your patched `cleaner64.exe`. It must be registered from the first start, with no `cleaner.ini` next to it.',
