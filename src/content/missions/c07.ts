@@ -141,6 +141,32 @@ Why \`xor\` and not \`mov r15d, 0\`? Count: \`mov r15d, 0\` is six bytes (\`41 B
 `,
     },
     {
+      kind: 'debug64',
+      title: 'Run out the trial here',
+      intro: `
+The real \`trial64.exe\`, from WinMain, running in the page with a folder of its own. Each run writes its counter to \`trial.dat\`, and the file is still there when you press **restart**: watch it in the **files** tab.
+
+No Windows PC? Do the whole job here: this counts for the hand-in.
+`,
+      task: 'Use up the five runs. Then patch the cause, so that even with an expired `trial.dat` the run says **run 1 of your 5** and closes without a nag.',
+      binary: 'trial64.exe',
+      start: 0x140001000,
+      view: [0x140001000, 0x140001360],
+      canPatch: true,
+      canFiles: true,
+      goal: (r) => {
+        const t = r.before['trial.dat']
+        const runs = t && t.length >= 4 ? t[0] | (t[1] << 8) | (t[2] << 16) | (t[3] << 24) : 0
+        return r.status === 'exited' && r.patched && runs >= 5 && r.boxes.length === 1 && /^This is run [1-5] of your 5/.test(r.boxes[0])
+      },
+      hints: [
+        'Press **F9**, then **restart**, six times. The sixth run is over: two message boxes, and `trial.dat` holds `06 00 00 00`.',
+        'The counter is loaded at `1400010D7`: `mov r15d, [rbp-20]`.',
+        'Select `1400010D7`, **Assemble** `xor r15d, r15d`, keep fill on, then run again.',
+      ],
+      win: 'An expired trial.dat, and it still says run 1 of 5. You fixed the cause, not the jumps.',
+    },
+    {
       kind: 'upload',
       title: 'Ship it',
       intro: 'Upload your patched `trial64.exe`. With any `trial.dat` next to it, it must say “run 1 of your 5 trial runs” and close without a nag.',
