@@ -106,7 +106,7 @@ export const bootcamp: Mission[] = [
 No theory yet. This little program says no to you. You are going to make it say yes, right now, in a debugger.
 
 - Press **Run** (or **F9**): it shows ACCESS DENIED.
-- Click the line \`jne 401011\`, press **Space**, type \`nop\` and press **Enter**.
+- Click the line \`jne 401011\`, then **Assemble** (or **Space**). Type \`nop\` and press **Enter**.
 - Press **Restart**, then **Run** again.
 `,
         task: 'Make it show **ACCESS GRANTED** instead of ACCESS DENIED.',

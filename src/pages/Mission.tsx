@@ -152,7 +152,7 @@ export default function Mission() {
             {files.some(isPe) && <li className="text-muted-foreground">zip password: {ZIP_PASSWORD}</li>}
           </ul>
         )}
-        <nav aria-label="Steps">
+        <nav aria-label="Steps" className="max-lg:hidden">
           <div className="mb-1 text-sm text-muted-foreground">─── STEPS ───</div>
           <ol className="space-y-0.5 text-sm">
             {shown.map((j) => {
