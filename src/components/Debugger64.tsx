@@ -169,10 +169,15 @@ export default function Debugger64({ binary, start, view, cave, dump, canPatch, 
   const emu = emuRef.current
   const rows = emu ? [...emu.listing(view[0], view[1]), ...(cave ? emu.listing(cave[0], cave[1]) : [])] : []
 
+  // keep the current instruction in view, but only when it moved: otherwise any click in a listing the student
+  // had scrolled away would jump it back
+  const shownIp = useRef<number | null>(null)
   useEffect(() => {
     const row = ipRow.current
     const pane = list.current
-    if (!row || !pane) return
+    if (!row || !pane || !emu) return
+    if (shownIp.current === emu.rip) return
+    shownIp.current = emu.rip
     if (row.offsetTop < pane.scrollTop + 24 || row.offsetTop + row.offsetHeight > pane.scrollTop + pane.clientHeight - 24) pane.scrollTop = row.offsetTop - pane.clientHeight / 3
   })
 
@@ -340,7 +345,7 @@ export default function Debugger64({ binary, start, view, cave, dump, canPatch, 
                     ref={isIp ? ipRow : undefined}
                     onClick={() => {
                       setSel(r.addr)
-                      box.current?.focus()
+                      box.current?.focus({ preventScroll: true })
                     }}
                     onDoubleClick={openAsm}
                     className={cn('cursor-default', r.addr === sel && !isIp && 'bg-accent', isIp && 'bg-primary/10 shadow-[inset_3px_0_0_var(--primary)]')}

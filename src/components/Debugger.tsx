@@ -182,7 +182,7 @@ export function Debugger({ program, canPatch, pseudo, onChange }: Props) {
                     key={r.addr}
                     onClick={() => {
                       setSel(r.addr)
-                      box.current?.focus()
+                      box.current?.focus({ preventScroll: true })
                     }}
                     onDoubleClick={openAsm}
                     className={cn('cursor-default', r.addr === sel && 'bg-accent', isIp && 'bg-primary/15')}
