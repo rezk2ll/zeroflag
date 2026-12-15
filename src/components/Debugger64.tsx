@@ -317,7 +317,7 @@ export default function Debugger64({ binary, start, view, cave, dump, canPatch, 
       <div className="grid md:grid-cols-[minmax(0,1fr)_270px]">
         <div ref={list} className={cn('relative min-w-0 overflow-auto border-b md:border-r md:border-b-0', pane)}>
           <table className="w-full border-collapse">
-            <thead className="sticky top-0 z-10 bg-card text-left text-[11px] text-faint">
+            <thead className="sticky top-0 z-10 bg-card text-left text-[11px] text-muted-foreground">
               <tr className="border-b">
                 <th className="w-5" aria-label="Breakpoint" />
                 <th className="w-0" aria-label="Jumps" />
@@ -357,7 +357,7 @@ export default function Debugger64({ binary, start, view, cave, dump, canPatch, 
                       {isIp ? '►' : ' '}
                       {hex(r.addr)}
                     </td>
-                    <td className={cn('hidden max-w-[25ch] min-w-[25ch] px-1.5 text-faint', bytesCol)}>
+                    <td className={cn('hidden max-w-[25ch] min-w-[25ch] px-1.5 text-muted-foreground', bytesCol)}>
                       {r.bytes.map((b, k) => (
                         <span key={k} className={cn(emu.isPatched(r.addr + k) && 'font-bold text-destructive')}>
                           {hex(b, 2)}{' '}
@@ -385,7 +385,7 @@ export default function Debugger64({ binary, start, view, cave, dump, canPatch, 
         </div>
 
         <div className={cn('space-y-px overflow-auto p-2 text-xs', pane)}>
-          <div className="mb-1 text-[11px] text-faint">─── registers ───</div>
+          <div className="mb-1 text-[11px] text-muted-foreground">─── registers ───</div>
           {R64.map((name, i) => {
             const t = emu.textAt(Number(emu.regs[i]))
             return (
@@ -400,7 +400,7 @@ export default function Debugger64({ binary, start, view, cave, dump, canPatch, 
             <span className="w-7 text-muted-foreground">RIP</span>
             <span className="text-primary">{hex(emu.rip, 16)}</span>
           </div>
-          <div className="pt-1.5 text-[11px] text-faint">─── flags · click to flip ───</div>
+          <div className="pt-1.5 text-[11px] text-muted-foreground">─── flags · click to flip ───</div>
           <div className="grid grid-cols-2 gap-1">
             {FLAGS.map(([f, meaning]) => (
               <button

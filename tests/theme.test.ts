@@ -27,6 +27,9 @@ const contrast = (a: string, b: string) => {
   return (hi + 0.05) / (lo + 0.05)
 }
 
+const mix = (fg: string, bg: string, a: number) =>
+  '#' + [1, 3, 5].map((i) => Math.round(parseInt(fg.slice(i, i + 2), 16) * a + parseInt(bg.slice(i, i + 2), 16) * (1 - a)).toString(16).padStart(2, '0')).join('')
+
 const pairs: [string, string][] = [
   ['foreground', 'background'],
   ['heading', 'background'],
@@ -50,6 +53,10 @@ describe.each([':root', '.light'])('%s palette', (selector) => {
   const body = block(selector)
   it.each(pairs)('%s on %s reads at 4.5:1 or more', (fg, bg) => {
     expect(contrast(token(body, fg), token(body, bg))).toBeGreaterThanOrEqual(4.5)
+  })
+  it('primary reads on its own 10% tint, the row that is up next', () => {
+    const primary = token(body, 'primary')
+    expect(contrast(primary, mix(primary, token(body, 'background'), 0.1))).toBeGreaterThanOrEqual(4.5)
   })
 })
 

@@ -82,6 +82,12 @@ export const renderPage = (html: string, p: Page) =>
     .replace(/(<meta property="og:url" content=")[^"]*/, `$1${SITE}${p.path}`)
     .replace(/<div id="root">[\s\S]*?<\/div>/, `<div id="root">${p.body}</div>`)
 
+/** served by the web server for any path it has no file for; the app then shows its own not-found page */
+export const notFoundPage = (home: string) =>
+  renderPage(home, { path: '/404', title: 'Not found | ZeroFlag', description: 'There is no page at this address.', body: '<main><h1>Nothing at this address</h1><p><a href="/">All missions</a></p></main>' })
+    .replace(/\s*<link rel="canonical"[^>]*>/, '')
+    .replace('</title>', '</title>\n    <meta name="robots" content="noindex">')
+
 export const sitemap = (ps: Page[]) =>
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['/', ...ps.map((p) => p.path)].map((u) => `  <url><loc>${SITE}${u}</loc></url>`).join('\n')}\n</urlset>\n`
 
@@ -102,6 +108,7 @@ export const seo = (): Plugin => {
         writeFileSync(path.join(out, `${p.path}.html`), renderPage(home, p))
       }
       writeFileSync(path.join(out, 'sitemap.xml'), sitemap(ps))
+      writeFileSync(path.join(out, '404.html'), notFoundPage(home))
     },
   }
 }
