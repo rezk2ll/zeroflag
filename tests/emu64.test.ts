@@ -1,7 +1,7 @@
 // The browser CPU runs the real reverseme64.exe and keygenme64.exe and must behave like the programs do on Windows.
 import { readFileSync } from 'node:fs'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { checkCleanerPatch, checkKeyfile, checkPhonebookPatch, checkRegistermePatch, checkReversemePatch, checkTrialPatch, keygenmeSerial } from '@/lib/checks'
+import { checkCleanerPatch, checkKeyfile, checkPhonebookPatch, checkPlannerPatch, checkRegistermePatch, checkReversemePatch, checkTrialPatch, keygenmeSerial } from '@/lib/checks'
 import { Emu, assemble64, iniGet, iniSet, initIced } from '@/lib/emu64'
 
 const file = new Uint8Array(readFileSync('public/bin/reverseme64.exe'))
@@ -272,6 +272,41 @@ describe('cleaner64.exe in the browser CPU', () => {
     expect(t).toBe('[License]\r\nNAME=b\r\n')
     expect(iniGet(t, 'LICENSE', 'name')).toBe('b')
     expect(iniGet(t, 'Other', 'name')).toBeUndefined()
+  })
+})
+
+describe('planner64.exe in the browser CPU', () => {
+  const pl = new Uint8Array(readFileSync('public/bin/planner64.exe'))
+  const use = (files: Record<string, Uint8Array>, patch?: [number, string][]) => {
+    const e = new Emu(pl, { start: 0x140001000, files, clicks: [{ id: 102, type: { 100: 'Lena', 101: '12345' } }] })
+    for (const [at, line] of patch ?? []) {
+      const b = assemble64(at, line)
+      if (typeof b === 'string') throw new Error(b)
+      e.patch(at, b, true)
+    }
+    e.run()
+    expect(e.status, e.note).toBe('exited')
+    return e
+  }
+  const status = (e: Emu) => [...e.windows.values()].find((w) => w.id === 103)?.text
+  it('lies about a short serial', () => {
+    const e = use({})
+    expect(e.boxes.map((b) => b.text)).toEqual(['Error 0x1F: task database index is damaged.'])
+    expect(status(e)).toBe('Status: unregistered (max. 10 tasks)')
+  })
+  it('three nopped jumps and mov cl, 1 reach the goodboy through the table, and the key file keeps it registered', () => {
+    const e = use({}, [
+      [0x14000142f, 'nop'],
+      [0x140001439, 'nop'],
+      [0x140001443, 'nop'],
+      [0x1400014ae, 'mov cl, 1'],
+      [0x1400014b1, 'nop'],
+    ])
+    expect(e.boxes.map((b) => b.text)).toEqual(['Thank you! TaskPlanner 64 is now registered.'])
+    expect(String.fromCharCode(...e.files['taskplanner.key'])).toBe('Lena')
+    expect(status(e)).toBe('Status: registered')
+    expect(checkPlannerPatch(e.patchedFile())).toBeNull()
+    expect(status(use(e.files))).toBe('Status: registered')
   })
 })
 
