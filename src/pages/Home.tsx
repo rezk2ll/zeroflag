@@ -71,7 +71,7 @@ function Rank({ xp }: { xp: number }) {
       </h2>
       <ol className="flex flex-wrap gap-x-5 gap-y-1">
         {RANKS.map((r, i) => (
-          <li key={r.name} aria-current={i === rank.index ? 'step' : undefined} className={i === rank.index ? 'text-primary uppercase' : i < rank.index ? 'text-muted-foreground' : 'text-faint'}>
+          <li key={r.name} aria-current={i === rank.index ? 'step' : undefined} className={i === rank.index ? 'text-primary uppercase' : i < rank.index ? 'text-foreground' : 'text-muted-foreground'}>
             {i === rank.index && '▶ '}
             {r.name}
           </li>
@@ -93,8 +93,8 @@ const MARK: Record<State, [string, string, string]> = {
   done: ['[✓]', 'text-good', 'released'],
   next: ['[>]', 'text-primary', 'next up'],
   open: ['[ ]', 'text-muted-foreground', 'open'],
-  locked: ['[·]', 'text-faint', 'locked'],
-  soon: ['[~]', 'text-faint', 'in the pipe'],
+  locked: ['[·]', 'text-muted-foreground', 'locked'],
+  soon: ['[~]', 'text-muted-foreground', 'in the pipe'],
 }
 
 function Row({ m, state, release, at }: { m: Mission; state: State; release?: number; at?: string }) {
@@ -131,7 +131,8 @@ export default function Home() {
   return (
     <div className="space-y-10">
       <header className="space-y-4">
-        <pre aria-label="ZeroFlag" className="overflow-hidden text-[2.1vw] leading-none text-primary sm:text-[15px]">
+        <h1 className="sr-only">ZeroFlag: reverse engineering from zero to hero</h1>
+        <pre aria-hidden="true" className="overflow-hidden text-[2.1vw] leading-none text-primary sm:text-[15px]">
           {LOGO}
         </pre>
         <p className="flex flex-wrap gap-x-8 gap-y-1 text-muted-foreground">
@@ -217,7 +218,7 @@ export default function Home() {
           <details key={a.id} className="group space-y-3">
             <summary className="cursor-pointer list-none marker:hidden">
               {head}
-              <span className="text-sm text-faint group-open:hidden">locked · show the jobs</span>
+              <span className="text-sm text-muted-foreground group-open:hidden">locked · show the jobs</span>
             </summary>
             <div className="mt-3 space-y-3">{body}</div>
           </details>
