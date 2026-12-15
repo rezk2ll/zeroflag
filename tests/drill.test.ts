@@ -42,3 +42,22 @@ describe('a register read in decimal', () => {
     expect(decimalOfHex('', '10')).toBe(false)
   })
 })
+
+describe('hints that open on a click', () => {
+  it('turns {?text?} into a reveal, with code and bold still working inside and around it', async () => {
+    const { inline } = await import('@/lib/rich')
+    const { Reveal } = await import('@/components/Reveal')
+    const parts = inline('`shr r8d, 1` {?Half of the **character**, not `m`.?} done') as { type?: unknown; props?: { children?: unknown } }[]
+    const reveal = parts.find((p) => p && p.type === Reveal)
+    expect(reveal).toBeTruthy()
+    expect(JSON.stringify(reveal!.props!.children)).toContain('character')
+    expect(parts.some((p) => p && p.type === 'code')).toBe(true)
+    expect(parts[parts.length - 1]).toBe(' done')
+  })
+  it('leaves braces in code alone', async () => {
+    const { inline } = await import('@/lib/rich')
+    const { Reveal } = await import('@/components/Reveal')
+    const parts = inline('`if (a || b) { x? }` and {not a reveal}') as { type?: unknown }[]
+    expect(parts.some((p) => p && p.type === Reveal)).toBe(false)
+  })
+})

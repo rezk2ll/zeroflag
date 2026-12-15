@@ -455,19 +455,21 @@ No Windows PC? You can fish the serial right here, and x64dbg works the same way
         body: `
 The serial is built just above the compare. Read upwards from \`1400014BF\`.
 
+Here are the lines that matter. What each one does to the name is yours to work out: step over them in the debugger and watch the registers change. Never seen an instruction? Search its name with “x86” next to it. Every instruction has a reference page, and looking them up is half of this job. Each line also has a hint: it explains the instruction with an example on other numbers, never what it computes here.
+
 **The end of it** (\`1400014A2\` to \`1400014BF\`):
 
-- \`imul r8d, eax\`: total × eax (\`imul\` is multiply). Check in the debugger what eax holds here: it is the **length of the name**.
-- \`xor r8d, 0x151\`: that product xor 0x151
-- \`imul r9d, eax, 0x64\`: a second number, length × 0x64 (100 in decimal)
-- \`wsprintfA\` with the format \`"%u-%X"\`: the first number in decimal, a dash, the second in hex capitals
+- \`imul r8d, eax\` {?\`imul a, b\` multiplies: a = a × b, and b is not changed. Only the low 32 bits of the result are kept. Example: eax = 6 and ecx = 7, then \`imul eax, ecx\` leaves eax = 2Ah (42). To read a line like this, stop on it and look at what both registers hold.?}
+- \`xor r8d, 0x151\` {?\`xor a, b\` compares the two numbers bit by bit: where the bits differ the result bit is 1, where they are equal it is 0. The result goes into a. Example: 5 (0101) xor 3 (0011) = 6 (0110). Doing the same xor a second time gives the first number back.?}
+- \`imul r9d, eax, 0x64\` {?\`imul a, b, n\` is the three-operand multiply: a = b × n. b is not changed, and n is always a fixed number. Example: ecx = 5, then \`imul eax, ecx, 0xA\` gives eax = 32h (50). The debugger shows that fixed number in hex.?}
+- \`wsprintfA\` with the format \`"%u-%X"\` {?The \`sprintf\` of Windows: \`wsprintfA(buffer, format, values...)\` writes a text into the buffer. Every \`%\` code in the format is replaced by the next value: \`%u\` is a number in decimal, \`%X\` a number in hex capitals, \`%s\` a text. Example: the format \`"%u/%X"\` with the values 255 and 255 gives \`255/FF\`. In 64-bit code the buffer is in RCX, the format in RDX and the first two values in R8 and R9.?}
 
 **The loop** (\`140001480\` to \`1400014A0\`) runs once per character of the name:
 
-- \`movzx r8d, byte ptr [...]\`: the character
-- \`imul r10d, r8d\` (after a copy): the character times itself
-- \`shr r8d, 1\`: the character itself shifted right by one bit, so half of the character, rounded down. Not half of the square
-- two \`add\`s put both, the square and the half character, into the running total
+- \`movzx r8d, byte ptr [...]\` {?\`movzx a, b\` (move with zero extend) copies a small value into a bigger register and sets all the bits above it to 0. \`byte ptr [...]\` means: read one byte from memory at the address between the brackets. Example: the byte there is 41h, so r8d becomes 00000041h. Text is stored as one byte per character.?}
+- \`imul r10d, r8d\` (after a copy) {?\`imul a, b\`: a = a × b. The copy is the \`mov r10d, r8d\` just above it, and \`mov a, b\` puts the value of b into a. Example: \`mov ecx, eax\` with eax = 9 makes ecx = 9 too. So what do both registers hold when the multiply runs??}
+- \`shr r8d, 1\` {?Shift right by 1 means divide by 2, rounded down: 13 becomes 6. \`shr a, n\` moves every bit of a n places to the right, and the bits that fall off the end are lost: 1101 (13) becomes 110 (6). Every extra place halves again, so \`shr a, 3\` divides by 8. The opposite, \`shl\`, multiplies by 2 per place.?}
+- two \`add\`s {?\`add a, b\`: a = a + b, and b is not changed. Example: eax = 10h and ecx = 5, then \`add eax, ecx\` gives eax = 15h. A register that a loop only ever adds to is a running total.?}
 
 Above that loop is a block full of \`xmm\` registers. That is the same loop, written by the compiler to do eight characters at a time. Skip it. Or do what people do today: open the file in **Ghidra** and let the decompiler print the loop as four lines of C. Act 3 lives there.
 
