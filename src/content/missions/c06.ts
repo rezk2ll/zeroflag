@@ -40,22 +40,28 @@ The first two stop you from using the program. The last two only remind you. Rem
     {
       kind: 'read',
       title: 'Pause and walk back',
-      tldr: 'Box on screen → F12 (pause) → Alt+F9 (run to user code) → click OK. You land behind the call.',
+      tldr: 'Box on screen → F12, once → Call Stack → the first phonebook64 row → F2 → F9 → click OK. You land behind the call.',
       body: `
 While a message box is on screen, the program is waiting deep inside Windows. You can use that.
 
 - Open the program in x64dbg and press **F9** until its window shows.
 - Add five entries, so the limit message is on screen. **Do not click OK.**
-- In x64dbg press **F12** (pause). You are somewhere in \`ntdll\` or \`win32u\`.
-- Press **Alt+F9** (run to user code).
-- Now click **OK** on the message.
+- In x64dbg press **F12** (pause). **Once.** You are somewhere in \`ntdll\` or \`win32u\`, and the title bar says **Main Thread**.
+- Open the **Call Stack** tab (**Alt+K**). It is the chain of calls that led here, newest on top. The top rows are Windows: \`win32u\`, then \`user32\`, down to \`user32.MessageBoxA\`.
+- Right under those is the first row that says \`phonebook64\`. Double-click it. The CPU tab jumps to \`1400014A0\`.
+- Press **F2** on that line. The address turns red: a breakpoint. Then press **F9**.
+- The program runs again. Now click **OK** on the message.
 
-x64dbg stops on the first instruction back in the program:
+x64dbg stops on your breakpoint, the first instruction back in the program:
 
 - \`14000149A\` \`call [MessageBoxA]\`
 - \`1400014A0\` \`jmp 14000150F\`: you are here
 
-The **Call Stack** tab (Alt+K) shows the same thing while paused: the chain of calls, back to the line in the program that started it.
+**Frozen is normal.** While x64dbg says *Paused*, the program does nothing: its windows do not react and Alt+Tab will not bring them up. F9 wakes it.
+
+**Pause once.** A second F12 does not pause again. x64dbg prints \`Error setting breakpoint ... (SetBPX)\`, keeps saying *Running*, and the program stays frozen. If that happens, restart with Ctrl+F2.
+
+**Not Alt+F9.** “Run to user code” is the shortcut people reach for here. On this program it stops at \`140001970\` instead, a small function the program runs every time a thread starts, and you never get to click OK. The Call Stack does not have that problem.
 
 This works for any window that blocks the program. No API name needed, no string needed.
 `,
