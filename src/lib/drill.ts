@@ -20,3 +20,14 @@ export function missText(ask: string, given: string, answer: string) {
   if (wantsBytes && MNEMONIC.test(given)) return `That is the instruction's name. This one wants its byte: what does a hex editor show for ${given.split(' ')[0]}?`
   return 'Not yet. Try again: wrong answers cost nothing.'
 }
+
+/** a drill answer as it is compared and shown: lower case, no 0x or trailing h, no leading zeros, single spaces */
+export function normAnswer(s: string) {
+  return s.trim().toLowerCase().replace(/^0x/, '').replace(/h$/, '').replace(/^0+(?=.)/, '').replace(/\s+/g, ' ')
+}
+
+/** right or wrong. Spaces never decide it: `03000000` is the same four bytes as `03 00 00 00`. */
+export function sameAnswer(given: string, answer: string) {
+  const tight = (t: string) => normAnswer(t).replace(/ /g, '')
+  return tight(given) === tight(answer)
+}

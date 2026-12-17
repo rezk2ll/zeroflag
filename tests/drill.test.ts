@@ -61,3 +61,33 @@ describe('hints that open on a click', () => {
     expect(parts.some((p) => p && p.type === Reveal)).toBe(false)
   })
 })
+
+describe('spaces never decide a drill answer', () => {
+  it('takes bytes with or without spaces between them', async () => {
+    const { sameAnswer } = await import('@/lib/drill')
+    expect(sameAnswer('03000000', '03 00 00 00')).toBe(true)
+    expect(sameAnswer('03 00 00 00', '03 00 00 00')).toBe(true)
+    expect(sameAnswer(' 03  00 00 00 ', '03 00 00 00')).toBe(true)
+    expect(sameAnswer('0F84', '0f 84')).toBe(true)
+    expect(sameAnswer('00000003', '03 00 00 00')).toBe(false)
+    expect(sameAnswer('03 00 00', '03 00 00 00')).toBe(false)
+  })
+  it('keeps taking 0x, a trailing h and leading zeros on single numbers', async () => {
+    const { sameAnswer } = await import('@/lib/drill')
+    expect(sameAnswer('0xEB', 'EB')).toBe(true)
+    expect(sameAnswer('ebh', 'EB')).toBe(true)
+    expect(sameAnswer('0256', '256')).toBe(true)
+    expect(sameAnswer('257', '256')).toBe(false)
+  })
+  it('every drill answer in the missions still matches itself, spaced or not', async () => {
+    const { PLAYABLE } = await import('@/content/curriculum')
+    const { sameAnswer } = await import('@/lib/drill')
+    let n = 0
+    for (const m of PLAYABLE) for (const s of m.steps ?? []) if (s.kind === 'hex') for (const r of s.rounds) {
+      n++
+      expect(sameAnswer(r.answer, r.answer)).toBe(true)
+      expect(sameAnswer(r.answer.replace(/ /g, ''), r.answer)).toBe(true)
+    }
+    expect(n).toBeGreaterThan(20)
+  })
+})
