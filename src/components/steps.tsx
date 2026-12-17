@@ -9,7 +9,7 @@ import { serialMatches } from '@/lib/serial'
 import { run, type SimProgram, type SimState } from '@/lib/sim'
 import { useProgress } from '@/lib/store'
 import { checkUpload } from '@/lib/upload'
-import { decimalOfHex, missText } from '@/lib/drill'
+import { decimalOfHex, missText, normAnswer, sameAnswer } from '@/lib/drill'
 import { cn } from '@/lib/utils'
 import type { ChatLine, Run64, Speaker, Step } from '@/content/types'
 
@@ -142,10 +142,10 @@ export function HexStep({ step, onDone, onHint, done }: { step: StepOf<'hex'> } 
   const [val, setVal] = useState('')
   const [bad, setBad] = useState(false)
   const r = step.rounds[round]
-  const norm = (s: string) => s.trim().toLowerCase().replace(/^0x/, '').replace(/h$/, '').replace(/^0+(?=.)/, '').replace(/\s+/g, ' ')
+  const norm = normAnswer
   const submit = () => {
     if (!r) return
-    if (norm(val) === norm(r.answer)) {
+    if (sameAnswer(val, r.answer)) {
       setVal('')
       setBad(false)
       if (round + 1 === step.rounds.length) onDone()
