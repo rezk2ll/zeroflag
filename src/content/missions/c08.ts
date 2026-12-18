@@ -179,19 +179,23 @@ No Windows PC? This counts for the hand-in.
     {
       kind: 'read',
       title: 'Bonus: fish it, then keygen it',
-      tldr: 'Check 1 builds the right code and compares. So the right code is in memory, and the maths is short.',
+      tldr: 'Check 1 builds the right code and compares. So the right code is in memory, and the routine that builds it is short enough to read.',
       body: `
 A patch is fine. A serial is better. Look into check 1 at \`1400015E0\`: it works a number out of the name, prints it with \`wsprintfA\` and the format \`SC-%06u\`, and compares the result with your code using \`lstrcmpA\`.
 
 **Fish:** on the original file, \`bp lstrcmpA\`, register with name \`Lena\` and any code. At the stop, RCX points to the right code, \`SC-594628\`, and RDX to yours.
 
-**The maths**, from the loop in front of the wsprintfA:
+**Keygen:** fishing gives you one code for one name. For any name, you need the maths, and nobody hands that over: read it. It all sits between \`140001610\` and \`140001651\`: a start value, a loop that eats one character of the name per pass, and five lines after the loop. Step through it with a short name and keep your eyes on **R8D**.
 
-- start with \`5C64\`
-- for each character of the name: \`h = h × 33 + (character OR 20h)\`, kept to 32 bits
-- the code is \`SC-\` and \`h mod 1000000\`, printed as six decimal digits
+Then write it again in Python, or whatever you like. The compiler dressed a few plain operations up. If one stops you, search “<instruction> x86” first. The hints say what the instructions do, not what the answer is:
 
-\`OR 20h\` turns a capital letter into a small one, so the name is not case-sensitive. The real check at \`140001690\` does the same sum, and it also wants a name of at least 4 characters.
+- \`shl ecx, 5\` and then \`add ecx, r8d\` {?Shift left by 5 means multiply by 32: each place doubles, five times. ECX was a copy of R8D, so adding R8D once more makes it one more than 32 times. Shifting is cheaper than multiplying, so compilers write it this way.?}
+- \`or al, 20\` {?OR with 20h switches one bit on and leaves the rest. In ASCII that bit is the whole difference between a capital and a small letter: \`K\` is 4Bh, \`k\` is 6Bh.?}
+- \`imul rax, rax, 431BDE83\` and then \`shr rax, 32\` {?A multiply by a huge strange constant, followed by a shift right, is a division by a fixed number in disguise: the real divide instruction is slow. To find the number, take 2 to the power of the shift and divide by the constant. x64dbg shows the shift in hex: 32h is 50.?}
+- \`imul eax, eax, F4240\` and then \`sub r8d, eax\` {?The result of a division, multiplied back and taken away from the number you started with: what stays is the remainder. Five instructions here were one \`%\` in the source.?}
+- the registers themselves: \`ecx\`, \`r8d\` {?They hold 32 bits. Whatever goes above FFFFFFFFh falls off, and no instruction says so. Python numbers never overflow, so cut it yourself: \`& 0xFFFFFFFF\` after every step that can grow.?}
+
+The real check at \`140001690\` does the same sum, and it also wants a name of at least 4 characters.
 
 Test your keygen: \`Lena\` → \`SC-594628\`.
 `,
@@ -203,9 +207,9 @@ Test your keygen: \`Lena\` → \`SC-594628\`.
       names: ['kestrel', 'mov_eax', 'patchwork'],
       serialFor: cleanerSerial,
       hints: [
-        'Python: `h = 0x5C64`, then for each byte c of the name: `h = (h * 33 + (c | 0x20)) & 0xFFFFFFFF`.',
-        'Output: `f"SC-{h % 1000000:06d}"`. Six digits, with zeros in front when the number is short.',
-        'Check with `Lena` → `SC-594628` first.',
+        'Run the name `Lena` through `140001610` to `140001651` and write down R8D after each pass of the loop. Four passes, four numbers. Your code must give the same four.',
+        'One pass: R8D = R8D × 33 + (the character OR 20h), cut to 32 bits. It starts at `5C64`. After the loop: R8D mod 1000000.',
+        'Python: `h = 0x5C64`, then for each byte c of the name: `h = (h * 33 + (c | 0x20)) & 0xFFFFFFFF`. The code: `f"SC-{h % 1000000:06d}"`.',
       ],
       win: 'All three register in the original exe and stay registered after a restart: the ini file holds a name and a code the real check agrees with.',
     },
