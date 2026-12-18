@@ -288,7 +288,8 @@ export default function Debugger64({ binary, start, view, cave, dump, canPatch, 
     setDumpNote(`Wrote ${b.length} bytes at ${hex(dumpAt)}. What the program already read stays read: restart to see the change from the start.`)
     redraw()
   }
-  const lastBox = emu.boxes[emu.boxes.length - 1]
+  // a program you click through (Register, then About) tells its story in several boxes: show them all, in order
+  const shownBoxes = clicks ? emu.boxes : emu.boxes.slice(-1)
   const mainWin = emu.windows.values().next().value
   const listWins = [...emu.windows.values()].filter((w) => w.cls.toUpperCase() === 'LISTBOX')
 
@@ -491,21 +492,24 @@ export default function Debugger64({ binary, start, view, cave, dump, canPatch, 
               ))}
             </div>
           )}
-          {lastBox ? (
-            <div role="alert" className="inline-block min-w-64 border-[3px] border-double border-foreground/60 bg-background">
-              <div className="flex justify-between gap-4 bg-foreground/15 px-2 py-0.5 text-xs text-heading">
-                <span>{lastBox.title}</span>
-                <span aria-hidden="true">[x]</span>
-              </div>
-              <div className="px-4 py-3 text-sm text-heading">{lastBox.text}</div>
-              <div aria-hidden="true" className="pb-2 text-center text-xs">
-                [ <span className="text-primary">OK</span> ]
-              </div>
-            </div>
-          ) : (
-            !clicks && <p className="text-sm text-muted-foreground">Nothing shown yet. The program's message boxes appear here.</p>
-          )}
-          {clicks && emu.boxes.length > 1 && <p className="w-full text-xs text-muted-foreground">{emu.boxes.length} message boxes so far: all of them are in [windows calls].</p>}
+          {shownBoxes.length
+            ? shownBoxes.map((box, k) => (
+                <div key={k} role="alert" className="inline-block min-w-64 border-[3px] border-double border-foreground/60 bg-background">
+                  <div className="flex justify-between gap-4 bg-foreground/15 px-2 py-0.5 text-xs text-heading">
+                    <span>
+                      {shownBoxes.length > 1 && <span className="text-muted-foreground">{k + 1}/{shownBoxes.length} </span>}
+                      {box.title}
+                    </span>
+                    <span aria-hidden="true">[x]</span>
+                  </div>
+                  <div className="px-4 py-3 text-sm text-heading">{box.text}</div>
+                  <div aria-hidden="true" className="pb-2 text-center text-xs">
+                    [ <span className="text-primary">OK</span> ]
+                  </div>
+                </div>
+              ))
+            : !clicks && <p className="text-sm text-muted-foreground">Nothing shown yet. The program's message boxes appear here.</p>}
+          {shownBoxes.length > 1 && <p className="w-full text-xs text-muted-foreground">The program showed {shownBoxes.length} message boxes, in this order.</p>}
         </TabsContent>
         <TabsContent value="api" className="px-3 pb-3">
           {emu.calls.length ? (
