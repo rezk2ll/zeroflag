@@ -40,7 +40,7 @@ Find the string \`Wrong serial!\` (Ghidra: **Search → For Strings**. IDA: **Sh
 - \`14000121A\` \`je 140001252\`: 0 → “Wrong serial!”
 - \`14000121C\` \`lea rdx, ...\`: “Serial accepted. TypeWriter 64 is now registered!”
 
-(IDA writes \`jz\` where x64dbg and Ghidra write \`je\`. Same instruction, same byte \`74\`.)
+(Ghidra and IDA write \`jz\` where x64dbg writes \`je\`, and \`jnz\` for \`jne\`, \`setz\` for \`sete\`. Same instructions, same bytes: two names for one thing.)
 
 Same shape as always: a call, a test, a jump. The bytes of that jump are \`74 36\`.
 `,
@@ -62,7 +62,7 @@ Go into the routine at \`140001280\`:
 - \`sete al\`: 1 only when you got this far
 - \`ret\`
 
-Thirteen compares, each with one byte. \`54\` is the letter T, \`57\` is W, \`36\` is the digit 6. Read all thirteen from top to bottom, turn each one into its character (an ASCII table will do, and in IDA you press **R** on the number), and you hold the serial. You never ran the program.
+Thirteen compares, each with one byte. \`54\` is the letter T, \`57\` is W, \`36\` is the digit 6. Read all thirteen from top to bottom, turn each one into its character (an ASCII table will do. In IDA press **R** on the number, in Ghidra right-click it → **Convert → Char**), and you hold the serial. You never ran the program.
 
 **A thing worth knowing.** In the source code of this program the serial is stored XOR-encrypted and decoded at run time. The compiler saw that the “encryption” gives the same result every time, worked it out itself, and wrote plain compares. Never assume a binary does what its source says. And never trust a home-made XOR to hide anything.
 `,
