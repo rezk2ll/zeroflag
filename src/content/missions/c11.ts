@@ -48,7 +48,11 @@ A table with two slots: **slot 0 is the badboy, slot 1 is the goodboy.**
       title: 'Who uses the table',
       tldr: '`call [rdx+rax*8]` at 1400014C0. The index is whatever ends up in cl.',
       body: `
-Find references to the table itself: go to \`14000F0A0\` in the dump, right-click, **Find references**. One place:
+Find references to the table itself. Click into the **dump** pane (bottom left), **Ctrl+G**, \`14000F0A0\`. Right-click the first byte, **Find References**.
+
+**Nothing found?** x64dbg does not search the whole program. It searches the section your **disassembly** is showing at that moment. If you followed the table in the disassembler, the top pane now shows \`.rdata\`, and there is no code in there to find. Put the disassembly back into the code first (click into it, **Ctrl+G**, \`140001610\`) and search again from the dump. Or type it into the command bar, with an address in the code to say where to look: \`findref 14000F0A0, 140001000\`.
+
+One place:
 
 - \`1400014B3\` \`movzx eax, cl\`: the index is cl
 - \`1400014B6\` \`lea rdx, [14000F0A0]\`: the table
