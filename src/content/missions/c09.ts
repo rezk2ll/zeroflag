@@ -87,11 +87,31 @@ Three kinds of number:
 - **RVA**, relative virtual address: the VA minus the **image base**. The base here is \`140000000\`, so the RVA is \`121A\`.
 - **file offset**: where the same byte is in the file on disk.
 
-RVA and file offset differ because Windows does not copy the file into memory in one piece. The file is cut into **sections** (\`.text\` for code, \`.rdata\` for constants, \`.data\` for variables) and each section is put at its own address. The **section table** in the PE header says where. For this file:
+RVA and file offset differ because Windows does not copy the file into memory in one piece. The file is cut into **sections** (\`.text\` for code, \`.rdata\` for constants, \`.data\` for variables) and each section is put at its own address. The **section table** in the PE header says where. No tool needed: it is in the file, and you can read it.
 
-- \`.text\`: VirtualAddress \`1000\`, PointerToRawData \`400\`
-- \`.rdata\`: VirtualAddress \`E000\`, PointerToRawData \`D400\`
-- \`.data\`: VirtualAddress \`14000\`, PointerToRawData \`11C00\`
+**Find the table.** The four bytes at file offset \`3C\` say where the PE header starts. Here: \`78\`. The table comes right behind that header:
+
+- at PE start + \`14\` is a 2-byte number, the size of the optional header. Here, at \`8C\`: \`F0 00\`, so \`F0\`
+- table = PE start + \`18\` + that size: \`78 + 18 + F0 = 180\`
+
+**Read one entry.** Every section gets 40 bytes (\`28\` hex), always in this order:
+
+- bytes \`00\` to \`07\`: the name, as text
+- \`08\`: VirtualSize, 4 bytes
+- \`0C\`: **VirtualAddress**, 4 bytes: the RVA where the section lands in memory
+- \`10\`: SizeOfRawData, 4 bytes
+- \`14\`: **PointerToRawData**, 4 bytes: where the section starts in the file
+- the last 16 bytes are not needed today
+
+The first entry of this file, as a hex editor shows it:
+
+\`\`\`
+180  2E 74 65 78 74 00 00 00 26 CE 00 00 00 10 00 00  .text...&.......
+190  00 D0 00 00 00 04 00 00 00 00 00 00 00 00 00 00  ................
+1A0  00 00 00 00 20 00 00 60 2E 72 64 61 74 61 00 00  .... ....rdata..
+\`\`\`
+
+The name says \`.text\`. VirtualAddress is at \`180 + 0C = 18C\`: \`00 10 00 00\`. Little-endian, so read it backwards: \`1000\`. PointerToRawData is at \`180 + 14 = 194\`: \`00 04 00 00\`, so \`400\`.
 
 So \`.text\` starts at byte 400 of the file and lands at RVA 1000 in memory. A byte that is 21A bytes into the section in memory is 21A bytes into the section in the file:
 
@@ -99,13 +119,42 @@ So \`.text\` starts at byte 400 of the file and lands at RVA 1000 in memory. A b
 
 For the jump: \`121A − 1000 + 400 = 61A\`.
 
-The section table starts at file offset \`180\` in this file, 40 bytes per section. PE-bear, CFF Explorer, Ghidra's Memory Map and IDA's Segments window all show it with names.
+PE-bear, CFF Explorer, Ghidra's Memory Map and IDA's Segments window all show this table with names. Use them to check yourself, after you have read it by hand once.
 `,
     },
     {
       kind: 'hex',
+      title: 'Read the table',
+      intro: `
+The section table of \`typewriter64.exe\`, from \`180\` on. One entry is 28 bytes long, VirtualAddress is at +0C, PointerToRawData at +14. All numbers are hex.
+
+\`\`\`
+180  2E 74 65 78 74 00 00 00 26 CE 00 00 00 10 00 00  .text...&.......
+190  00 D0 00 00 00 04 00 00 00 00 00 00 00 00 00 00  ................
+1A0  00 00 00 00 20 00 00 60 2E 72 64 61 74 61 00 00  .... ....rdata..
+1B0  E8 44 00 00 00 E0 00 00 00 46 00 00 00 D4 00 00  .D.......F......
+1C0  00 00 00 00 00 00 00 00 00 00 00 00 40 00 00 40  ............@..@
+1D0  2E 62 75 69 6C 64 69 64 1C 00 00 00 00 30 01 00  .buildid.....0..
+1E0  00 02 00 00 00 1A 01 00 00 00 00 00 00 00 00 00  ................
+1F0  00 00 00 00 40 00 00 40 2E 64 61 74 61 00 00 00  ....@..@.data...
+200  E0 00 00 00 00 40 01 00 00 02 00 00 00 1C 01 00  .....@..........
+210  00 00 00 00 00 00 00 00 00 00 00 00 40 00 00 C0  ............@...
+\`\`\`
+`,
+      rounds: [
+        { ask: 'The first entry starts at `180`. Where does the second one start?', answer: '1A8', hint: '180 + 28.' },
+        { ask: 'The second entry is `.rdata`. Its VirtualAddress?', answer: 'E000', hint: 'Four bytes at 1A8 + 0C = 1B4: `00 E0 00 00`. Read them backwards.' },
+        { ask: 'And the PointerToRawData of `.rdata`?', answer: 'D400', hint: 'Four bytes at 1A8 + 14 = 1BC: `00 D4 00 00`.' },
+        { ask: 'Two entries further is `.data`. Where does that entry start?', answer: '1F8', hint: '1A8 + 28 + 28. The one in between is `.buildid`.' },
+        { ask: 'The VirtualAddress of `.data`?', answer: '14000', hint: 'Four bytes at 1F8 + 0C = 204: `00 40 01 00`.' },
+        { ask: 'And its PointerToRawData?', answer: '11C00', hint: 'Four bytes at 1F8 + 14 = 20C: `00 1C 01 00`.' },
+      ],
+      win: 'Three sections, six numbers, read out of the raw header. That is all PE-bear does when it shows you the table.',
+    },
+    {
+      kind: 'hex',
       title: 'Convert',
-      intro: 'All numbers are hex. Use the three sections from the last step.',
+      intro: 'All numbers are hex. Use the numbers you read out of the section table: `.text` 1000 / 400, and your own for `.rdata` and `.data`.',
       rounds: [
         { ask: 'The check starts at VA `140001280`. Its RVA?', answer: '1280', hint: 'VA minus the image base 140000000.' },
         { ask: 'And its file offset?', answer: '680', hint: '1280 − 1000 + 400.' },

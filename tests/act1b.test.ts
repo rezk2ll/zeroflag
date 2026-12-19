@@ -43,7 +43,27 @@ describe('c09 Address arithmetic (typewriter64.exe)', () => {
     expect(String.fromCharCode(...exe.slice(0xd47f, 0xd47f + 13))).toBe('Wrong serial!')
     expect(vaToOffset(exe, 0x14000e07f)).toBe(0xd47f)
     expect(vaToOffset(exe, 0x140014010)).toBe(0x11c10)
-    expect(hexAnswers(c09)).toEqual(['TW64-LENA-151', '1280', '680', 'D47F', '140014010'])
+    expect(hexAnswers(c09)).toEqual(['TW64-LENA-151', '1A8', 'E000', 'D400', '1F8', '14000', '11C00', '1280', '680', 'D47F', '140014010'])
+  })
+  it('lets the student read the section table out of the header', () => {
+    const s = sections(exe)
+    // the way the step finds the table: e_lfanew at 3C, optional header size at PE + 14
+    expect(bytes(exe, 0x3c, 4)).toBe('78 00 00 00')
+    expect(bytes(exe, 0x8c, 2)).toBe('f0 00')
+    expect(0x78 + 0x18 + 0xf0).toBe(0x180)
+    expect(bytes(exe, 0x18c, 4)).toBe('00 10 00 00')
+    expect(bytes(exe, 0x194, 4)).toBe('00 04 00 00')
+    expect(s[1].at).toBe(0x1a8)
+    expect(s[2].name).toBe('.buildid')
+    expect(s[3]).toMatchObject({ at: 0x1f8, name: '.data' })
+    expect(bytes(exe, 0x1b4, 4)).toBe('00 e0 00 00')
+    expect(bytes(exe, 0x1bc, 4)).toBe('00 d4 00 00')
+    expect(bytes(exe, 0x204, 4)).toBe('00 40 01 00')
+    expect(bytes(exe, 0x20c, 4)).toBe('00 1c 01 00')
+    // every hex dump row printed in the mission is what the file holds at that offset
+    const rows = [...JSON.stringify(c09).matchAll(/([0-9A-F]{3})  ((?:[0-9A-F]{2} ){15}[0-9A-F]{2})  /g)]
+    expect(rows.length).toBe(13)
+    for (const [, at, hex] of rows) expect(bytes(exe, parseInt(at, 16), 16).toUpperCase()).toBe(hex)
   })
   it('spells the serial in its thirteen compares', () => {
     // cmp byte [rcx+n], imm8 is 80 79 nn imm (80 39 imm for n = 0)
