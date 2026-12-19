@@ -48,45 +48,47 @@ For you this changes everything:
     {
       kind: 'read',
       title: 'Task 1: the hardcoded code',
-      tldr: 'Open the exe in dnSpyEx, go to MainForm.CheckCode, and read.',
+      tldr: 'Open the exe in dnSpyEx, find the method that checks the code, and read it. It is plain C#.',
       body: `
 Run \`crackme64net.exe\` first. A nag: **“Task 3: remove this nag screen!”** Then a window with two tasks.
 
-In dnSpyEx: **File → Open**, pick the exe. In the tree on the left open \`crackme64net\` → \`CrackMe64Net\` → \`MainForm\`. Real names. Click \`CheckCode\`:
+In dnSpyEx: **File → Open**, pick the exe. In the tree on the left open \`crackme64net\` → \`CrackMe64Net\` → \`MainForm\`. What you get is not a listing. It is the source code, with the real names of every class and method.
 
-- \`string b = MainForm.Piece(0) + MainForm.Piece(1) + "-" + MainForm.Piece(3) + "-" + MainForm.Piece(4);\`
-- \`MessageBox.Show((this.code.Text == b) ? "Task 1 solved!" : "Wrong code.", "CrackMe64.NET");\`
+So nobody has to tell you where the check is. Read the names of \`MainForm\`'s methods and open the one that sounds like it checks the code of Task 1.
 
-The code is glued together from pieces. Click \`Piece\`:
+It is two lines. One builds a string, one compares it with what you typed. The string is not written out in there: it comes from somewhere else. Click a method name to jump into it, and follow it until you can write the whole string down.
 
-- \`string[] array = new string[] { "HARD", "CODED", "IS", "NOT", "SAFE" };\`
-- \`return array[i];\`
-
-Look at which pieces are used: 0, 1, 3 and 4. Piece 2 is never asked for. It is a **decoy** for people who glue together every string they see.
+One warning before you type it in {?Not everything a program carries is used. Look at exactly what the check asks for, and in which order, and take only that.?}
 `,
     },
     {
       kind: 'hex',
       title: 'Task 1',
-      intro: 'Build the code the way `CheckCode` does.',
-      rounds: [{ ask: 'The code for Task 1:', answer: 'HARDCODED-NOT-SAFE', hint: 'Piece(0) + Piece(1), a dash, Piece(3), a dash, Piece(4).' }],
-      win: '“Task 1 solved!” No calculation at all: a constant, hidden behind one function call. A decompiler walks straight through that.',
+      intro: 'Build the code the way the check does.',
+      rounds: [
+        {
+          ask: 'The code for Task 1:',
+          answer: 'HARDCODED-NOT-SAFE',
+          hint: 'The method is `CheckCode`. It glues the code together from calls to `Piece`, with dashes in between. Look at the numbers it passes, and at what `Piece` gives back for each.',
+        },
+      ],
+      win: '“Task 1 solved!” No calculation at all: a constant, hidden behind one function call. A decompiler walks straight through that. And the piece that was never asked for, `IS`, was a decoy for people who glue together every string they see.',
     },
     {
       kind: 'read',
       title: 'Task 2: name and serial',
-      tldr: 'SerialFor: upper-case the name, add up character × 3, mod 90000, plus 10000.',
+      tldr: 'The serial check is plain C# too. One short method works the serial out from the name: read it and you hold the keygen.',
       body: `
-\`CheckSerial\` wants a name of at least 4 characters and a serial of exactly 5, and then compares the serial with \`SerialFor(name)\`:
+\`CheckSerial\` is the method behind Task 2. Read it. It wants two things from what you typed before it looks any further, and then it compares your serial with what another method makes out of the name.
 
-- \`int num = 0;\`
-- \`foreach (char c in n.ToUpperInvariant())\`
-- \`    num += (int)(c * '\\u0003');\`
-- \`return (num % 90000 + 10000).ToString();\`
+Open that other method. It is four lines, and it is the whole keygen. Write it again in Python.
 
-The \`'\\u0003'\` is the number 3. The decompiler shows it as a character because it is multiplied with one. Decompilers are not perfect: read through it.
+Two things in there look stranger than they are:
 
-For \`Lena\`: upper case is LENA, 76 + 69 + 78 + 65 = 288, times 3 is 864, plus 10000: **10864**.
+- \`'\\u0003'\` {?The decompiler shows a small number as a character here, because it is being multiplied with a character. \`'\\u0003'\` is the character with code 3, so it is just the number 3. Decompilers are not perfect: read through it.?}
+- \`ToUpperInvariant()\` {?It makes the text upper case before the loop runs. So \`Lena\` and \`LENA\` get the same serial, and your keygen has to do the same.?}
+
+Test your keygen: \`Lena\` → \`10864\`.
 
 No debugger, no fishing. You read the keygen out of the target.
 `,
@@ -97,7 +99,11 @@ No debugger, no fishing. You read the keygen out of the target.
       intro: 'A serial for each name. They go into the real program.',
       names: ['kestrel', 'mov_eax', 'patchwork'],
       serialFor: netSerial,
-      hints: ['Upper-case first: `kestrel` counts as `KESTREL`.', 'Python: `sum(ord(c) * 3 for c in name.upper()) % 90000 + 10000`.', 'Check with `Lena` → `10864`.'],
+      hints: [
+        'The method is `SerialFor`. Run it by hand for `Lena` first: you must land on `10864`.',
+        'Upper-case the name, add up every character code times 3, take that mod 90000, add 10000.',
+        'Python: `sum(ord(c) * 3 for c in name.upper()) % 90000 + 10000`.',
+      ],
       win: '“Task 2 solved!” three times.',
     },
     {
