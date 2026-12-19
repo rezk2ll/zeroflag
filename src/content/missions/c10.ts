@@ -197,7 +197,7 @@ Go to the first \`ldstr\` of the nag, then write over all 16 bytes.
       title: 'The debugger check',
       tldr: 'BeingDebugged asks two things. Make it return false: two IL instructions, `ldc.i4.0` and `ret`.',
       body: `
-Start the original under dnSpyEx with **F5**, or under x64dbg: **“Debugger detected! Bye.”**
+Start the original under x64dbg: **“Debugger detected! Bye.”** Start it under dnSpyEx with **F5** and nothing happens: the window opens as if nobody was watching. The check is real. dnSpyEx is cheating, and you will see how in a moment.
 
 - \`private static bool BeingDebugged()\`
 - \`    return Debugger.IsAttached || MainForm.IsDebuggerPresent();\`
@@ -206,6 +206,10 @@ Two checks in one line:
 
 - \`Debugger.IsAttached\`: is a **.NET** debugger attached? dnSpyEx is one.
 - \`IsDebuggerPresent()\`: a call into \`kernel32.dll\`. It reads the BeingDebugged byte in the process's PEB, which Windows sets for any **native** debugger. That is what caught x64dbg.
+
+**Why dnSpyEx gets through.** It was built for this kind of target, so it hides itself from the program it starts. Two settings, both on by default: **Prevent code from detecting the debugger** takes care of the managed check, and a second one patches \`IsDebuggerPresent\` inside the debuggee. Both halves of \`BeingDebugged\` hear “no”. That is anti-anti-debugging, and it is the tool's doing, not the target's. x64dbg does not hide itself unless you add a plugin for it, which is why it got caught.
+
+So under dnSpyEx you do not need the patch. You still want it: a fixed file runs under any debugger, on any machine, with any settings.
 
 **The fix.** Edit IL Instructions on \`BeingDebugged\`, delete everything, and enter two instructions:
 
