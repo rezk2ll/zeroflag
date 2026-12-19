@@ -202,14 +202,14 @@ No Windows PC? This counts for the hand-in. With one, **Save the file** and run 
     {
       kind: 'quiz',
       title: 'Wrong number',
-      question: 'Somebody opens the file in a hex editor, goes to offset `121A` (the RVA) and writes `90 90` there. What did they patch?',
+      question: 'The jump is at RVA `121A`. Somebody opens the file in a hex editor, types `121A` into “go to offset” and writes `90 90` there. What did they patch?',
       options: [
         'The same jump: the editor converts for you',
         'Two bytes C00 further into the code than the jump: some other instruction, now broken',
         'Nothing: offset 121A does not exist in the file',
       ],
       answer: 1,
-      explain: 'Offset 121A is a real place in the file, it is just not this jump. File offset 121A is RVA 1E1A: other code. The program may run for weeks before it reaches the two bytes they destroyed. This is the classic way to ship a broken crack.',
+      explain: 'A hex editor only knows file offsets, and offset 121A is a real place in the file. It is just not this jump, which is at offset 61A. File offset 121A is RVA 1E1A (121A − 400 + 1000): other code, C00 further on. The program may run for weeks before it reaches the two bytes they destroyed. This is the classic way to ship a broken crack.',
     },
     {
       kind: 'upload',
