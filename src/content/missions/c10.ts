@@ -125,7 +125,7 @@ Right-click inside \`Main\`, **Edit IL Instructions**. The nag line is four inst
 - \`call MessageBox::Show(string, string)\`: takes both, pushes its result
 - \`pop\`: throws the result away
 
-In the file that is 16 bytes: \`72 2D 02 00 70\`, \`72 6D 02 00 70\`, \`28 16 00 00 0A\`, \`26\`.
+In the file that is 16 bytes: five for each \`ldstr\`, five for the \`call\`, one for the \`pop\`. You will go and find them in hex two steps from here.
 
 Change **all four** to \`nop\`, click OK, then **File → Save Module** and save under a new name. Run it: no nag.
 
@@ -161,15 +161,21 @@ No dnSpyEx? IL is bytes in the file like everything else. dnSpyEx only gives the
 - \`26\` is \`pop\`
 - \`00\` is \`nop\`
 
-**Find** the first \`ldstr\` of the nag, then write over all 16 bytes.
+A **token** is a number that says *which* string or *which* method, stored little-endian like every number in the file. So \`72\` alone finds nothing useful: every string the program loads starts with it, and so do plenty of bytes that are no instruction at all. You need a pattern that only a message box has.
+
+A message box with a text and a title is always the same four instructions: \`ldstr\`, \`ldstr\`, \`call\`, \`pop\`. In this file the call to \`MessageBox.Show\` is \`28 16 00 00 0A\`, and the \`pop\` comes right behind it.
+
+**Find** \`28 16 00 00 0A 26\`. Press **Find** again for the next one: the program has six message boxes. The ten bytes in front of each hit are its two \`ldstr\`: the text first, the title second. Five boxes share one title. The nag has a title of its own.
+
+Go to the first \`ldstr\` of the nag, then write over all 16 bytes.
 `,
       task: 'Turn the four nag instructions into `nop`, then **Hand it in**.',
       binary: 'crackme64net.exe',
       check: checkNetNag,
       hints: [
-        '**Find** `72 2D 02 00 70`. It is the first of the 16 bytes.',
-        'From there: `72 2D 02 00 70` `72 6D 02 00 70` `28 16 00 00 0A` `26`. Sixteen bytes.',
-        'Type `00` sixteen times (spaces are fine) and **Write**. The `26` at the end must become `00` too.',
+        'At each hit, read the five bytes just before the `28`: that is the title, `72` and its token. Five times it is `72 5F 01 00 70`. Once it is something else.',
+        'The odd one has the title `72 6D 02 00 70`. Its text `ldstr` is the five bytes before that, so the nag starts ten bytes before its `28`.',
+        'The nag starts at `68C`. Go there, type `00` sixteen times (spaces are fine) and **Write**. The `26` at the end must become `00` too.',
       ],
       win: 'Sixteen zeros. No dnSpyEx, and the runtime still accepts `Main`: nothing pushed, nothing popped.',
     },
