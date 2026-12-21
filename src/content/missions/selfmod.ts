@@ -28,7 +28,7 @@ export const selfmod: Mission = {
       kind: 'chat',
       title: 'Garbage at the address',
       lines: [
-        { who: 'patchwork', text: 'BlinkSafe 1.0. `main` calls `140017000`, that calls `140016010`. i go look there: `sbb al, 8D`, `out CC, eax`, `fadd`. that is not a serial check, that is noise.' },
+        { who: 'patchwork', text: 'BlinkSafe 1.0. `main` calls `140017000`, that calls `140016010`. i go look there: `test ebp, ebp`, `nop`, a `mov` from `gs`, `pop rcx`. that is not a serial check, that is noise. scroll up to the start of the section and x64dbg reads the same bytes as `sbb al, 8D`, `out CC, eax`, `fadd`. noise reads different depending on where the tool starts.' },
         { who: 'patchwork', text: 'so i put a breakpoint on it and run. never stops. access violation in the middle of nowhere.' },
         { who: 'mov_eax', text: 'it is encrypted in the file. gets decrypted just before the call, encrypted again right after. your breakpoint went into the ciphertext and got decrypted along with it.' },
         { who: 'patchwork', text: 'fine. breakpoint on the call instead, in the code that does the decrypting. that one stops. step in: still noise. different noise.' },
