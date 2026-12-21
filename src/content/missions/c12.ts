@@ -145,7 +145,7 @@ Three things make a cave good:
     {
       kind: 'read',
       title: 'Build it',
-      tldr: 'Three lines in the cave, one jump with Fill with NOPs at 140001991, Ctrl+P.',
+      tldr: 'Three lines in the cave, one jump with Fill with NOPs at 140001991, Ctrl+P. Count what it saved: 21 bytes, not 7.',
       body: `
 - **Ctrl+G** \`14000E4F0\`. Press **Space** and assemble three lines, one after the other:
 - \`mov eax, 4\`
@@ -157,7 +157,16 @@ Check the result: \`140001991\` shows \`E9 5A CB 00 00\`, then two \`90\`, then 
 
 Test before you save. Breakpoint on \`140001991\`, **F9**, type any code, Register. Step with **F8**: into the cave, three lines, and back to \`140001998\` with eax = 4.
 
-**Ctrl+P → Patch File.** Both patches are saved, the cave too: it is inside the bytes \`.text\` has in the file.
+**Ctrl+P → Patch File**, and read the message it gives you. You made 21 bytes of patches: 7 at the jump, 14 in the cave.
+
+**“7/21 patch(es) applied!”** means x64dbg saved the jump and dropped the cave. For x64dbg, \`.text\` ends at its VirtualSize, and your cave sits behind that line. Windows does not care: it loads the whole page from the file, padding included. So the saved file jumps into a row of \`CC\` and dies when you click Register.
+
+Two ways to get all 21 into the file:
+
+- **Fix the header first.** Your cave is code now, so \`.text\` should say so. In a fresh copy, find the VirtualSize of \`.text\` in the section table, as you did in **Address arithmetic**, and raise it from \`D4E6\` to \`D600\`. {?The field is at file offset \`188\`: \`E6 D4 00 00\` becomes \`00 D6 00 00\`.?} Open that copy in x64dbg, build the cave again, Patch File: **“21/21 patch(es) applied!”**
+- **Or type the cave into the file.** Keep what x64dbg saved, open it in a hex editor, work out the file offset of \`14000E4F0\` and write the 14 bytes of the cave there. {?\`E4F0 − 1000 + 400 = D8F0\`. The bytes: \`B8 04 00 00 00 48 83 C4 28 E9 9A 34 FF FF\`.?}
+
+Some builds of x64dbg save all 21 without help. The one we tested (May 2026) saved 7.
 
 Run the patched file with the expired \`menustudio.dat\`, type anything, Register: **“Thank you for registering MenuStudio 64!”** Start it again: no nag, and the title says **“MenuStudio 64 - [Untitled] - registered”**. The start-up asks the same routine, and it says 4 to everybody now.
 
@@ -200,7 +209,7 @@ No Windows PC? This counts for the hand-in.
       hints: [
         'Cave at `14000E4F0`: `mov eax, 4`, `add rsp, 28`, `jmp 140001998`.',
         'At `140001991`: `jmp 14000E4F0` with Fill with NOPs. It covers `add eax, r8d` and `add rsp, 28`, 7 bytes.',
-        'If it crashes on Register: did the cave redo `add rsp, 28`, and does it jump back to `140001998` and not into the middle of your own jump?',
+        'If it crashes on Register: did x64dbg say “7/21 patch(es) applied”? Then the cave is not in your file. And did the cave redo `add rsp, 28`, and jump back to `140001998`?',
       ],
       win: 'patchwork registered an expired copy with the code “lol”. Thank you for registering. Your first inline patch.',
     },
