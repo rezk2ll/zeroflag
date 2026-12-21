@@ -88,7 +88,7 @@ Scroll up from the table call to where the routine reads the two edit boxes, and
 
 Two kinds of check here. The first three **jump away** when they fail. The last three do not jump at all: each puts a 0 or a 1 in a register (\`sete\` = “set to 1 if equal”) and \`and\` joins them. Only if all three are 1 is cl 1.
 
-So the lying error means: wrong shape. The honest “not valid” means: right shape, wrong numbers. The shape is \`TP64-0000-0000\`.
+So the lying error means: wrong shape. The honest “not valid” means: right shape, wrong numbers. The shape is \`TP??-0000-0000\`: only the \`T\` and the \`P\` are compared, and the two characters behind them are never looked at. The program's own serials say \`TP64\`, so that is what we write.
 `,
     },
     {
