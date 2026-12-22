@@ -125,7 +125,7 @@ Read the first listing again with a breakpoint in mind. Any \`CC\` between \`140
       title: 'Break it three ways',
       intro: 'Do each one from a fresh start of `selfmod64.exe` in x64dbg, command line `kestrel 11111111-22222222`, stopped at the entry point. Clear your breakpoints between runs. These are our results; yours must match.',
       items: [
-        'Look first: go to `140016010`. Noise. The section starts `B8 FA E6 BC E5 1C 8D 8F`.',
+        'Look first: go to `140016010`. Noise, the bytes there are `85 ED 90 2E 8C 2C 57 59`. Now go to `140016000`, where the section starts: `B8 FA E6 BC E5 1C 8D 8F`. Read from there, `140016010` has no line of its own any more. Same bytes, another starting point.',
         'Software breakpoint on the check: `bp 140016010`, run. It never stops there. The program dies with an access violation at an address that is not code.',
         'Software breakpoint on the call: `bp 140017059`, run. It stops. Look at R15D, the key: `F67DADC8`. Look at `140016000`: still noise. Run on: illegal instruction at `140016015`.',
         'No breakpoint in `.stub` at all, but F8: `bph 140017038, x`, run, `bphc 140017038`, then F8 once over the `call`. EAX is `07DDAE01`. Keep going and it dies in `.blink` as well.',
