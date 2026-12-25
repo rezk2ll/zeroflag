@@ -210,16 +210,21 @@ ${code(`
 bp NtQueryInformationProcess
 `)}
 
-At each stop:
+Once, before the first stop, make a variable to keep the buffer address in. A variable stays until you close x64dbg, and a second \`var buf\` is refused:
+
+${code(`
+var buf
+`)}
+
+Then at each stop:
 
 ${code(`
 log "class {x:rdx}"
-var buf
 mov buf, r8
 rtr
 `)}
 
-\`rtr\` runs to the function's \`ret\`. Now fix what this class needs:
+R8 is only good at the first instruction: the function uses the register for its own work, so the address has to be noted on the way in. \`rtr\` runs to the function's \`ret\`. Now fix what this class needs:
 
 ${code(`
 class 7:    memset buf, 0, 8
