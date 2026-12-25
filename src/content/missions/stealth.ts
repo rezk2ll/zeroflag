@@ -288,7 +288,7 @@ No hardware breakpoint set: all four are 0, nothing happens. One set anywhere: t
 
 You have been told that hardware breakpoints are the invisible kind, because they do not change the code. That holds against checksums. It does not hold against a program that reads the registers. This program has no checksum, so here the plain software breakpoint is the invisible one. Which kind is safe depends on which check is present, and a serious protection has both.
 
-Try it: run the script once as it is, and once with \`bp 14000113E\` replaced by \`bph 14000113E, x\`.
+Try it: run the script once as it is, and once with \`bp 14000113e\` replaced by \`bph 14000113e, x\`.
 `,
     },
     {
@@ -296,9 +296,9 @@ Try it: run the script once as it is, and once with \`bp 14000113E\` replaced by
       title: 'Invisible',
       intro: 'Name `kestrel`. Run the script from the entry point.',
       rounds: [
-        { ask: 'With the script as it is: the first half of the serial (the low 8 digits of the first number it logs)?', answer: '6103C230', hint: 'The Log shows `serial: 000000006103C230 …`. If you get `12001040`, the three kernel fixes did not run.' },
-        { ask: 'The second half?', answer: '02D73E3C', hint: 'The low 8 digits of the second number. Keep the leading zero.' },
-        { ask: 'With a hardware breakpoint on `14000113E` instead of the software one: the first half?', answer: '7942179F', hint: 'Change `bp 14000113E` to `bph 14000113E, x` in the script, restart and run it again.' },
+        { ask: 'With the script as it is: the first half of the serial it logs?', answer: '6103C230', hint: 'The Log shows `serial: 6103C230-…`. If you get `12001040`, the three kernel fixes did not run.' },
+        { ask: 'The second half, as the program wants it?', answer: '02D73E3C', hint: 'The log prints seven digits: it drops leading zeros. A half is always eight.' },
+        { ask: 'With a hardware breakpoint on `14000113E` instead of the software one: the first half?', answer: '7942179F', hint: 'Change `bp 14000113e` to `bph 14000113e, x` in the script, restart and run it again.' },
       ],
       win: 'Outside the debugger: `antidebug64.exe kestrel 6103C230-02D73E3C` says `Registered to kestrel. Thank you.` The debugged program and the real one finally agree.',
     },
@@ -310,7 +310,7 @@ Try it: run the script once as it is, and once with \`bp 14000113E\` replaced by
       serialFor: antidebugSerial,
       ignoreCase: true,
       hints: [
-        'Format `XXXXXXXX-XXXXXXXX`, eight digits each side. The script logs two 16-digit numbers: take the low 8 of each and keep leading zeros.',
+        'Format `XXXXXXXX-XXXXXXXX`, eight digits each side. The script logs the two halves without leading zeros: pad each one to eight digits.',
         'A serial that the program accepts under the debugger and refuses in a console means one check still fires. The key at `140015000` must still be `B11C50F7` at the compare.',
         'For `offby1` the first half is `01A30AD5`.',
       ],
