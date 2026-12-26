@@ -143,7 +143,7 @@ A Visual C++ program starts with \`sub rsp, 28\`, a \`call\`, \`add rsp, 28\`, a
       title: 'Dump it',
       tldr: 'Scylla: OEP, IAT range, Get Imports, Dump, Fix Dump. Check the IAT range it found before you trust it.',
       body: `
-Stand at the OEP, \`1400011A0\`, and press **Ctrl+I**. That opens **Scylla**. It is built into x64dbg, so do not look for it in the **Plugins** menu: the only thing there with that name is ScyllaHide, and that one hides your debugger, it does not dump.
+Stand at the OEP, \`1400011A0\`, and press **Ctrl+I**. That opens **Scylla**, which is built into x64dbg.
 
 1. **OEP**: must say \`00000001400011A0\`. Scylla writes this into the dumped file as its entry point.
 2. **IAT Autosearch**. Scylla looks for the table of API addresses (the IAT, next mission is all about it) and fills in **VA** and **Size**.
