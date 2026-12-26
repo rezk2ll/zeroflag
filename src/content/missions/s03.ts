@@ -1,6 +1,8 @@
 // Act 2: the first unpack. Everything here was run on the real target in the lab VM by targets/solutions/test_unpack.py:
-// the breakpoint on the saved registers, the dump, both IAT ranges, and the static unpack. Scylla was driven through
-// its library (the same search, dump and fix code as its window); its window was not clicked by us.
+// the breakpoint on the saved registers, the dump, both IAT ranges, and the static unpack. Scylla's dump and fix were
+// driven through its library (the same code as its window). In its window (x64dbg build of May 27 2026, Ctrl+I) we clicked
+// IAT Autosearch (both answers) and Get Imports for all three ranges. OllyDumpEx 1.84 and the IDA Free 9.4 route in the
+// reveals of "Dump it" were clicked through by hand in the lab VM; the OllyDumpEx file starts and passes checkUnpackDump.
 import { checkUnpackDump } from '@/lib/checks'
 import type { Mission } from '../types'
 
@@ -141,7 +143,7 @@ A Visual C++ program starts with \`sub rsp, 28\`, a \`call\`, \`add rsp, 28\`, a
       title: 'Dump it',
       tldr: 'Scylla: OEP, IAT range, Get Imports, Dump, Fix Dump. Check the IAT range it found before you trust it.',
       body: `
-Stand at the OEP, \`1400011A0\`. In x64dbg: **Plugins** → **Scylla**.
+Stand at the OEP, \`1400011A0\`, and press **Ctrl+I**. That opens **Scylla**. It is built into x64dbg, so do not look for it in the **Plugins** menu: the only thing there with that name is ScyllaHide, and that one hides your debugger, it does not dump.
 
 1. **OEP**: must say \`00000001400011A0\`. Scylla writes this into the dumped file as its entry point.
 2. **IAT Autosearch**. Scylla looks for the table of API addresses (the IAT, next mission is all about it) and fills in **VA** and **Size**.
@@ -149,13 +151,21 @@ Stand at the OEP, \`1400011A0\`. In x64dbg: **Plugins** → **Scylla**.
 4. **Dump** → save as \`unpackme64_dump.exe\`. That is memory written back to a file.
 5. **Fix Dump** → pick \`unpackme64_dump.exe\`. Scylla adds a section \`.SCY\` with a fresh import table and saves \`unpackme64_dump_SCY.exe\`.
 
-Step 2 is where it goes wrong on this target. We ran Scylla’s search on it and it came back with **VA 140011AF8, size 380**. The real table is **VA 140011CC0, size 1C0**. The search started too early and swallowed the list of name pointers that sits right before the table. Fix Dump with the wide range wrote a file whose import table names a DLL called \`?\`, and Windows refused to start it.
+Step 2 is where it goes wrong on this target. Scylla searches twice, gets two answers and asks you: **“Result of advanced and normal search is different. Do you want to use the IAT Search Advanced result?”** Both are wrong. The real table is **VA 140011CC0, size 1C0**.
 
-So after **Get Imports**, look at the tree. If there are entries marked invalid, or a module shown as \`?\`, the range is wrong. Type \`140011CC0\` into **VA** and \`1C0\` into **Size**, press **Get Imports** again: three DLLs (user32, kernel32, ucrtbase), 48 functions, nothing invalid. Then Dump and Fix Dump.
+- **No** (normal search): **VA 140011AF8, size 380**. It started too early and swallowed the list of name pointers that sits right before the table. Fix Dump with that range wrote a file whose import table names a DLL called \`?\`, and Windows refused to start it.
+- **Yes** (advanced search): **VA 140011CC8, size 1B0**. It started one slot too late. Get Imports shows 47 functions, nothing invalid, and looks fine. The first function of user32 is missing.
+
+So after **Get Imports**, look at the tree. If there are entries marked invalid, or a module shown as \`?\`, the range is wrong. A tree with nothing invalid can still be one short, so check the numbers too. Type \`140011CC0\` into **VA** and \`1C0\` into **Size**, press **Get Imports** again: three DLLs (user32 with 8, kernel32 with 12, ucrtbase with 28), 48 functions, nothing invalid. Then Dump and Fix Dump.
 
 Where do the right numbers come from? This packer did not hide them: the PE header’s data directory number 12, “IAT”, says \`11CC0\` and \`1C0\`. When a protector wipes those entries from the header (the next mission), you find the table by following any \`call [...]\` at the OEP into the dump.
 
 With this packer the plain **Dump** already runs, because the imports in the file were never damaged. Upload either file.
+
+**Same job, other tools.** Open the one you want:
+
+- OllyDumpEx, a plugin many x64dbg installs carry: {?**Plugins** → **OllyDumpEx** → **Dump process**. The **Entry Point** box says \`00018000\`: press **Get RIP as OEP** and it changes to \`000011A0\`. Leave the rest as it is, press **Dump**, save, **Finish**. The file is bigger than Scylla’s (102,400 bytes), it starts, and the uploader takes it. OllyDumpEx does not rebuild imports. It works here for the same reason the plain Scylla dump does.?}
+- IDA: {?IDA has no dump button. What it can do is pull the unpacked bytes into the database, which is all you need for reading. Go to the stub’s last line, \`jmp loc_1400011A0\` at \`140018021\`, and press **F2**. **F9**, answer **Yes**, and you stop on the jump. **F7**: you are at \`1400011A0\`, and IDA still lists it as \`db 55h\`. Now **Debugger** → **Take memory snapshot** → **Loader segments** → **OK**, then **Ctrl+F2** to end the run. Go to \`1400011A0\` again: \`push rbp\`, \`mov rbp, rsp\`. No file comes out of this. For the upload use x64dbg, or the script in **Without running it**.?}
 `,
     },
     {
@@ -166,7 +176,7 @@ With this packer the plain **Dump** already runs, because the imports in the fil
         'Run `unpackme64.exe` to its entry point `140018000` and step over the four pushes',
         'Hardware access breakpoint on the qword at `RSP`, then `F9`: you stop at `14001801E`',
         'Step to `1400011A0` and look at `140001000` again: real code now',
-        'Scylla: OEP `1400011A0`, IAT `140011CC0` size `1C0`, Get Imports, Dump, Fix Dump',
+        'Scylla (`Ctrl+I`): OEP `1400011A0`, IAT `140011CC0` size `1C0`, Get Imports, Dump, Fix Dump',
         'Start the dumped file: the same window, and no stub runs',
       ],
     },
