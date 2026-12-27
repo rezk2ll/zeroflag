@@ -45,15 +45,17 @@ Now the attack on **you**: a protector deletes the import directory from the fil
     {
       kind: 'read',
       title: 'Look at the file',
-      tldr: 'Entry point in `.lena`, import directory 0 / 0, IAT directory 0 / 0, and the table on disk is all zero bytes.',
+      tldr: 'The file has no import list at all, and the place where the table of API addresses belongs is empty. Something fills it at start-up.',
       body: `
-\`importme64.exe\` in PE-bear:
+Open \`importme64.exe\` in PE-bear and check three things.
 
-- Sections \`.text\` to \`.reloc\`, then \`.lena\` at \`140018000\`. Entry point \`140018000\`. A stub, like last mission.
-- Data directories: **Import Directory 0 / 0**, **IAT 0 / 0**. Not damaged. Gone.
-- Go to \`140011CF0\` (file offset \`10EF0\`): \`1E0\` bytes of zero. That is where the table will be once the stub has run.
+1. **Where it starts.** The last section is \`.lena\`, at \`140018000\`. The entry point is \`140018000\` too. So the program starts in a stub again, like last mission.
+2. **The import list.** Look at the data directories. **Import Directory** and **IAT** both have address 0 and size 0. In a damaged file the address would point at garbage. Here there is no address at all: the protector took the list out of the file.
+3. **Where the table should be.** Go to \`140011CF0\` (file offset \`10EF0\`). The next \`1E0\` bytes are all zero. In the running program this is the IAT. In the file nothing has filled it yet.
 
-Run it: a window, “Unpacked and running at … Now dump me!”. It calls 52 APIs to do that.
+Now run it. A window opens: “Unpacked and running at … Now dump me!”.
+
+Opening that window takes 52 API calls, and the file lists none of them. So some code has to fetch those 52 addresses after the program starts. The only code that runs before the program itself is the stub.
 `,
     },
     {
@@ -134,7 +136,7 @@ Now go to \`140011CF0\` in the dump, right-click → **Address**. Where the file
       title: 'A new table',
       tldr: 'Scylla at the OEP: IAT `140011CF0`, size `1E0`, Get Imports, Dump, Fix Dump. Fix Dump writes a new import directory into the file.',
       body: `
-Stand at \`140001240\`. **Plugins** → **Scylla**.
+Stand at \`140001240\` and press **Ctrl+I** to open Scylla.
 
 1. **OEP** \`0000000140001240\`.
 2. **IAT Autosearch**, then check what it put into **VA** and **Size**. On this target Scylla’s search gave us **140011B08 / 3C0**: twice the real size, starting too early. With that range Fix Dump wrote 104 entries, half of them under a DLL called \`?\`, and the file did not start. Type VA \`140011CF0\`, Size \`1E0\`.
