@@ -1,6 +1,7 @@
 // Act 2: imports. Proven on the real target in the lab VM by targets/solutions/test_unpack.py: the header has no
 // import directory, the stub fills 52 of 60 slots, Dump alone does not start, Dump + Fix Dump with the right range does.
 // Scylla was driven through its library (the same search, dump and fix code as its window); its window was not clicked by us.
+// The two IAT Autosearch answers (Yes 140011CF8 / 1D0, No 140011B08 / 3C0) are from the Scylla window in x64dbg build May 27 2026.
 import { checkImportDump } from '@/lib/checks'
 import type { Mission } from '../types'
 
@@ -139,10 +140,15 @@ Now go to \`140011CF0\` in the dump, right-click → **Address**. Where the file
 Stand at \`140001240\` and press **Ctrl+I** to open Scylla.
 
 1. **OEP** \`0000000140001240\`.
-2. **IAT Autosearch**, then check what it put into **VA** and **Size**. On this target Scylla’s search gave us **140011B08 / 3C0**: twice the real size, starting too early. With that range Fix Dump wrote 104 entries, half of them under a DLL called \`?\`, and the file did not start. Type VA \`140011CF0\`, Size \`1E0\`.
+2. **IAT Autosearch**. Scylla asks if you want the result of the advanced search. Answer either way, then type over what it filled in: VA \`140011CF0\`, Size \`1E0\`.
 3. **Get Imports**. 52 functions, nothing invalid.
 4. **Dump** → \`importme64_dump.exe\`.
 5. **Fix Dump** → pick it → \`importme64_dump_SCY.exe\`.
+
+Why type the range yourself? Because both answers of the search are wrong on this target:
+
+- **Yes** (advanced) gives \`140011CF8\` / \`1D0\`. That starts one slot late. Look at \`140011CF0\` in the dump: it holds \`CreateWindowExA\`, and the range leaves it out.
+- **No** (normal) gives \`140011B08\` / \`3C0\`. That is twice the real size and starts too early. With that range Fix Dump wrote 104 entries, half of them under a DLL called \`?\`, and the file did not start.
 
 What you just did, in plain words: Scylla read each slot, asked “which DLL owns this address and what is the function called”, and wrote a brand-new import directory into a new section, \`.SCY\`. Data directory 1 points there now, and the first-thunk fields point at the old slots at \`140011CF0\`. Windows can fill the table again on any machine.
 
