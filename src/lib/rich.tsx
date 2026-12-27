@@ -21,6 +21,19 @@ export function inline(text: string): ReactNode[] {
   })
 }
 
+const NUMBERED = /^1\. /
+
+/** "1. ...", "2. ..." lines; a line that does not start with a number belongs to the item above it. */
+export function numberedItems(para: string): string[] {
+  const items: string[] = []
+  for (const line of para.split(/\n/)) {
+    const m = line.match(/^\s*\d+\. (.*)$/)
+    if (m) items.push(m[1])
+    else if (items.length) items[items.length - 1] += ' ' + line.trim()
+  }
+  return items
+}
+
 function paragraphs(text: string, key: number): ReactNode[] {
   return text
     .trim()
@@ -36,6 +49,12 @@ function paragraphs(text: string, key: number): ReactNode[] {
               <li key={j}>{inline(li.replace(/^\s*- /, ''))}</li>
             ))}
         </ul>
+      ) : NUMBERED.test(para.trim()) ? (
+        <ol key={`${key}-${i}`} className="my-3 list-decimal space-y-1.5 pl-6">
+          {numberedItems(para.trim()).map((li, j) => (
+            <li key={j}>{inline(li)}</li>
+          ))}
+        </ol>
       ) : (
         <p key={`${key}-${i}`} className="my-3 leading-relaxed first:mt-0 last:mb-0">
           {inline(para.replace(/\n/g, ' '))}
@@ -44,7 +63,7 @@ function paragraphs(text: string, key: number): ReactNode[] {
     )
 }
 
-/** Lesson text: paragraphs, "- " lists, and code blocks between lines of three backticks. */
+/** Lesson text: paragraphs, "- " lists, "1. " numbered lists, and code blocks between lines of three backticks. */
 export function Rich({ text, className }: { text: string; className?: string }) {
   return (
     <div className={className}>
