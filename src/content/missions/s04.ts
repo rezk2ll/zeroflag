@@ -130,7 +130,7 @@ Scylla needs two numbers: where the IAT starts and how long it is. Its search ge
 2. **Show slots, not bytes.** Right-click the dump → **Address**. Every row is now one 8-byte value, and x64dbg puts a label next to it when the value points into a DLL.
 3. **Scroll up to the start.** The table starts at the first row with a label. The rows above it hold small numbers that are not addresses.
 4. **Scroll down to the end.** The rows of one DLL sit together, and one zero row ends each DLL. So a single zero row is not the end of the table. The end is the zero row under the last label. Below it the ASCII column turns into readable text.
-5. **Subtract.** The size is the first address after that last zero row, minus the start. The command bar does hex for you: \`? end-start\` with your two addresses.
+5. **Subtract.** The size is the first address after that last zero row, minus the start. The command bar does hex for you: type \`end-start\` with your two addresses and press Enter. The answer shows up at the bottom left.
 
 How to tell an address in a DLL from anything else: system DLLs sit high, at \`00007FF…\`. The program’s own addresses start with \`14000\`. Everything else is data.
 `,
@@ -142,7 +142,7 @@ How to tell an address in a DLL from anything else: system DLLs sit high, at \`0
       rounds: [
         { ask: 'Where does the table start?', answer: '140011CF0', hint: 'The first row with a DLL label. The three rows above it hold small numbers or zero.' },
         { ask: 'The first address after the table?', answer: '140011ED0', hint: 'Find the last row with a label and the zero row under it. The answer is the row after that zero, where the ASCII column turns into text.' },
-        { ask: 'How long is the table, in bytes?', answer: '1E0', hint: 'Type `? 140011ED0-140011CF0` in the command bar.' },
+        { ask: 'How long is the table, in bytes?', answer: '1E0', hint: 'Type `140011ED0-140011CF0` in the command bar.' },
         { ask: 'How many 8-byte slots is that? (decimal)', answer: '60', hint: '1E0 is 480. 480 / 8.' },
         { ask: '52 slots have a label. How many zero rows are in the table? (decimal)', answer: '8', hint: '60 − 52. One zero row ends each DLL, so the file imported from 8 DLLs.' },
         { ask: 'The jump at `140001234` goes through the second slot. Its address?', answer: '140011CF8', hint: 'Slots are 8 bytes. Start + 8.' },
