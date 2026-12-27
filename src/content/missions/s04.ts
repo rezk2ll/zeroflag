@@ -46,13 +46,12 @@ Now the attack on **you**: a protector deletes the import directory from the fil
     {
       kind: 'read',
       title: 'Look at the file',
-      tldr: 'The file has no import list at all, and the place where the table of API addresses belongs is empty. Something fills it at start-up.',
+      tldr: 'The program starts in a stub, and the file has no import list at all. Something fetches the API addresses at start-up.',
       body: `
-Open \`importme64.exe\` in PE-bear and check three things.
+Open \`importme64.exe\` in PE-bear and check two things.
 
 1. **Where it starts.** The last section is \`.lena\`, at \`140018000\`. The entry point is \`140018000\` too. So the program starts in a stub again, like last mission.
 2. **The import list.** Look at the data directories. **Import Directory** and **IAT** both have address 0 and size 0. In a damaged file the address would point at garbage. Here there is no address at all: the protector took the list out of the file.
-3. **Where the table should be.** Go to \`140011CF0\` (file offset \`10EF0\`). The next \`1E0\` bytes are all zero. In the running program this is the IAT. In the file nothing has filled it yet.
 
 Now run it. A window opens: “Unpacked and running at … Now dump me!”.
 
@@ -117,20 +116,38 @@ This stub is compiled C, so it saves the eight registers a C function has to pre
 3. \`F9\`. You stop at \`140018617\`, right after \`pop rbx\`.
 4. \`F8\` down to \`140018622\` \`jmp rcx\`, and once more: OEP \`140001240\`. The start-up code you know: \`push rbp\`, \`mov rbp, rsp\`, \`mov rax, [...]\`, \`mov dword [rax], 1\`.
 
-Now go to \`140011CF0\` in the dump, right-click → **Address**. Where the file had zeros there is a column of labels: \`CreateWindowExA\`, \`DefWindowProcA\`, and so on. 52 slots filled, 8 slots zero.
+The stub has filled the table of API addresses by now. It is somewhere in memory, and next you find it.
+`,
+    },
+    {
+      kind: 'read',
+      title: 'Find the table',
+      tldr: 'Follow one API call to its slot. In Address view, scroll up and down until the DLL labels stop. What lies between is the table.',
+      body: `
+Scylla needs two numbers: where the IAT starts and how long it is. Its search gets both wrong on this target, so you find them by hand. No numbers from us this time.
+
+1. **Find one slot.** Just above the OEP, at \`140001234\`, there is a \`jmp qword ptr [...]\`. The program jumps through a slot there. Right-click it → **Follow in Dump**, and pick the address in the brackets. You are now somewhere inside the table.
+2. **Show slots, not bytes.** Right-click the dump → **Address**. Every row is now one 8-byte value, and x64dbg puts a label next to it when the value points into a DLL.
+3. **Scroll up to the start.** The table starts at the first row with a label. The rows above it hold small numbers that are not addresses.
+4. **Scroll down to the end.** The rows of one DLL sit together, and one zero row ends each DLL. So a single zero row is not the end of the table. The end is the zero row under the last label. Below it the ASCII column turns into readable text.
+5. **Subtract.** The size is the first address after that last zero row, minus the start. The command bar does hex for you: \`? end-start\` with your two addresses.
+
+How to tell an address in a DLL from anything else: system DLLs sit high, at \`00007FF…\`. The program’s own addresses start with \`14000\`. Everything else is data.
 `,
     },
     {
       kind: 'hex',
       title: 'Count the table',
-      intro: 'All numbers hex unless it says decimal. The table starts at `140011CF0` and is `1E0` bytes long.',
+      intro: 'The answers are in your dump, in **Address** view. All numbers hex unless it says decimal.',
       rounds: [
+        { ask: 'Where does the table start?', answer: '140011CF0', hint: 'The first row with a DLL label. The three rows above it hold small numbers or zero.' },
+        { ask: 'The first address after the table?', answer: '140011ED0', hint: 'Find the last row with a label and the zero row under it. The answer is the row after that zero, where the ASCII column turns into text.' },
+        { ask: 'How long is the table, in bytes?', answer: '1E0', hint: 'Type `? 140011ED0-140011CF0` in the command bar.' },
         { ask: 'How many 8-byte slots is that? (decimal)', answer: '60', hint: '1E0 is 480. 480 / 8.' },
-        { ask: '52 slots hold an API address. How many are zero? (decimal)', answer: '8', hint: '60 − 52. One zero slot ends each DLL’s row, so the file imported from 8 DLLs.' },
-        { ask: 'The first address after the table?', answer: '140011ED0', hint: '140011CF0 + 1E0.' },
-        { ask: 'The second slot of the table is at?', answer: '140011CF8', hint: 'Slots are 8 bytes.' },
+        { ask: '52 slots have a label. How many zero rows are in the table? (decimal)', answer: '8', hint: '60 − 52. One zero row ends each DLL, so the file imported from 8 DLLs.' },
+        { ask: 'The jump at `140001234` goes through the second slot. Its address?', answer: '140011CF8', hint: 'Slots are 8 bytes. Start + 8.' },
       ],
-      win: 'Eight rows: user32, kernel32 and six of the `api-ms-win-crt-…` runtime DLLs. Remember 140011CF8, you will set a breakpoint on it next mission.',
+      win: 'Eight rows: user32, kernel32 and six of the `api-ms-win-crt-…` runtime DLLs. Open the file in PE-bear at RVA `11CF0`: on disk the same `1E0` bytes are all zero, because the stub had not run yet. Remember 140011CF8, you will set a breakpoint on it next mission.',
     },
     {
       kind: 'read',
@@ -155,8 +172,6 @@ What you just did, in plain words: Scylla read each slot, asked “which DLL own
 The DLL names will surprise you. The original program imported from user32, kernel32 and six DLLs called \`api-ms-win-crt-…\`. Our rebuilt file has three: **user32.dll, kernel32.dll, ucrtbase.dll**. Scylla names the DLL where the code really **is**. The \`api-ms-win-crt-…\` names are aliases (API sets) that Windows sends to the C runtime, \`ucrtbase.dll\`. The file runs all the same.
 
 We started both files. \`importme64_dump.exe\`, without Fix Dump: no window. \`importme64_dump_SCY.exe\`: runs.
-
-How to find the range yourself when no one tells you: at the OEP, find any \`call qword [...]\` to an API, follow the slot in the dump, switch the dump to **Address** view and scroll up and down. The table is the block of 8-byte values that have DLL labels. Start at its first label, end after its last zero slot.
 `,
     },
     {

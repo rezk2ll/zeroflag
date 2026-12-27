@@ -128,7 +128,7 @@ describe('the numbers the four missions ask for', () => {
   it('are the sums done again here', () => {
     const h = (n: number) => n.toString(16).toUpperCase()
     expect(answers(s03)).toEqual([h(0x19 ^ 0x4c), h(0x4c + 0x15), h(0x20 ^ 0x61), h(0x140001000 + 0x5f0)])
-    expect(answers(s04)).toEqual([String(0x1e0 / 8), String(0x1e0 / 8 - 52), h(0x140011cf0 + 0x1e0), h(0x140011cf0 + 8)])
+    expect(answers(s04)).toEqual([h(0x140011cf0), h(0x140011cf0 + 0x1e0), h(0x1e0), String(0x1e0 / 8), String(0x1e0 / 8 - 52), h(0x140011cf0 + 8)])
     expect(answers(s05)).toEqual(['7FF9DE98CD20', '7', h(0x190000 + 2 * 0x20)])
     expect(answers(s06)).toEqual([h(0x140001244 + 7), h(0x14000e080 - 0x14000124b), '48 8B 05 35 CE 00 00', h(0x140019320 - 0x180d5)])
     expect(hex(load('unpackme64.exe'), 0x140001000, 3)).toBe('19 20 20')
