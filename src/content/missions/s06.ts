@@ -39,12 +39,21 @@ Look at \`rcx\` before you step: \`140019310\`. Not \`140001240\`. Not even in \
 - \`140019314\` \`mov rax, [14000E080]\`
 - \`14001931B\` \`jmp 14000124B\`
 
-Three instructions you have seen at the top of every OEP in this act, then a jump into \`.text\`. Follow it and scroll up a little:
+Three instructions you have seen at the top of every OEP in this act, then a jump into \`.text\`. Step over it and you are standing here:
 
-- \`140001240\`: \`00 00 00 00 00 00 00 00 00 00 00\`
 - \`14000124B\` \`mov dword [rax], 1\`
 - \`140001251\` \`pop rbp\`
 - \`140001252\` \`jmp 140001260\`
+
+Now scroll up a line or two to see what comes before, and the listing changes under you:
+
+- \`140001240\` \`00 00\` \`add byte ptr [rax], al\`
+- the same line four more times, down to \`140001248\`
+- \`14000124A\` \`00 C7\` \`add bh, al\`
+
+Your \`mov\` is gone, and nobody wrote an \`add\` there. When you scroll up, x64dbg starts decoding from an earlier address, and \`00 00\` happens to be a real instruction, so it reads the zeros two at a time. There are eleven of them. The odd one out at \`14000124A\` grabs the \`C7\` that opens the \`mov\`, and the listing is out of step from there. Ctrl+G, \`14000124B\` puts it back on the real instruction.
+
+A column of \`add byte ptr [rax], al\` is what empty memory looks like through a disassembler. Read it as bytes, not as code: from \`140001240\` to \`14000124A\` there is nothing but \`00\`.
 
 Eleven zero bytes where the program used to begin, and then the rest of the start-up code as if nothing happened. The first three instructions of the program were cut out, moved into the protector, and the hole was wiped. Those are **stolen bytes**.
 
