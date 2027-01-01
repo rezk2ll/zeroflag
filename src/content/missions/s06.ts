@@ -77,6 +77,8 @@ The program runs fine: the instructions execute, only somewhere else. The damage
       title: 'Dirty or clean',
       tldr: 'Entry point in `.lena` gives a dump that runs and depends on the protector for ever. Putting the bytes back gives you the original program.',
       body: `
+You are holding two addresses from step 2, and each one is a possible entry point. \`140019310\` is what \`rcx\` held at \`jmp rcx\`: the place execution really went when the stub was done. \`140001240\` is where the zeros begin, straight after the row of \`int3\` that closes the function before it.
+
 **The dirty way.** Set the OEP to \`140019310\` and dump. The entry point is the stolen copy, it runs its three instructions and jumps into \`.text\`. We built it and it starts. It also means the protector’s section has to stay in the file for good, your “unpacked” program starts inside protector code, and any tool that expects a compiler’s entry point in \`.text\` gets confused. With a real protector the stolen code is not three tidy instructions in one place, either.
 
 **The clean way.** Put the instructions back where they came from and make \`140001240\` the entry point again. Then nothing in the file needs \`.lena\` any more, and the program starts with its own first instruction.
@@ -87,7 +89,7 @@ You have eleven empty bytes at \`140001240\`. Count what was taken:
 - \`mov rbp, rsp\`: \`48 89 E5\`, three bytes
 - \`mov rax, [14000E080]\`: \`48 8B 05\` and four more, seven bytes
 
-Eleven. It fits exactly, which is no accident: the protector takes whole instructions until it has at least ten bytes.
+Eleven, and the first byte that survived is at \`14000124B\`. \`14000124B\` − \`B\` = \`140001240\`: the hole starts exactly where the zeros start. It fits, which is no accident: the protector takes whole instructions until it has at least ten bytes.
 
 So copy the eleven bytes from \`140019310\` to \`140001240\`? The first four, yes. The last seven will bite you.
 `,
