@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Reveal } from '@/components/Reveal'
+import { highlight } from '@/lib/highlight'
 
 const NOWRAP_UP_TO = 28
 
@@ -67,10 +68,11 @@ function paragraphs(text: string, key: number): ReactNode[] {
 export function Rich({ text, className }: { text: string; className?: string }) {
   return (
     <div className={className}>
-      {text.split(/^```[^\n]*\n([\s\S]*?)^```[ \t]*$/m).map((part, i) =>
-        i % 2 ? (
+      {/* split() with two groups gives: text, language, code, text, language, code, ... */}
+      {text.split(/^```([^\n]*)\n([\s\S]*?)^```[ \t]*$/m).map((part, i, all) =>
+        i % 3 === 1 ? null : i % 3 === 2 ? (
           <pre key={i} className="my-3 overflow-x-auto rounded-lg border bg-muted/50 p-3 font-mono text-[13px] leading-relaxed">
-            {part.replace(/\n$/, '')}
+            {highlight(part.replace(/\n$/, ''), all[i - 1].trim())}
           </pre>
         ) : (
           paragraphs(part, i)
