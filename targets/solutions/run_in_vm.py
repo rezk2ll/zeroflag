@@ -1,5 +1,5 @@
 # run windowed proof scripts inside the lab VM (headless): python vmtest.py sync | python vmtest.py test_x.py [...]
-import sys, os, zipfile, subprocess, time
+import sys, os, zipfile, subprocess, time, tempfile
 sys.path.insert(0, os.environ.get('ZF_VMDRIVE', '.'))   # folder of vmdrive.py (vmrun wrapper with the lab VM's path and login)
 import vmdrive as v
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
@@ -17,7 +17,7 @@ def up():
     if 'MalwareLab-Win10' not in o:
         print('starting VM'); v.vr('-T', 'ws', 'start', v.VMX, 'nogui', timeout=300); print('ready', v.wait())
 def sync():
-    z = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'zf.zip')
+    z = os.path.join(tempfile.gettempdir(), 'zf.zip')     # not inside a folder that gets zipped: it would swallow itself
     with zipfile.ZipFile(z, 'w', zipfile.ZIP_DEFLATED) as f:
         for d in ('public/bin', 'targets/solutions', 'targets/tools', 'tests/fixtures'):
             for n in os.listdir(os.path.join(ROOT, d)):
