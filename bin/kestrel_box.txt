@@ -1,0 +1,10 @@
+fpdump 1.0 / OFFBY1
+box of: kestrel
+
+cpu vendor      GenuineIntel
+cpu signature   000906EA        (cpuid leaf 1, EAX)
+volume serial   7C3A91E4        (drive C:)
+computer name   KESTREL-PC
+windows build   19045           (hex 4A65)
+windows version 10.0
+processors      12

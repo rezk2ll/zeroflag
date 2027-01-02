@@ -1,0 +1,9 @@
+Music
+  All twelve tracks are by Drozerix, who released them into the public domain.
+  The files are the originals from The Mod Archive, unchanged: https://modarchive.org (search "drozerix").
+
+Player (the files in player/)
+  chiptune3 0.8.10 by DrSnuggles and the chiptune2.js contributors, MIT licence: player/LICENSE
+  https://github.com/DrSnuggles/chiptune
+  It contains libopenmpt by the OpenMPT Project Developers and Contributors, BSD 3-clause licence:
+  https://lib.openmpt.org/libopenmpt/license/

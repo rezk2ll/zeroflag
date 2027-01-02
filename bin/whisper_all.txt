@@ -1,0 +1,18 @@
+// whisper_all.txt - x64dbg script: make Whisper 64 decrypt all 22 of its strings, without running its main.
+// Load the program, let it stop once (TLS callback or entry breakpoint), then run this from the Script tab.
+bc
+bp 14000125A
+var i
+var stack
+mov i, 0
+mov stack, csp
+again:
+mov cip, 1400011C0
+mov csp, stack
+mov rcx, i
+run
+log "{d:i}  {s:rax}"
+inc i
+cmp i, 16
+jb again
+ret

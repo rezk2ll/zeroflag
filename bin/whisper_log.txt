@@ -1,0 +1,6 @@
+// whisper_log.txt - x64dbg script: log every string Whisper 64 decrypts while it runs.
+// A breakpoint on the ret of the decryptor that never stops: it only writes the result (rax) to the Log tab.
+bp 14000125A
+SetBreakpointLog 14000125A, "decrypted: {s:rax}"
+SetBreakpointCondition 14000125A, 0
+run

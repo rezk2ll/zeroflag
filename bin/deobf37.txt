@@ -1,0 +1,85 @@
+// deobf37.txt - an x64dbg script for the mission s12 Layers (worldclock64.exe): replaces the junk code with NOPs.
+// How: in x64dbg's Script tab, right-click -> Load Script -> Open..., pick this file, then
+// right-click -> Run (or press Space). It works from rip to the end of rip's memory block, in
+// memory only (the file isn't changed). Encrypted code isn't found: run it again after each layer
+// is decrypted. Numbers in x64dbg scripts are hex: 12 = 18 bytes.
+// It also kills the RDTSC checks (their "ja" becomes NOPs).
+$start = rip
+$end = mem.base(rip) + mem.size(rip)
+$n = 0
+
+$pos = $start
+j1:
+// JUNK1: two calls, a jump, add rsp,10
+find $pos, "E800000000E801000000E9EB01C74883C410", $end - $pos
+cmp $result, 0
+je j1done
+fill $result, 90, 12
+$pos = $result + 12
+$n = $n + 1
+jmp j1
+j1done:
+
+$pos = $start
+j2:
+// JUNK2: pushfq, push rax, xor, jz, pop, popfq
+find $pos, "9C504831C07401E8589D", $end - $pos
+cmp $result, 0
+je j2done
+fill $result, 90, A
+$pos = $result + A
+$n = $n + 1
+jmp j2
+j2done:
+
+$pos = $start
+j3:
+// JUNK3: a jump over 2 bytes
+find $pos, "EB020F0B", $end - $pos
+cmp $result, 0
+je j3done
+fill $result, 90, 4
+$pos = $result + 4
+$n = $n + 1
+jmp j3
+j3done:
+
+$pos = $start
+j4:
+// JUNK4: pushfq, xchg, xchg, lea, popfq
+find $pos, "9C4887C94887D2488D6424009D", $end - $pos
+cmp $result, 0
+je j4done
+fill $result, 90, D
+$pos = $result + D
+$n = $n + 1
+jmp j4
+j4done:
+
+// ---- RDTSC
+$rd = 0
+$pos = $start
+r1:
+// cmp rax, FFFFFF / ja destroy
+find $pos, "483DFFFFFF000F87????????", $end - $pos
+cmp $result, 0
+je r1done
+fill $result + 6, 90, 6
+$pos = $result + C
+$rd = $rd + 1
+jmp r1
+r1done:
+$pos = $start
+r2:
+// cmp eax, FFFFFF / ja destroy
+find $pos, "3DFFFFFF000F87????????", $end - $pos
+cmp $result, 0
+je r2done
+fill $result + 5, 90, 6
+$pos = $result + B
+$rd = $rd + 1
+jmp r2
+r2done:
+
+log "deobf37: {d:$n} pieces of junk and {d:$rd} RDTSC checks removed"
+ret

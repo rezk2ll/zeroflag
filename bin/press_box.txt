@@ -1,0 +1,10 @@
+fpdump 1.0 / OFFBY1
+box of: press rig 02
+
+cpu vendor      AuthenticAMD
+cpu signature   00A20F12        (cpuid leaf 1, EAX)
+volume serial   3E7A10C4        (drive C:)
+computer name   PRESS-RIG-02
+windows build   22631           (hex 5867)
+windows version 10.0
+processors      16
